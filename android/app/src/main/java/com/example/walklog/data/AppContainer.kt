@@ -32,6 +32,7 @@ interface AppContainer {
     val userRepository: UserRepository
     val logRepository: LogRepository
     val photoRepository: PhotoRepository
+    val photoProcessor: PhotoProcessor
     val likeRepository: LikeRepository
     val saveRepository: SaveRepository
     val locationRepository: LocationRepository
@@ -48,19 +49,19 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val likeRepository: LikeRepository by lazy { FirebaseLikeRepository(Firebase.firestore) { authRepository.currentUserIdNow() } }
     override val saveRepository: SaveRepository by lazy { FirebaseSaveRepository(Firebase.firestore) { authRepository.currentUserIdNow() } }
     override val locationRepository: LocationRepository by lazy { FusedLocationRepository(appContext) }
+    override val photoProcessor: PhotoProcessor by lazy { PhotoProcessor(appContext) }
 
     // 진짜 Firebase Storage는 카드 등록이 필요해서, 평소(에뮬레이터)엔 에뮬레이터 Storage, 시연 땐 Cloudinary에 올린다
     override val photoRepository: PhotoRepository by lazy {
-        val processor = PhotoProcessor(appContext)
         if (BuildConfig.USE_EMULATOR) {
             // 기본값이면 오프라인에서 업로드는 10분, 주소 받기 · 삭제는 2분 동안 재시도하며 결과를 붙잡아서, 30초 안에 실패로 돌려받는다
             val storage = Firebase.storage.apply {
                 maxUploadRetryTimeMillis = STORAGE_RETRY_TIME_MS
                 maxOperationRetryTimeMillis = STORAGE_RETRY_TIME_MS
             }
-            StoragePhotoRepository(processor, storage)
+            StoragePhotoRepository(photoProcessor, storage)
         } else {
-            CloudinaryPhotoRepository(processor, BuildConfig.CLOUDINARY_CLOUD_NAME, BuildConfig.CLOUDINARY_UPLOAD_PRESET)
+            CloudinaryPhotoRepository(photoProcessor, BuildConfig.CLOUDINARY_CLOUD_NAME, BuildConfig.CLOUDINARY_UPLOAD_PRESET)
         }
     }
 
