@@ -97,13 +97,14 @@ fun routePointFromFirestore(data: Map<String, Any?>): RoutePoint? {
     return RoutePoint(lat, lng, data.long("recordedAt"), data.long("segment").toInt())
 }
 
-fun LogPhoto.toFirestore(): Map<String, Any?> = mapOf(
-    "url" to url,
-    "lat" to lat,
-    "lng" to lng,
-    "takenAt" to takenAt,
-    "note" to note,
-)
+fun LogPhoto.toFirestore(): Map<String, Any?> = buildMap {
+    put("url", url)
+    put("lat", lat)
+    put("lng", lng)
+    put("takenAt", takenAt)
+    put("note", note)
+    title?.let { put("title", it) }
+}
 
 fun logPhotoFromFirestore(data: Map<String, Any?>): LogPhoto? {
     val url = data["url"] as? String ?: return null
@@ -113,6 +114,7 @@ fun logPhotoFromFirestore(data: Map<String, Any?>): LogPhoto? {
         lng = (data["lng"] as? Number)?.toDouble(),
         takenAt = (data["takenAt"] as? Number)?.toLong(),
         note = data["note"] as? String,
+        title = data["title"] as? String,
     )
 }
 

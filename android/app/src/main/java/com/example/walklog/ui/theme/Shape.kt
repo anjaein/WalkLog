@@ -15,6 +15,12 @@ data class WalkLogShapes(
     // 아래에서 올라오는 시트는 위 두 모서리만 둥글다
     val sheet: CornerBasedShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
     val pill: CornerBasedShape = RoundedCornerShape(percent = 50),
+    // 프로필 사진 아치(위가 둥근 문 모양)
+    val arch: CornerBasedShape = RoundedCornerShape(topStart = 60.dp, topEnd = 60.dp, bottomStart = 18.dp, bottomEnd = 18.dp),
+    val archInner: CornerBasedShape = RoundedCornerShape(topStart = 56.dp, topEnd = 56.dp, bottomStart = 14.dp, bottomEnd = 14.dp),
+    val print: CornerBasedShape = RoundedCornerShape(2.dp),
+    // 프로필 머리 판: 아래 두 모서리만 둥글다
+    val plate: CornerBasedShape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp),
 )
 
 internal fun WalkLogShapes.toMaterialShapes() = Shapes(

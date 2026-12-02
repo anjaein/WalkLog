@@ -14,7 +14,6 @@
 
     <!-- 화면 이름 (웹 프로토타입 화면 목록과 같다) -->
     <string name="screen_onboarding">온보딩 %1$d단계</string>
-    <string name="screen_home">홈</string>
     <string name="screen_my_logs">내 로그</string>
     <string name="screen_archive">보관함</string>
     <string name="screen_settings">설정</string>
@@ -85,4 +84,175 @@
     <string name="link_logout">로그아웃</string>
     <string name="link_delete_account">계정 삭제</string>
     <string name="link_go_home">홈으로 가기</string>
+    <!-- 공통 -->
+    <string name="action_cancel">취소</string>
+    <string name="handle_format">\@%1$s</string>
+    <string name="walked_minutes">%1$d분 걸음</string>
+    <string name="walked_hours">%1$d시간 %2$d분 걸음</string>
+    <string name="log_private">나만 보기</string>
+    <string name="visibility_public">공개</string>
+    <string name="visibility_private">나만 보기</string>
+
+    <!-- 오류 -->
+    <string name="error_network">인터넷에 연결되지 않았어요</string>
+    <string name="error_permission">이 작업을 할 수 있는 권한이 없어요</string>
+    <string name="error_not_found">찾을 수 없어요</string>
+    <string name="error_too_many">요청이 너무 많아요. 잠시 뒤에 다시 해 주세요</string>
+    <string name="error_handle_taken">이미 다른 사람이 쓰는 아이디예요</string>
+    <string name="error_handle_invalid">영어 소문자 · 숫자 · 점(.) · 밑줄(_)로 3~20자를 써 주세요</string>
+    <string name="error_photo_unreadable">사진을 읽을 수 없어요</string>
+    <string name="error_photo_upload">사진을 올리지 못했어요</string>
+    <string name="error_unknown">문제가 생겼어요</string>
+    <string name="error_retry_hint">잠시 뒤에 다시 열어 주세요</string>
+
+    <!-- 로그인 안 함 -->
+    <string name="signed_out_title">로그인이 필요해요</string>
+    <string name="signed_out_body">로그인하면 내 로그와 보관함을 볼 수 있어요</string>
+    <string name="signed_out_action">로그인하러 가기</string>
+
+    <!-- 홈 -->
+    <string name="home_today">오늘</string>
+    <string name="home_today_title">오늘의 산책</string>
+    <string name="home_today_action">오늘의 로그 남기기</string>
+    <string name="home_logs_unit">개 기록</string>
+    <string name="home_archive_unit">개 저장함</string>
+    <string name="home_deck_empty">걸은 길을 로그로 남기면 여기에 카드로 쌓여요</string>
+
+    <!-- 내 로그 -->
+    <string name="my_logs_empty_title">아직 남긴 로그가 없어요</string>
+    <string name="my_logs_empty_body">걸은 길을 로그로 남기면 여기에 쌓여요</string>
+    <string name="my_logs_empty_action">오늘의 로그</string>
+
+    <!-- 보관함 -->
+    <string name="archive_empty_title">저장한 코스가 없어요</string>
+    <string name="archive_empty_body">탐색에서 마음에 드는 코스를 저장해 보세요</string>
+    <string name="archive_add">보관함에 담기</string>
+    <string name="archive_remove">보관함에서 빼기</string>
+    <string name="archive_added">보관함에 담았어요</string>
+    <string name="archive_removed">보관함에서 뺐어요</string>
+    <string name="archive_need_sign_in">로그인하면 보관함에 담을 수 있어요</string>
+
+    <!-- 설정 -->
+    <string name="settings_location">위치</string>
+    <string name="settings_location_precise">정확한 위치 허용</string>
+    <string name="settings_location_approximate">대략적인 위치만</string>
+    <string name="settings_location_denied">허용 안 함</string>
+    <string name="settings_default_visibility">기본 공개 범위</string>
+    <string name="settings_visibility_hint">새로 남기는 로그에 먼저 적용돼요</string>
+    <string name="settings_visibility_saved">기본 공개 범위를 바꿨어요</string>
+    <string name="settings_language">언어</string>
+    <string name="settings_language_korean">한국어</string>
+    <string name="settings_language_only_korean">지금은 한국어만 쓸 수 있어요</string>
+    <string name="settings_about">앱 정보 · 약관</string>
+    <string name="settings_about_message">WalkLog %1$s</string>
+    <string name="settings_logout_title">로그아웃할까요?</string>
+    <string name="settings_logout_body">다시 로그인하면 기록을 그대로 볼 수 있어요.</string>
+    <string name="settings_delete_not_ready">계정 삭제는 아직 준비 중이에요</string>
+
+    <!-- 프로필 -->
+    <string name="profile_missing">프로필을 아직 만들지 않았어요</string>
+    <string name="profile_missing_body">온보딩에서 프로필을 만들면 여기서 고칠 수 있어요</string>
+    <string name="profile_photo">프로필 사진</string>
+    <string name="profile_photo_of">%1$s 프로필 사진</string>
+    <string name="profile_change_photo">사진 바꾸기</string>
+    <string name="profile_header_color">머리 색</string>
+    <string name="profile_nickname">닉네임</string>
+    <string name="profile_handle">아이디</string>
+    <string name="profile_handle_rule">영어 소문자 · 숫자 · 점(.) · 밑줄(_), 3~20자</string>
+    <string name="profile_area">동네</string>
+    <string name="profile_area_empty">아직 정해지지 않았어요</string>
+    <string name="color_tomato">토마토</string>
+    <string name="color_cobalt">코발트</string>
+    <string name="color_lemon">레몬</string>
+    <string name="color_mint">민트</string>
+    <string name="color_ink">먹색</string>
+
+    <!-- 남의 프로필 -->
+    <string name="user_profile_joined">%1$d년 %2$d월부터</string>
+    <string name="user_profile_log_count">공개한 로그 %1$d개</string>
+    <string name="user_profile_no_logs">아직 공개한 로그가 없어요</string>
+    <string name="user_profile_not_found">프로필을 찾을 수 없어요</string>
+    <string name="user_profile_not_found_body">탈퇴했거나 주소가 잘못됐어요</string>
+    <string name="walk_retry">다시 시도</string>
+    <string name="walk_route_empty">아직 표시할 경로가 없어요</string>
+    <string name="walk_location_unavailable">위치를 받지 못했어요. 기기의 위치 설정을 확인해 주세요.</string>
+    <string name="walk_location_permission">현재 위치를 보려면 위치 권한을 허용해 주세요.</string>
+    <string name="walk_precise_location_permission">걷는 경로를 확인하려면 정확한 위치 권한을 허용해 주세요.</string>
+    <string name="walk_course_load_failed">코스를 불러오지 못했어요.</string>
+    <string name="walk_course_empty">걸을 수 있는 코스가 없어요.</string>
+    <string name="walk_course_summary">%1$.2f km · %2$d분</string>
+    <string name="walk_photo">사진</string>
+    <string name="walk_photo_group">핀 %1$d · 사진 %2$d장</string>
+    <string name="walk_map_cards">카드로 보기</string>
+    <string name="walk_map_all">지도로 보기</string>
+    <string name="walk_map_public">공개 코스</string>
+    <string name="walk_map_saved">저장한 코스</string>
+    <string name="walk_map_mine">다시 걷기</string>
+    <string name="walk_map_my_location">내 위치</string>
+    <string name="walk_map_sign_in">로그인하면 내 기록과 저장한 코스를 볼 수 있어요.</string>
+    <string name="walk_follow_ready">시작을 누르면 현재 위치로 진행률을 계산해요.</string>
+    <string name="walk_follow_waiting">GPS 위치를 기다리고 있어요.</string>
+    <string name="walk_follow_on_course">코스를 따라 걷고 있어요</string>
+    <string name="walk_follow_off_course">코스에서 벗어났어요</string>
+    <string name="walk_follow_rejoined">코스로 돌아왔어요</string>
+    <string name="walk_follow_arrived">코스 끝에 도착했어요</string>
+    <string name="walk_follow_paused">따라 걷기를 멈췄어요</string>
+    <string name="walk_follow_pause">잠시 멈추기</string>
+    <string name="walk_follow_progress">진행률 %1$d%% · 남은 거리 %2$d m</string>
+    <string name="walk_follow_distance_to_route">코스까지 %1$d m</string>
+    <string name="walk_record_start_prompt">걷기 시작을 누르면 GPS 기록을 남길 수 있어요.</string>
+    <string name="walk_record_waiting">GPS 위치를 기다리고 있어요.</string>
+    <string name="walk_record_active">산책 경로를 기록하고 있어요.</string>
+    <string name="walk_record_trim_prompt">산책 로그에 남길 시간 구간을 골라 주세요.</string>
+    <string name="walk_record_start">걷기 시작</string>
+    <string name="walk_record_stop">기록 멈추기</string>
+    <string name="walk_record_resume">기록 이어가기</string>
+    <string name="walk_record_range">%1$s ~ %2$s</string>
+    <string name="walk_record_summary">%1$.2f km · %2$d분 %3$d초</string>
+    <string name="walk_record_title">제목</string>
+    <string name="walk_record_place">장소</string>
+    <string name="walk_record_text">설명</string>
+    <string name="walk_record_private">나만 보기</string>
+    <string name="walk_record_public">공개</string>
+    <string name="walk_record_pick_photos">사진 고르기</string>
+    <string name="walk_record_photo_number">사진 %1$d</string>
+    <string name="walk_record_photo_time">촬영 시각 %1$s</string>
+    <string name="walk_record_photo_title">사진 제목</string>
+    <string name="walk_record_photo_note">사진 설명</string>
+    <string name="walk_record_remove_photo">사진 빼기</string>
+    <string name="walk_record_unplaced_photos">경로의 핀에 연결되지 않은 사진이 %1$d장 있어요.</string>
+    <string name="walk_record_unplaced_reason">촬영 위치·시각이 없거나 선택한 경로 밖인 사진은 핀에 표시되지 않아요. 사진은 로그에 함께 저장돼요.</string>
+    <string name="walk_record_no_pin">핀 없음</string>
+    <string name="walk_record_inspect_route">코스를 누르면 지나간 시각을 볼 수 있어요.</string>
+    <string name="walk_record_route_time">지나간 시각 %1$s</string>
+    <string name="walk_record_photo_limit">한 로그에는 사진을 12장까지 넣을 수 있어요.</string>
+    <string name="walk_record_photo_metadata">일부 사진에서 촬영 정보를 읽을 수 없었어요.</string>
+    <string name="walk_record_photo_upload_failed">사진을 올리지 못했어요. 사진을 열 수 있는지 확인해 주세요.</string>
+    <string name="walk_record_network">연결이 끊겨 저장 결과를 확인하지 못했어요. 다시 시도해 주세요.</string>
+    <string name="walk_record_permission_failed">이 로그를 저장할 권한이 없어요.</string>
+    <string name="walk_record_save_failed">로그를 저장하지 못했어요. 다시 시도해 주세요.</string>
+    <string name="walk_record_sign_in">로그를 저장하려면 로그인해야 해요.</string>
+    <string name="walk_record_edit_unavailable">수정할 수 있는 내 로그를 찾지 못했어요.</string>
+    <string name="walk_record_saved">로그를 등록했어요</string>
+    <string name="walk_map_today">오늘</string>
+    <string name="walk_map_simulated">모의 지도</string>
+    <string name="walk_map_today_log">오늘의 로그</string>
+    <string name="walk_map_today_summary">%1$d분 걸음 · 사진 %2$d</string>
+    <string name="walk_map_group_position">%1$s · %2$d/%3$d</string>
+    <string name="walk_map_follow_course">이 코스 따라 걷기</string>
+    <string name="walk_map_toggle_sheet">코스 시트 올리기 또는 내리기</string>
+    <string name="walk_follow_km">%1$.1f</string>
+    <string name="walk_follow_remaining">km 남음 · 약 %1$d분</string>
+    <string name="walk_follow_next_photo">다음 사진까지 %1$d m</string>
+    <string name="walk_follow_percentage">진행률 %1$d%%</string>
+    <string name="walk_record_when">언제 걸은 걸 남길까요?</string>
+    <string name="walk_time_start">시작</string>
+    <string name="walk_time_end">끝</string>
+    <string name="walk_record_step">%1$d / 3</string>
+    <string name="walk_record_course_tab">코스</string>
+    <string name="walk_record_photos_tab">사진 %1$d</string>
+    <string name="walk_record_write_summary">%1$s · 사진 %2$d</string>
+    <string name="walk_record_add_place">장소 추가</string>
+    <string name="walk_record_add">추가</string>
+    <string name="walk_record_visibility">공개 범위</string>
 </resources>

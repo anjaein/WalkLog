@@ -38,7 +38,8 @@ object WalkLogRoutes {
     const val RECORD_COURSE = "record/course?edit={$ARG_LOG_ID}"
     fun recordCourse(editLogId: String? = null) =
         if (editLogId == null) "record/course" else "record/course?edit=$editLogId"
-    const val RECORD_DONE = "record/done"
+    const val RECORD_DONE = "record/done/{$ARG_LOG_ID}"
+    fun recordDone(logId: String) = "record/done/$logId"
 
     // 지도 탭 (feature/photomap)
     const val MAP = "map"
