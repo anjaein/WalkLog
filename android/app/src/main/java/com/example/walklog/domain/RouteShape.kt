@@ -1,0 +1,46 @@
+package com.example.walklog.domain
+
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.max
+
+/** 상자 안 위치. 0..1 이고 왼쪽 위가 (0, 0)이다. */
+data class ShapePoint(val x: Float, val y: Float)
+
+/**
+ * 걸은 길을 그림으로 그리려고 위도 · 경도를 [boxAspect](가로 ÷ 세로) 상자 안 0..1 좌표로 바꾼다.
+ * 모양이 찌그러지지 않게 가로 · 세로를 같은 비율로 줄이고 가운데에 둔다. 북쪽이 위다.
+ * 점이 [maxPoints]보다 많으면 고르게 골라 줄인다(처음 · 마지막 점은 남긴다). 점이 2개보다 적으면 빈 목록을 준다.
+ */
+fun fitRouteToBox(points: List<GeoPoint>, boxAspect: Float, maxPoints: Int = 160): List<ShapePoint> {
+    require(boxAspect > 0f) { "boxAspect must be positive" }
+    require(maxPoints >= 2) { "maxPoints must be at least 2" }
+    if (points.size < 2) return emptyList()
+
+    val sampled = if (points.size <= maxPoints) points else List(maxPoints) { i ->
+        points[(i.toLong() * (points.size - 1) / (maxPoints - 1)).toInt()]
+    }
+
+    // 좁은 범위라 평면으로 펴도 된다. 경도 1도의 실제 길이는 위도에 따라 줄어서 cos(위도)를 곱한다
+    val meanLat = sampled.sumOf { it.latitude } / sampled.size
+    val lngScale = cos(meanLat * PI / 180.0)
+    val xs = sampled.map { it.longitude * lngScale }
+    val ys = sampled.map { -it.latitude }
+
+    val minX = xs.min()
+    val minY = ys.min()
+    val width = xs.max() - minX
+    val height = ys.max() - minY
+    if (width == 0.0 && height == 0.0) return emptyList()
+
+    // 상자 가로를 boxAspect, 세로를 1로 두고 그 안에 맞춘 뒤 0..1 로 되돌린다
+    val scale = 1.0 / max(width / boxAspect, height)
+    val offsetX = (boxAspect - width * scale) / 2.0
+    val offsetY = (1.0 - height * scale) / 2.0
+    return sampled.indices.map { i ->
+        ShapePoint(
+            x = (((xs[i] - minX) * scale + offsetX) / boxAspect).toFloat(),
+            y = ((ys[i] - minY) * scale + offsetY).toFloat(),
+        )
+    }
+}
