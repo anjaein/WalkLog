@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -32,7 +33,7 @@ import com.example.walklog.ui.theme.WalkLogTheme
 
 enum class PillSize { LARGE, MEDIUM, SMALL }
 
-enum class PillStyle { INK, TOMATO, COBALT, LINE, GHOST }
+enum class PillStyle { INK, TOMATO, COBALT, LINE, GHOST, MUTED }
 
 /**
  * 알약 모양 버튼. 높이 L 56 · M 48 · S 40.
@@ -48,6 +49,7 @@ fun PillButton(
     enabled: Boolean = true,
     leadingIcon: ImageVector? = null,
     trailingIcon: ImageVector? = null,
+    leadingPainter: Painter? = null,
 ) {
     val colors = WalkLogTheme.colors
     val sizes = WalkLogTheme.sizes
@@ -61,6 +63,7 @@ fun PillButton(
         PillStyle.COBALT -> colors.cobalt
         PillStyle.LINE -> colors.surface
         PillStyle.GHOST -> Color.Transparent
+        PillStyle.MUTED -> colors.hairline
     }
     val content = when (style) {
         PillStyle.INK -> colors.background
@@ -68,6 +71,7 @@ fun PillButton(
         PillStyle.COBALT -> colors.onDark
         PillStyle.LINE -> colors.ink
         PillStyle.GHOST -> colors.inkSecondary
+        PillStyle.MUTED -> colors.ink
     }
     val height = when (size) {
         PillSize.LARGE -> sizes.pillLarge
@@ -114,7 +118,9 @@ fun PillButton(
         horizontalArrangement = Arrangement.spacedBy(spacing.s6, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (leadingIcon != null) {
+        if (leadingPainter != null) {
+            Icon(leadingPainter, contentDescription = null, tint = content, modifier = Modifier.size(iconSize))
+        } else if (leadingIcon != null) {
             Icon(leadingIcon, contentDescription = null, tint = content, modifier = Modifier.size(iconSize))
         }
         Text(text = text, style = textStyle, color = content, maxLines = 1, overflow = TextOverflow.Ellipsis)

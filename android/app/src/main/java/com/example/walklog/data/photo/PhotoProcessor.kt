@@ -35,6 +35,8 @@ class PreparedPhoto(
     val takenAt: Long?,
 )
 
+data class PhotoMetadata(val lat: Double?, val lng: Double?, val takenAt: Long?)
+
 class PhotoProcessor(context: Context) {
 
     private val appContext = context.applicationContext
@@ -55,15 +57,29 @@ class PhotoProcessor(context: Context) {
         }
     }
 
-    private fun read(uri: Uri): PreparedPhoto {
-        val exif = readExif(uri)
+    suspend fun metadata(uri: Uri): PhotoMetadata = withContext(Dispatchers.IO) {
+        try {
+            readMetadata(readExif(uri))
+        } catch (e: IOException) {
+            throw PhotoUnreadableException(e)
+        } catch (e: SecurityException) {
+            throw PhotoUnreadableException(e)
+        }
+    }
+
+    private fun readMetadata(exif: ExifInterface): PhotoMetadata {
         val latLong = FloatArray(2)
         val location = if (exif.getLatLong(latLong)) {
             validPhotoLocation(latLong[0].toDouble(), latLong[1].toDouble())
         } else {
             null
         }
-        val takenAt = readTakenAt(exif)
+        return PhotoMetadata(location?.first, location?.second, readTakenAt(exif))
+    }
+
+    private fun read(uri: Uri): PreparedPhoto {
+        val exif = readExif(uri)
+        val metadata = readMetadata(exif)
         val orientation = exif.getAttributeInt(
             ExifInterface.TAG_ORIENTATION,
             ExifInterface.ORIENTATION_NORMAL,
@@ -71,9 +87,9 @@ class PhotoProcessor(context: Context) {
 
         return PreparedPhoto(
             jpeg = encodeResized(uri, orientation),
-            lat = location?.first,
-            lng = location?.second,
-            takenAt = takenAt,
+            lat = metadata.lat,
+            lng = metadata.lng,
+            takenAt = metadata.takenAt,
         )
     }
 

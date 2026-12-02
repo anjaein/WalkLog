@@ -53,6 +53,16 @@ class WalkRoute internal constructor(val segments: List<List<RoutePoint>>) {
         .firstOrNull { timestampMillis in it.first().timestampMillis..it.last().timestampMillis }
         ?.pointAt(timestampMillis)
         ?.position
+
+    fun pointNear(position: GeoPoint, maxDistanceMeters: Double = 30.0): RoutePoint? {
+        require(maxDistanceMeters.isFinite() && maxDistanceMeters >= 0.0)
+        val match = geometry.project(position)?.takeIf { it.distanceToRouteMeters <= maxDistanceMeters } ?: return null
+        val segment = segments[match.segmentIndex]
+        val start = segment[match.pointIndex]
+        val end = segment.getOrElse(match.pointIndex + 1) { start }
+        val timestamp = start.timestampMillis + ((end.timestampMillis - start.timestampMillis) * match.fraction).toLong()
+        return RoutePoint(match.position, timestamp)
+    }
 }
 
 fun cleanGpsRoute(points: List<RoutePoint>, settings: GpsFilterSettings = GpsFilterSettings()): WalkRoute {

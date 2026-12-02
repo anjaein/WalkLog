@@ -1,0 +1,65 @@
+package com.example.walklog.ui.theme
+
+import androidx.compose.ui.unit.dp
+
+internal object WalkMapDimensions {
+    val sheetHandleWidth = 36.dp
+    val overlayTopInset = 42.dp
+    val expandedSheetSpace = 260.dp
+    val collapsedSheetSpace = 126.dp
+    val expandedRouteInset = 80.dp
+    val collapsedRouteInset = 34.dp
+    val followExpandedSheetSpace = 374.dp
+    val followCollapsedSheetSpace = 164.dp
+    val followRouteInset = 64.dp
+    val followPhotoThumbnail = 32.dp
+    val followPhotoHeight = 172.dp
+    val pinCardWidth = 144.dp
+    val pinCardPhotoHeight = 82.dp
+    val courseCardWidth = 300.dp
+    val dialHeight = 106.dp
+    val dialCenterSize = 64.dp
+    val dialNeighborSize = 48.dp
+    val dialOuterSize = 36.dp
+    val dialSpacing = 74.dp
+    val dialTop = 8.dp
+    val dialDrop = 17.dp
+    val toggleItemWidth = 48.dp
+    val toggleItemHeight = 40.dp
+    val photoPinSize = 40.dp
+    val selectedPinRadius = 28.dp
+    val routeWidth = 6.dp
+    val miniatureRouteWidth = 2.dp
+    val startPointRadius = 5.dp
+    val endPointRadius = 6.dp
+    val pinCountRadius = 9.dp
+
+    // Original Figma map illustration coordinates.
+    const val previewFrameWidth = 402f
+    const val previewArtworkLeft = -184
+    const val mapArtworkTop = -111
+    const val followArtworkTop = -61
+    const val recordArtworkTop = -250
+}
+
+internal object WalkRecordDimensions {
+    val timeSheetSpace = 370.dp
+    const val timeSheetFraction = .57f
+    val selectedTimeHeight = 44.dp
+    val timeOptionHeight = 32.dp
+    val tabRowHeight = 56.dp
+    val routePreviewHeight = 160.dp
+    val headerHeight = 64.dp
+    val stageMarkSpacing = 3.dp
+    val stageMarkWidth = 14.dp
+    val tabUnderlineWidth = 34.dp
+    val photoTileWidth = 96.dp
+    val photoTileHeight = 128.dp
+    val addPhotoIconSize = 22.dp
+    val selectedPhotoBorder = 3.dp
+    val removePhotoIconSize = 12.dp
+    val visibilityHeight = 52.dp
+    val visibilityIconSize = 18.dp
+    val titleFieldHeight = 52.dp
+    val descriptionFieldHeight = 120.dp
+}
