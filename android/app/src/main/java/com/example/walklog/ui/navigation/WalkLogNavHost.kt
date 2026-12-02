@@ -13,6 +13,12 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.example.walklog.R
 import com.example.walklog.data.AppContainer
+import com.example.walklog.feature.mypage.ArchiveRoute
+import com.example.walklog.feature.mypage.HomeRoute
+import com.example.walklog.feature.mypage.MyLogsRoute
+import com.example.walklog.feature.mypage.ProfileEditRoute
+import com.example.walklog.feature.mypage.SettingsRoute
+import com.example.walklog.feature.mypage.UserProfileRoute
 import com.example.walklog.feature.photomap.FollowScreen
 import com.example.walklog.feature.photomap.FollowViewModel
 import com.example.walklog.feature.photomap.MapCourse
@@ -30,11 +36,11 @@ import com.example.walklog.ui.navigation.WalkLogRoutes.ARG_POST_ID
 import com.example.walklog.ui.navigation.WalkLogRoutes.ARG_STEP
 import com.example.walklog.ui.navigation.WalkLogRoutes.ARG_USER_ID
 
-// 아직 데이터가 없어서 빈 화면 사이를 오갈 때 쓰는 예시 id (프로토타입 가짜 데이터와 같다)
+// 아직 만들지 않은 화면 사이를 오갈 때 쓰는 예시 id. 에뮬레이터 가짜 데이터(firebase/SEED.md)의 석두 로그 · 망원 고양이 것이다
 private const val SAMPLE_LOG_ID = "seed-l-1118"
 private const val SAMPLE_POST_ID = "seed-f-03"
 private const val SAMPLE_COURSE_ID = "seed-f-01"
-private const val SAMPLE_USER_ID = "mangwon_cat"
+private const val SAMPLE_USER_ID = "IJ20unpzc7dBoOdlSg43VgLkK0R6"
 
 private const val FOLDER_AUTH = "feature/auth"
 private const val FOLDER_MYPAGE = "feature/mypage"
@@ -89,61 +95,44 @@ fun WalkLogNavHost(
 
         // ── 홈 탭 (feature/mypage) ─────────────────────────
         composable(WalkLogRoutes.HOME) {
-            PlaceholderScreen(
-                title = stringResource(R.string.screen_home),
-                featureFolder = FOLDER_MYPAGE,
-                hasNavBar = true,
-                links = listOf(
-                    PlaceholderLink(stringResource(R.string.screen_record_time)) { go(WalkLogRoutes.RECORD_TIME) },
-                    PlaceholderLink(stringResource(R.string.screen_my_logs)) { go(WalkLogRoutes.MY_LOGS) },
-                    PlaceholderLink(stringResource(R.string.screen_archive)) { go(WalkLogRoutes.ARCHIVE) },
-                    PlaceholderLink(stringResource(R.string.screen_log)) { go(WalkLogRoutes.log(SAMPLE_LOG_ID)) },
-                    PlaceholderLink(stringResource(R.string.screen_profile_edit)) { go(WalkLogRoutes.PROFILE_EDIT) },
-                    PlaceholderLink(stringResource(R.string.screen_settings)) { go(WalkLogRoutes.SETTINGS) },
-                ),
+            HomeRoute(
+                onOpenProfileEdit = { go(WalkLogRoutes.PROFILE_EDIT) },
+                onOpenSettings = { go(WalkLogRoutes.SETTINGS) },
+                onRecord = { go(WalkLogRoutes.RECORD_TIME) },
+                onOpenMyLogs = { go(WalkLogRoutes.MY_LOGS) },
+                onOpenArchive = { go(WalkLogRoutes.ARCHIVE) },
+                onOpenLog = { go(WalkLogRoutes.log(it)) },
+                onSignIn = { navController.restartOnboarding() },
             )
         }
         composable(WalkLogRoutes.MY_LOGS) {
-            PlaceholderScreen(
-                title = stringResource(R.string.screen_my_logs),
-                featureFolder = FOLDER_MYPAGE,
-                hasNavBar = true,
+            MyLogsRoute(
                 onBack = back,
-                links = listOf(
-                    PlaceholderLink(stringResource(R.string.screen_log)) { go(WalkLogRoutes.log(SAMPLE_LOG_ID)) },
-                    PlaceholderLink(stringResource(R.string.screen_record_time)) { go(WalkLogRoutes.RECORD_TIME) },
-                ),
+                onOpenLog = { go(WalkLogRoutes.log(it)) },
+                onRecord = { go(WalkLogRoutes.RECORD_TIME) },
+                onSignIn = { navController.restartOnboarding() },
             )
         }
         composable(WalkLogRoutes.ARCHIVE) {
-            PlaceholderScreen(
-                title = stringResource(R.string.screen_archive),
-                featureFolder = FOLDER_MYPAGE,
-                hasNavBar = true,
+            ArchiveRoute(
                 onBack = back,
-                links = listOf(
-                    PlaceholderLink(stringResource(R.string.screen_post)) { go(WalkLogRoutes.post(SAMPLE_POST_ID)) },
-                ),
+                onOpenPost = { go(WalkLogRoutes.post(it)) },
+                onSignIn = { navController.restartOnboarding() },
             )
         }
         composable(WalkLogRoutes.SETTINGS) {
-            PlaceholderScreen(
-                title = stringResource(R.string.screen_settings),
-                featureFolder = FOLDER_MYPAGE,
+            SettingsRoute(
                 onBack = back,
-                links = listOf(
-                    PlaceholderLink(stringResource(R.string.screen_profile_edit)) { go(WalkLogRoutes.PROFILE_EDIT) },
-                    PlaceholderLink(stringResource(R.string.link_logout)) { navController.restartOnboarding() },
-                    PlaceholderLink(stringResource(R.string.link_delete_account)) { navController.restartOnboarding() },
-                ),
+                onOpenProfileEdit = { go(WalkLogRoutes.PROFILE_EDIT) },
+                onSignedOut = { navController.restartOnboarding() },
+                onSignIn = { navController.restartOnboarding() },
             )
         }
         composable(WalkLogRoutes.PROFILE_EDIT) {
-            PlaceholderScreen(
-                title = stringResource(R.string.screen_profile_edit),
-                featureFolder = FOLDER_MYPAGE,
+            ProfileEditRoute(
                 onBack = back,
-                links = listOf(PlaceholderLink(stringResource(R.string.link_save)) { back() }),
+                onSaved = back,
+                onSignIn = { navController.restartOnboarding() },
             )
         }
 
@@ -310,14 +299,8 @@ fun WalkLogNavHost(
         composable(
             route = WalkLogRoutes.USER,
             arguments = listOf(navArgument(ARG_USER_ID) { type = NavType.StringType }),
-        ) { entry ->
-            PlaceholderScreen(
-                title = stringResource(R.string.screen_user),
-                featureFolder = FOLDER_DISCOVER,
-                params = listOf(ARG_USER_ID to entry.arguments?.getString(ARG_USER_ID)),
-                onBack = back,
-                links = listOf(PlaceholderLink(stringResource(R.string.screen_post)) { go(WalkLogRoutes.post(SAMPLE_POST_ID)) }),
-            )
+        ) {
+            UserProfileRoute(onBack = back, onOpenPost = { go(WalkLogRoutes.post(it)) })
         }
 
         composable(WalkLogRoutes.NOT_FOUND) {

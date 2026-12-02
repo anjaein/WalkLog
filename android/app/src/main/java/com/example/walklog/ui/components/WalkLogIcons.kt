@@ -54,6 +54,48 @@ object WalkLogIcons {
             "M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
         )
     }
+    val ChevronLeft: ImageVector by lazy {
+        lineIcon("ChevronLeft", "m15 6-6 6 6 6")
+    }
+    val Lock: ImageVector by lazy {
+        lineIcon(
+            "Lock",
+            "M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z",
+            "M8 11V8a4 4 0 0 1 8 0v3",
+        )
+    }
+    val Globe: ImageVector by lazy {
+        lineIcon(
+            "Globe",
+            circle(12f, 12f, 9f),
+            "M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z",
+        )
+    }
+    val Bookmark: ImageVector by lazy {
+        lineIcon("Bookmark", "M6 4h12v17l-6-4-6 4z")
+    }
+    val BookmarkFill: ImageVector by lazy {
+        lineIcon("BookmarkFill", "M6 4h12v17l-6-4-6 4z", filled = true)
+    }
+    val Camera: ImageVector by lazy {
+        lineIcon("Camera", "M4 8h3l2-3h6l2 3h3v11H4z", circle(12f, 13f, 3.5f))
+    }
+    val Pin: ImageVector by lazy {
+        lineIcon("Pin", "M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z", circle(12f, 10f, 2.3f))
+    }
+    val Calendar: ImageVector by lazy {
+        lineIcon(
+            "Calendar",
+            "M6 5h12a2.5 2.5 0 0 1 2.5 2.5v10.5a2.5 2.5 0 0 1-2.5 2.5H6a2.5 2.5 0 0 1-2.5-2.5V7.5A2.5 2.5 0 0 1 6 5z",
+            "M8 3v4M16 3v4M3.5 10h17",
+        )
+    }
+    val Logout: ImageVector by lazy {
+        lineIcon("Logout", "M10 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M15 8l4 4-4 4M19 12H9")
+    }
+    val User: ImageVector by lazy {
+        lineIcon("User", circle(12f, 8f, 4f), "M4.5 20c1.2-3.5 4-5 7.5-5s6.3 1.5 7.5 5")
+    }
 }
 
 private const val VIEWPORT = 24f
@@ -63,7 +105,7 @@ private const val STROKE_WIDTH = 2f
 private fun circle(cx: Float, cy: Float, r: Float): String =
     "M${cx - r} ${cy}a$r $r 0 1 0 ${2 * r} 0a$r $r 0 1 0 ${-2 * r} 0"
 
-private fun lineIcon(name: String, vararg paths: String): ImageVector =
+private fun lineIcon(name: String, vararg paths: String, filled: Boolean = false): ImageVector =
     ImageVector.Builder(
         name = name,
         defaultWidth = VIEWPORT.dp,
@@ -74,7 +116,7 @@ private fun lineIcon(name: String, vararg paths: String): ImageVector =
         paths.forEach { d ->
             addPath(
                 pathData = addPathNodes(d),
-                fill = null,
+                fill = if (filled) SolidColor(Color.Black) else null,
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = STROKE_WIDTH,
                 strokeLineCap = StrokeCap.Round,
