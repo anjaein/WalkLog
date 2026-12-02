@@ -1,5 +1,10 @@
 package com.example.walklog.ui.navigation
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -13,6 +18,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.example.walklog.R
 import com.example.walklog.data.AppContainer
+import com.example.walklog.feature.discover.ExploreScreen
+import com.example.walklog.feature.discover.SearchScreen
 import com.example.walklog.feature.mypage.ArchiveRoute
 import com.example.walklog.feature.mypage.HomeRoute
 import com.example.walklog.feature.mypage.MyLogsRoute
@@ -35,6 +42,7 @@ import com.example.walklog.ui.navigation.WalkLogRoutes.ARG_PHOTO
 import com.example.walklog.ui.navigation.WalkLogRoutes.ARG_POST_ID
 import com.example.walklog.ui.navigation.WalkLogRoutes.ARG_STEP
 import com.example.walklog.ui.navigation.WalkLogRoutes.ARG_USER_ID
+import com.example.walklog.ui.theme.WalkLogTheme
 
 // 아직 만들지 않은 화면 사이를 오갈 때 쓰는 예시 id. 에뮬레이터 가짜 데이터(firebase/SEED.md)의 석두 로그 · 망원 고양이 것이다
 private const val SAMPLE_LOG_ID = "seed-l-1118"
@@ -59,6 +67,7 @@ fun WalkLogNavHost(
     startDestination: String = WalkLogRoutes.HOME,
 ) {
     val back: () -> Unit = { navController.popBackStack() }
+    val motion = WalkLogTheme.motion
     val go: (String) -> Unit = { route -> navController.navigate(route) }
     val viewLog: (MapCourse) -> Unit = { course ->
         val isMine = course.log.authorId == container.authRepository.currentUserIdNow()
@@ -257,24 +266,38 @@ fun WalkLogNavHost(
         }
 
         // ── 탐색 탭 (feature/discover) ─────────────────────
-        composable(WalkLogRoutes.EXPLORE) {
-            PlaceholderScreen(
-                title = stringResource(R.string.screen_explore),
-                featureFolder = FOLDER_DISCOVER,
-                hasNavBar = true,
-                links = listOf(
-                    PlaceholderLink(stringResource(R.string.screen_search)) { go(WalkLogRoutes.SEARCH) },
-                    PlaceholderLink(stringResource(R.string.screen_post)) { go(WalkLogRoutes.post(SAMPLE_POST_ID)) },
-                    PlaceholderLink(stringResource(R.string.screen_user)) { go(WalkLogRoutes.user(SAMPLE_USER_ID)) },
-                ),
+        // 검색은 탐색 헤더의 검색 버튼에서 검색창이 펴지는 것처럼 보여야 해서, 둘 사이에서는 기본 전환(페이드)을 쓰지 않는다.
+        // 여는 · 닫는 움직임은 SearchScreen 이 그리고, 여기서는 밑에 깔린 탐색 화면만 흐리게 했다가 다시 보인다
+        composable(
+            route = WalkLogRoutes.EXPLORE,
+            exitTransition = {
+                if (targetState.destination.route == WalkLogRoutes.SEARCH) fadeOut(tween(motion.duration, easing = motion.easeOut)) else null
+            },
+            popEnterTransition = {
+                if (initialState.destination.route == WalkLogRoutes.SEARCH) fadeIn(tween(motion.durationFast, easing = motion.easeOut)) else null
+            },
+        ) {
+            ExploreScreen(
+                // 검색 버튼을 빠르게 두 번 눌러도 검색 화면이 두 겹 쌓이지 않게 한다
+                onSearchClick = { navController.navigate(WalkLogRoutes.SEARCH) { launchSingleTop = true } },
+                onLogClick = { logId -> go(WalkLogRoutes.post(logId)) },
             )
         }
-        composable(WalkLogRoutes.SEARCH) {
-            PlaceholderScreen(
-                title = stringResource(R.string.screen_search),
-                featureFolder = FOLDER_DISCOVER,
-                onBack = back,
-                links = listOf(PlaceholderLink(stringResource(R.string.screen_post)) { go(WalkLogRoutes.post(SAMPLE_POST_ID)) }),
+        composable(
+            route = WalkLogRoutes.SEARCH,
+            enterTransition = {
+                if (initialState.destination.route == WalkLogRoutes.EXPLORE) EnterTransition.None else null
+            },
+            // 다 접힌 검색 버튼 원을 탐색 화면이 다 나타날 때까지 위에 남겨 둔다
+            popExitTransition = {
+                if (targetState.destination.route == WalkLogRoutes.EXPLORE) ExitTransition.KeepUntilTransitionsFinished else null
+            },
+        ) { entry ->
+            SearchScreen(
+                // 검색이 맨 앞 화면일 때만 닫는다. 이미 다른 화면이 올라왔거나 빠진 뒤라면 그 화면을 대신 빼지 않는다.
+                // RESUMED 로 거르면 닫는 순간 일시정지가 끼었을 때 닫기가 버려져 빈 화면에 갇힌다
+                onClose = { if (navController.currentBackStackEntry?.id == entry.id) navController.popBackStack() },
+                onLogClick = { logId -> go(WalkLogRoutes.post(logId)) },
             )
         }
         composable(

@@ -1,6 +1,7 @@
 package com.example.walklog.ui.components
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -31,6 +32,18 @@ object WalkLogIcons {
     }
     val Search: ImageVector by lazy {
         lineIcon("Search", circle(11f, 11f, 6.5f), "m20 20-4.2-4.2")
+    }
+    val History: ImageVector by lazy {
+        lineIcon("History", "M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5", "M3.5 4v4.5H8", "M12 7.5V12l3 2")
+    }
+
+    // 채운 원에 X 를 뚫은 것 (검색창 지우기). 프로토타입은 원 위에 흰 선을 그렸는데, tint 한 색으로 그리려고 X 모양을 구멍으로 뺐다
+    val ClearFilled: ImageVector by lazy {
+        filledIcon(
+            "ClearFilled",
+            circle(12f, 12f, 10f) +
+                "M16.74 8.82 13.56 12l3.18 3.18-1.56 1.56L12 13.56l-3.18 3.18-1.56-1.56L10.44 12 7.26 8.82l1.56-1.56L12 10.44l3.18-3.18z",
+        )
     }
     val Plus: ImageVector by lazy {
         lineIcon("Plus", "M12 5v14M5 12h14")
@@ -123,4 +136,20 @@ private fun lineIcon(name: String, vararg paths: String, filled: Boolean = false
                 strokeLineJoin = StrokeJoin.Round,
             )
         }
+    }.build()
+
+// 겹친 모양은 구멍이 된다 (짝홀 규칙)
+private fun filledIcon(name: String, pathData: String): ImageVector =
+    ImageVector.Builder(
+        name = name,
+        defaultWidth = VIEWPORT.dp,
+        defaultHeight = VIEWPORT.dp,
+        viewportWidth = VIEWPORT,
+        viewportHeight = VIEWPORT,
+    ).apply {
+        addPath(
+            pathData = addPathNodes(pathData),
+            pathFillType = PathFillType.EvenOdd,
+            fill = SolidColor(Color.Black),
+        )
     }.build()
