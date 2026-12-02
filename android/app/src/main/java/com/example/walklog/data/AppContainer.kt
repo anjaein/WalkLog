@@ -16,6 +16,8 @@ import com.example.walklog.data.photo.PhotoRepository
 import com.example.walklog.data.photo.StoragePhotoRepository
 import com.example.walklog.data.save.FirebaseSaveRepository
 import com.example.walklog.data.save.SaveRepository
+import com.example.walklog.data.search.SearchHistoryRepository
+import com.example.walklog.data.search.SharedPrefsSearchHistoryRepository
 import com.example.walklog.data.user.FirebaseUserRepository
 import com.example.walklog.data.user.UserRepository
 import com.google.firebase.Firebase
@@ -35,6 +37,7 @@ interface AppContainer {
     val likeRepository: LikeRepository
     val saveRepository: SaveRepository
     val locationRepository: LocationRepository
+    val searchHistoryRepository: SearchHistoryRepository
 }
 
 class DefaultAppContainer(context: Context) : AppContainer {
@@ -48,6 +51,7 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val likeRepository: LikeRepository by lazy { FirebaseLikeRepository(Firebase.firestore) { authRepository.currentUserIdNow() } }
     override val saveRepository: SaveRepository by lazy { FirebaseSaveRepository(Firebase.firestore) { authRepository.currentUserIdNow() } }
     override val locationRepository: LocationRepository by lazy { FusedLocationRepository(appContext) }
+    override val searchHistoryRepository: SearchHistoryRepository by lazy { SharedPrefsSearchHistoryRepository(appContext) }
 
     // 진짜 Firebase Storage는 카드 등록이 필요해서, 평소(에뮬레이터)엔 에뮬레이터 Storage, 시연 땐 Cloudinary에 올린다
     override val photoRepository: PhotoRepository by lazy {

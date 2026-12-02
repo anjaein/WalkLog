@@ -38,6 +38,7 @@ data class WalkLogTypography(
     val title: TextStyle,
     val subhead: TextStyle,
     val body: TextStyle,
+    val bodyBold: TextStyle,
     val label: TextStyle,
     val labelBold: TextStyle,
     val caption: TextStyle,
@@ -49,6 +50,8 @@ data class WalkLogTypography(
     val dotBig: TextStyle,
     val dotStat: TextStyle,
     val dotStamp: TextStyle,
+    // 카드의 @아이디. dotStamp보다 굵고 자간을 좁혀 작은 크기에서도 읽히게 했다
+    val dotHandle: TextStyle,
     // 화면에 쓸 때 대문자로 바꿔서 넣는다 (예: "AUTO TRACKING")
     val eyebrow: TextStyle,
 )
@@ -78,6 +81,12 @@ val DefaultWalkLogTypography = WalkLogTypography(
     body = TextStyle(
         fontFamily = Pretendard,
         fontWeight = FontWeight.Medium,
+        fontSize = 15.sp,
+        lineHeight = 22.sp,
+    ),
+    bodyBold = TextStyle(
+        fontFamily = Pretendard,
+        fontWeight = FontWeight.Bold,
         fontSize = 15.sp,
         lineHeight = 22.sp,
     ),
@@ -151,6 +160,13 @@ val DefaultWalkLogTypography = WalkLogTypography(
         fontSize = 12.sp,
         lineHeight = 14.sp,
         letterSpacing = 0.12.em,
+    ),
+    dotHandle = TextStyle(
+        fontFamily = Doto,
+        fontWeight = FontWeight.Black,
+        fontSize = 12.sp,
+        lineHeight = 14.sp,
+        letterSpacing = 0.04.em,
     ),
     eyebrow = TextStyle(
         fontFamily = RedHatDisplay,

@@ -41,6 +41,8 @@ data class WalkLogSizes(
     val hairline: Dp = 1.dp,
     val sheetHandleWidth: Dp = 40.dp,
     val sheetHandleHeight: Dp = 4.dp,
+    // 빈 화면 위에 그리는 작은 코스 그림의 너비 (프로토타입 .ex-empty-art)
+    val emptyArtWidth: Dp = 180.dp,
 )
 
 // 그림자 높이. 프로토타입 box-shadow 값을 Compose 그림자에 가깝게 옮겼다.
