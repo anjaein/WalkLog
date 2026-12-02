@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -27,6 +28,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -54,6 +56,9 @@ import kotlinx.coroutines.launch
 // 프로토타입 css/screens-explore.css 의 스크롤 뒤 제목 크기(scale 0.45)
 private const val COLLAPSED_TITLE_SCALE = 0.45f
 
+// 카드 key 는 칩 이름이나 "null" 로 시작하므로 이 값과 겹치지 않는다
+private const val LOADING_MORE_KEY = "explore:loadingMore"
+
 @Composable
 fun ExploreScreen(
     onSearchClick: () -> Unit,
@@ -67,6 +72,7 @@ fun ExploreScreen(
         onSearchClick = onSearchClick,
         onChipClick = viewModel::onChipClick,
         onRetry = viewModel::retry,
+        onLoadMore = viewModel::loadMore,
         onLogClick = onLogClick,
         modifier = modifier,
     )
@@ -78,6 +84,7 @@ private fun ExploreContent(
     onSearchClick: () -> Unit,
     onChipClick: (ExploreChip) -> Unit,
     onRetry: () -> Unit,
+    onLoadMore: () -> Unit,
     onLogClick: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -124,12 +131,21 @@ private fun ExploreContent(
                     onAction = onRetry,
                 )
                 is ExploreFeedState.Loaded -> if (feed.cards.isEmpty()) {
-                    val topic = state.selectedChip?.tag != null
                     ExploreMessage(
-                        text = stringResource(if (topic) R.string.explore_empty_topic else R.string.explore_empty_all),
+                        text = stringResource(exploreEmptyMessageFor(state.selectedChip)),
                         bottomSpace = bottomSpace,
                     )
                 } else {
+                    val nearEnd by remember {
+                        derivedStateOf {
+                            val info = listState.layoutInfo
+                            shouldLoadMore(info.visibleItemsInfo.lastOrNull()?.index ?: -1, info.totalItemsCount)
+                        }
+                    }
+                    // 카드 수도 key 로 둬서, 다음 쪽이 왔는데도 여전히 끝 근처면(목록이 짧을 때) 한 번 더 부른다
+                    LaunchedEffect(nearEnd, feed.canLoadMore, feed.cards.size) {
+                        if (nearEnd && feed.canLoadMore) onLoadMore()
+                    }
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.fillMaxSize(),
@@ -140,16 +156,38 @@ private fun ExploreContent(
                         ),
                         verticalArrangement = Arrangement.spacedBy(WalkLogTheme.spacing.s12),
                     ) {
-                        items(feed.cards, key = { it.logId }) { card ->
+                        // 칩까지 key 에 넣는다. logId 만 쓰면 칩을 바꿨을 때 목록이 이전 첫 카드를 따라가 새 목록의 중간에서 시작한다
+                        items(feed.cards, key = { "${state.selectedChip}:${it.logId}" }) { card ->
                             ExploreCard(
                                 card = card,
                                 onClick = { onLogClick(card.logId) },
                             )
                         }
+                        if (feed.loadingMore) {
+                            item(key = LOADING_MORE_KEY, contentType = LOADING_MORE_KEY) {
+                                LoadingMoreIndicator()
+                            }
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun LoadingMoreIndicator() {
+    val loadingLabel = stringResource(R.string.explore_loading)
+    Box(
+        modifier = Modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center,
+    ) {
+        CircularProgressIndicator(
+            color = WalkLogTheme.colors.ink,
+            modifier = Modifier
+                .size(WalkLogTheme.sizes.icon)
+                .semantics { contentDescription = loadingLabel },
+        )
     }
 }
 
@@ -262,6 +300,7 @@ private fun ExploreContentPreview() {
             onSearchClick = {},
             onChipClick = {},
             onRetry = {},
+            onLoadMore = {},
             onLogClick = {},
         )
     }
@@ -276,6 +315,7 @@ private fun ExploreErrorPreview() {
             onSearchClick = {},
             onChipClick = {},
             onRetry = {},
+            onLoadMore = {},
             onLogClick = {},
         )
     }

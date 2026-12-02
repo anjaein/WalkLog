@@ -47,6 +47,7 @@
     <string name="explore_loading">로그를 불러오는 중</string>
     <string name="explore_empty_topic">아직 이 주제의 로그가 없어요</string>
     <string name="explore_empty_all">아직 공개된 로그가 없어요</string>
+    <string name="explore_empty_popular">이번 주엔 아직 인기 로그가 없어요</string>
     <string name="explore_error_network">인터넷 연결을 확인해 주세요</string>
     <string name="explore_error_permission">로그를 볼 수 있는 권한이 없어요</string>
     <string name="explore_error_too_many_requests">요청이 많아요. 잠시 뒤 다시 시도해 주세요</string>

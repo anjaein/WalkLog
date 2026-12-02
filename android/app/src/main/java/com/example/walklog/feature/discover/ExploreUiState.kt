@@ -10,7 +10,7 @@ import com.example.walklog.data.model.FeedSort
  * '내 주변 2km'는 위치 검색 방식이 정해지지 않아 아직 넣지 않았다.
  */
 enum class ExploreChip(@param:StringRes val labelRes: Int, val tag: String?, val sort: FeedSort) {
-    // Repository 에 기간 조건이 없어서 '이번 주'가 아니라 전체 공개 로그를 좋아요 순으로 보여 준다
+    // 최근 7일 공개 로그를 좋아요 순으로. 기간 안 로그를 받아 앱에서 정렬하므로 더 불러오기는 없다(popularThisWeek)
     POPULAR(R.string.explore_chip_popular, tag = null, sort = FeedSort.POPULAR),
     AUTUMN(R.string.explore_chip_autumn, tag = "단풍", sort = FeedSort.RECENT),
     NIGHT(R.string.explore_chip_night, tag = "야경", sort = FeedSort.RECENT),
@@ -42,9 +42,18 @@ enum class ExploreError(@param:StringRes val messageRes: Int) {
 sealed interface ExploreFeedState {
     data object Loading : ExploreFeedState
 
-    /** cards 가 비어 있으면 빈 화면. */
+    /**
+     * cards 가 비어 있으면 빈 화면. hasMore 면 목록 끝에서 다음 쪽을 부를 수 있고,
+     * loadingMore 는 지금 다음 쪽을 불러오는 중이라 지금 cards 를 그대로 두고 목록 아래에 로딩을 그린다.
+     */
     @Immutable
-    data class Loaded(val cards: List<ExploreCardUi>) : ExploreFeedState
+    data class Loaded(
+        val cards: List<ExploreCardUi>,
+        val hasMore: Boolean = false,
+        val loadingMore: Boolean = false,
+    ) : ExploreFeedState {
+        val canLoadMore: Boolean get() = hasMore && !loadingMore
+    }
 
     data class Failed(val error: ExploreError) : ExploreFeedState
 }

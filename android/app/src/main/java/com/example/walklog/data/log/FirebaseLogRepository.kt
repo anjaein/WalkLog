@@ -57,8 +57,7 @@ class FirebaseLogRepository(
     }
 
     override fun observeFeed(tag: String?, sort: FeedSort, limit: Long): Flow<List<WalkLog>> {
-        // Query.limit 은 0 이하를 부른 자리에서 바로 던지므로, 수집할 때 실패로 알린다
-        if (limit <= 0) return flow<List<WalkLog>> { require(limit > 0) { "Invalid feed limit: $limit" } }.mapDataErrors()
+        if (limit <= 0) return invalidFeedLimit(limit)
         var query: Query = logs.whereEqualTo("visibility", PUBLIC)
         normalizeTag(tag)?.let { query = query.whereArrayContains("tags", it) }
         val orderField = when (sort) {
@@ -71,6 +70,22 @@ class FirebaseLogRepository(
             .map { it.toWalkLogs() }
             .mapDataErrors()
     }
+
+    override fun observeFeedSince(sinceMillis: Long, limit: Long): Flow<List<WalkLog>> {
+        if (limit <= 0) return invalidFeedLimit(limit)
+        // createdAt 은 epoch 밀리초 숫자로 저장하므로 같은 숫자로 비교한다. 범위 조건과 정렬이 같은 필드라 (visibility, createdAt) 색인으로 된다
+        return logs.whereEqualTo("visibility", PUBLIC)
+            .whereGreaterThanOrEqualTo("createdAt", sinceMillis)
+            .orderBy("createdAt", Query.Direction.DESCENDING)
+            .limit(limit)
+            .snapshots()
+            .map { it.toWalkLogs() }
+            .mapDataErrors()
+    }
+
+    // Query.limit 은 0 이하를 부른 자리에서 바로 던지므로, 수집할 때 실패로 알린다
+    private fun invalidFeedLimit(limit: Long): Flow<List<WalkLog>> =
+        flow<List<WalkLog>> { require(limit > 0) { "Invalid feed limit: $limit" } }.mapDataErrors()
 
     override suspend fun createLog(log: WalkLog): Result<String> = suspendRunCatching {
         if (log.id.isNotEmpty()) LogIds.requireValid(log.id)

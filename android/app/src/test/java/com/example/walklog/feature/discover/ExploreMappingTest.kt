@@ -1,5 +1,6 @@
 package com.example.walklog.feature.discover
 
+import com.example.walklog.R
 import com.example.walklog.data.InvalidHandleException
 import com.example.walklog.data.NetworkException
 import com.example.walklog.data.NotFoundException
@@ -13,7 +14,9 @@ import com.example.walklog.data.model.User
 import com.example.walklog.data.model.Visibility
 import com.example.walklog.data.model.WalkLog
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ExploreMappingTest {
@@ -25,6 +28,7 @@ class ExploreMappingTest {
         distanceKm: Double = 2.44,
         minutes: Int = 42,
         likeCount: Int = 3,
+        createdAt: Long = 0L,
     ) = WalkLog(
         id = id,
         authorId = authorId,
@@ -37,6 +41,7 @@ class ExploreMappingTest {
         visibility = Visibility.PUBLIC,
         likeCount = likeCount,
         photos = photos,
+        createdAt = createdAt,
     )
 
     private fun user(uid: String = "author1", handle: String = "mangwon_cat") = User(uid = uid, name = "망원", handle = handle)
@@ -70,6 +75,78 @@ class ExploreMappingTest {
     @Test
     fun nextChipSelection_tapSelected_clears() {
         assertNull(nextChipSelection(ExploreChip.CAFE, ExploreChip.CAFE))
+    }
+
+    @Test
+    fun exploreEmptyMessageFor_popularTopicAndAll() {
+        assertEquals(R.string.explore_empty_popular, exploreEmptyMessageFor(ExploreChip.POPULAR))
+        assertEquals(R.string.explore_empty_topic, exploreEmptyMessageFor(ExploreChip.AUTUMN))
+        assertEquals(R.string.explore_empty_all, exploreEmptyMessageFor(null))
+    }
+
+    @Test
+    fun popularSince_isSevenDaysBeforeNow() {
+        val now = 1_800_000_000_000L
+        assertEquals(now - 7 * 24 * 60 * 60 * 1000L, popularSince(now))
+    }
+
+    @Test
+    fun popularThisWeek_sortsByLikesThenNewest() {
+        val logs = listOf(
+            log(id = "old", likeCount = 5, createdAt = 100),
+            log(id = "top", likeCount = 9, createdAt = 50),
+            log(id = "new", likeCount = 5, createdAt = 200),
+            log(id = "none", likeCount = 0, createdAt = 300),
+        )
+
+        assertEquals(listOf("top", "new", "old", "none"), popularThisWeek(logs, since = 0L).map { it.id })
+    }
+
+    @Test
+    fun popularThisWeek_dropsLogsBeforeSince_keepsBoundary() {
+        val since = 1_000L
+        val logs = listOf(
+            log(id = "before", likeCount = 99, createdAt = since - 1),
+            log(id = "boundary", likeCount = 1, createdAt = since),
+            log(id = "after", likeCount = 2, createdAt = since + 1),
+        )
+
+        assertEquals(listOf("after", "boundary"), popularThisWeek(logs, since).map { it.id })
+    }
+
+    @Test
+    fun popularThisWeek_nothingInWindow_isEmpty() {
+        assertTrue(popularThisWeek(listOf(log(createdAt = 10)), since = 11).isEmpty())
+    }
+
+    @Test
+    fun feedHasMore_onlyWhenPageIsFull() {
+        assertTrue(feedHasMore(returnedCount = 20, requestedLimit = 20))
+        assertFalse(feedHasMore(returnedCount = 19, requestedLimit = 20))
+        assertFalse(feedHasMore(returnedCount = 0, requestedLimit = 20))
+    }
+
+    @Test
+    fun nextFeedLimit_growsByPageSize() {
+        assertEquals(FEED_PAGE_SIZE * 2, nextFeedLimit(FEED_PAGE_SIZE))
+    }
+
+    @Test
+    fun shouldLoadMore_withinThresholdOfEnd() {
+        assertFalse(shouldLoadMore(lastVisibleIndex = 14, totalCount = 20, threshold = 4))
+        assertTrue(shouldLoadMore(lastVisibleIndex = 15, totalCount = 20, threshold = 4))
+        assertTrue(shouldLoadMore(lastVisibleIndex = 19, totalCount = 20, threshold = 4))
+    }
+
+    @Test
+    fun shouldLoadMore_shortListFullyVisible_isTrue() {
+        assertTrue(shouldLoadMore(lastVisibleIndex = 2, totalCount = 3, threshold = 4))
+    }
+
+    @Test
+    fun shouldLoadMore_emptyOrNothingVisible_isFalse() {
+        assertFalse(shouldLoadMore(lastVisibleIndex = -1, totalCount = 0))
+        assertFalse(shouldLoadMore(lastVisibleIndex = -1, totalCount = 20))
     }
 
     @Test

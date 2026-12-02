@@ -37,6 +37,13 @@ interface LogRepository {
     fun observeFeed(tag: String? = null, sort: FeedSort = FeedSort.RECENT, limit: Long = 50): Flow<List<WalkLog>>
 
     /**
+     * 탐색 피드 중 작성 시각(createdAt)이 sinceMillis(epoch 밀리초) 이후인 공개 로그만, 최근 순으로 최대 limit 개.
+     * Firestore 는 작성 시각으로 기간을 거르면서 좋아요 순으로 정렬할 수 없어서, 기간 안의 다른 순서는 받은 쪽이 다시 정렬한다.
+     * limit 이 0 이하면 수집할 때 [UnknownDataException]으로 실패한다.
+     */
+    fun observeFeedSince(sinceMillis: Long, limit: Long): Flow<List<WalkLog>>
+
+    /**
      * 지금 로그인한 사용자의 새 로그로 저장하고 logId 를 돌려준다. 태그는 [normalizeTags]로 다듬어 저장한다.
      * 작성자는 log.authorId 와 상관없이 로그인한 uid 로 채우고, 좋아요 수 · 저장 수 · 작성 시각은 무시하고 새로 채운다.
      * 로그인하지 않았으면 [PermissionDeniedException]으로 실패한다.
