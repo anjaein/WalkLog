@@ -16,6 +16,10 @@ val RouteDay = Color(0xFFCFC7BA)
 val OnDark = Color(0xFFFFFFFF)
 val Dim = Color(0x731C1B1A)
 
+// 사진 위 글자를 읽히게 까는 검은 막 (프로토타입 rgba(0,0,0,.62) · .18)
+val ScrimStrong = Color(0x9E000000)
+val ScrimWeak = Color(0x2E000000)
+
 // 포인트 4색: 토마토 = 내 로그, 코발트 = 남의 로그
 val Tomato = Color(0xFFFF5A36)
 val Cobalt = Color(0xFF2F5BFF)
@@ -56,6 +60,8 @@ data class WalkLogColors(
     val routeDay: Color,
     val onDark: Color,
     val dim: Color,
+    val scrimStrong: Color,
+    val scrimWeak: Color,
     val myLog: Color,
     val othersLog: Color,
     val tomato: Color,
@@ -91,6 +97,8 @@ val LightWalkLogColors = WalkLogColors(
     routeDay = RouteDay,
     onDark = OnDark,
     dim = Dim,
+    scrimStrong = ScrimStrong,
+    scrimWeak = ScrimWeak,
     myLog = Tomato,
     othersLog = Cobalt,
     tomato = Tomato,
