@@ -62,7 +62,12 @@ class FusedLocationRepository(context: Context) : LocationRepository {
         }
     }
 
-    private fun Location.toRoutePoint() = RoutePoint(lat = latitude, lng = longitude, recordedAt = time)
+    private fun Location.toRoutePoint() = RoutePoint(
+        lat = latitude,
+        lng = longitude,
+        recordedAt = time,
+        accuracyMeters = accuracy.takeIf { hasAccuracy() }?.toDouble(),
+    )
 }
 
 /** 위치 권한이 없을 때의 SecurityException 만 [LocationPermissionException]으로, 나머지는 공통 규칙으로 바꾼다. */

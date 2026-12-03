@@ -54,6 +54,14 @@ class FirestoreMappersTest {
     }
 
     @Test
+    fun photoTitle_roundTripsIndependentlyOfDescription() {
+        val photo = log.photos.first()
+        assertNull(logPhotoFromFirestore(photo.toFirestore())?.title)
+        val titled = photo.copy(title = "한강")
+        assertEquals(titled, logPhotoFromFirestore(titled.toFirestore()))
+    }
+
+    @Test
     fun walkLog_readsFirestoreNumberTypes() {
         // Firestore는 정수를 Long으로 돌려준다
         val data = log.toFirestore() + mapOf("minutes" to 47L, "likeCount" to 3L, "distanceKm" to 2L)

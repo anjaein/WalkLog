@@ -82,7 +82,7 @@ internal fun LogDetailSheet(
                     AuthorChip(
                         handle = detail.authorHandle,
                         photoUrl = detail.authorPhotoUrl,
-                        avatarSize = WalkLogTheme.sizes.avatar,
+                        avatarSize = WalkLogTheme.sizes.logSheetAuthorAvatar,
                         color = colors.ink,
                         onClick = onAuthorClick,
                     )

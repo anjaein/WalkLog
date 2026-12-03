@@ -39,6 +39,9 @@ internal data class RouteProjection(
     val position: GeoPoint,
     val distanceToRouteMeters: Double,
     val distanceAlongRouteMeters: Double,
+    val segmentIndex: Int,
+    val pointIndex: Int,
+    val fraction: Double,
 )
 
 internal class RouteGeometry(segments: List<List<GeoPoint>>) {
@@ -47,6 +50,8 @@ internal class RouteGeometry(segments: List<List<GeoPoint>>) {
         val end: GeoPoint,
         val offsetMeters: Double,
         val lengthMeters: Double,
+        val segmentIndex: Int,
+        val pointIndex: Int,
     ) {
         fun project(position: GeoPoint): RouteProjection {
             // Walking segments are short enough to project onto a local plane.
@@ -70,17 +75,21 @@ internal class RouteGeometry(segments: List<List<GeoPoint>>) {
                 position = projected,
                 distanceToRouteMeters = distanceMeters(position, projected),
                 distanceAlongRouteMeters = offsetMeters + lengthMeters * fraction,
+                segmentIndex = segmentIndex,
+                pointIndex = pointIndex,
+                fraction = fraction,
             )
         }
     }
 
     private val legs = buildList {
         var offsetMeters = 0.0
-        for (segment in segments) {
-            segment.singleOrNull()?.let { add(Leg(it, it, offsetMeters, 0.0)) }
-            for ((start, end) in segment.zipWithNext()) {
+        for ((segmentIndex, segment) in segments.withIndex()) {
+            segment.singleOrNull()?.let { add(Leg(it, it, offsetMeters, 0.0, segmentIndex, 0)) }
+            for ((pointIndex, pair) in segment.zipWithNext().withIndex()) {
+                val (start, end) = pair
                 val lengthMeters = distanceMeters(start, end)
-                add(Leg(start, end, offsetMeters, lengthMeters))
+                add(Leg(start, end, offsetMeters, lengthMeters, segmentIndex, pointIndex))
                 offsetMeters += lengthMeters
             }
         }

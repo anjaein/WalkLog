@@ -6,8 +6,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -15,9 +17,25 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.example.walklog.R
+import com.example.walklog.data.AppContainer
 import com.example.walklog.feature.discover.ExploreScreen
 import com.example.walklog.feature.discover.SearchScreen
 import com.example.walklog.feature.discover.detail.LogDetailScreen
+import com.example.walklog.feature.mypage.ArchiveRoute
+import com.example.walklog.feature.mypage.HomeRoute
+import com.example.walklog.feature.mypage.MyLogsRoute
+import com.example.walklog.feature.mypage.ProfileEditRoute
+import com.example.walklog.feature.mypage.SettingsRoute
+import com.example.walklog.feature.mypage.UserProfileRoute
+import com.example.walklog.feature.photomap.FollowScreen
+import com.example.walklog.feature.photomap.FollowViewModel
+import com.example.walklog.feature.photomap.MapCourse
+import com.example.walklog.feature.photomap.MapScreen
+import com.example.walklog.feature.photomap.MapViewModel
+import com.example.walklog.feature.record.RecordCourseScreen
+import com.example.walklog.feature.record.RecordDoneScreen
+import com.example.walklog.feature.record.RecordTimeScreen
+import com.example.walklog.feature.record.RecordViewModel
 import com.example.walklog.ui.components.NavTab
 import com.example.walklog.ui.navigation.WalkLogRoutes.ARG_COURSE_ID
 import com.example.walklog.ui.navigation.WalkLogRoutes.ARG_LOG_ID
@@ -27,15 +45,13 @@ import com.example.walklog.ui.navigation.WalkLogRoutes.ARG_STEP
 import com.example.walklog.ui.navigation.WalkLogRoutes.ARG_USER_ID
 import com.example.walklog.ui.theme.WalkLogTheme
 
-// 아직 데이터가 없어서 빈 화면 사이를 오갈 때 쓰는 예시 id (프로토타입 가짜 데이터와 같다)
-private const val SAMPLE_LOG_ID = "l-1118"
-private const val SAMPLE_POST_ID = "f-03"
-private const val SAMPLE_COURSE_ID = "f-01"
+// 아직 만들지 않은 화면 사이를 오갈 때 쓰는 예시 id. 에뮬레이터 가짜 데이터(firebase/SEED.md)의 석두 로그 · 망원 고양이 것이다
+private const val SAMPLE_LOG_ID = "seed-l-1118"
+private const val SAMPLE_POST_ID = "seed-f-03"
 
 private const val FOLDER_AUTH = "feature/auth"
 private const val FOLDER_MYPAGE = "feature/mypage"
 private const val FOLDER_RECORD = "feature/record"
-private const val FOLDER_PHOTOMAP = "feature/photomap"
 private const val FOLDER_DISCOVER = "feature/discover"
 
 /**
@@ -45,12 +61,17 @@ private const val FOLDER_DISCOVER = "feature/discover"
 @Composable
 fun WalkLogNavHost(
     navController: NavHostController,
+    container: AppContainer,
     modifier: Modifier = Modifier,
     startDestination: String = WalkLogRoutes.HOME,
 ) {
     val back: () -> Unit = { navController.popBackStack() }
     val motion = WalkLogTheme.motion
     val go: (String) -> Unit = { route -> navController.navigate(route) }
+    val viewLog: (MapCourse) -> Unit = { course ->
+        val isMine = course.log.authorId == container.authRepository.currentUserIdNow()
+        go(if (isMine) WalkLogRoutes.log(course.log.id) else WalkLogRoutes.post(course.log.id))
+    }
 
     NavHost(navController = navController, startDestination = startDestination, modifier = modifier) {
         // ── 온보딩 (feature/auth) ──────────────────────────
@@ -82,61 +103,44 @@ fun WalkLogNavHost(
 
         // ── 홈 탭 (feature/mypage) ─────────────────────────
         composable(WalkLogRoutes.HOME) {
-            PlaceholderScreen(
-                title = stringResource(R.string.screen_home),
-                featureFolder = FOLDER_MYPAGE,
-                hasNavBar = true,
-                links = listOf(
-                    PlaceholderLink(stringResource(R.string.screen_record_time)) { go(WalkLogRoutes.RECORD_TIME) },
-                    PlaceholderLink(stringResource(R.string.screen_my_logs)) { go(WalkLogRoutes.MY_LOGS) },
-                    PlaceholderLink(stringResource(R.string.screen_archive)) { go(WalkLogRoutes.ARCHIVE) },
-                    PlaceholderLink(stringResource(R.string.screen_log)) { go(WalkLogRoutes.log(SAMPLE_LOG_ID)) },
-                    PlaceholderLink(stringResource(R.string.screen_profile_edit)) { go(WalkLogRoutes.PROFILE_EDIT) },
-                    PlaceholderLink(stringResource(R.string.screen_settings)) { go(WalkLogRoutes.SETTINGS) },
-                ),
+            HomeRoute(
+                onOpenProfileEdit = { go(WalkLogRoutes.PROFILE_EDIT) },
+                onOpenSettings = { go(WalkLogRoutes.SETTINGS) },
+                onRecord = { go(WalkLogRoutes.RECORD_TIME) },
+                onOpenMyLogs = { go(WalkLogRoutes.MY_LOGS) },
+                onOpenArchive = { go(WalkLogRoutes.ARCHIVE) },
+                onOpenLog = { go(WalkLogRoutes.log(it)) },
+                onSignIn = { navController.restartOnboarding() },
             )
         }
         composable(WalkLogRoutes.MY_LOGS) {
-            PlaceholderScreen(
-                title = stringResource(R.string.screen_my_logs),
-                featureFolder = FOLDER_MYPAGE,
-                hasNavBar = true,
+            MyLogsRoute(
                 onBack = back,
-                links = listOf(
-                    PlaceholderLink(stringResource(R.string.screen_log)) { go(WalkLogRoutes.log(SAMPLE_LOG_ID)) },
-                    PlaceholderLink(stringResource(R.string.screen_record_time)) { go(WalkLogRoutes.RECORD_TIME) },
-                ),
+                onOpenLog = { go(WalkLogRoutes.log(it)) },
+                onRecord = { go(WalkLogRoutes.RECORD_TIME) },
+                onSignIn = { navController.restartOnboarding() },
             )
         }
         composable(WalkLogRoutes.ARCHIVE) {
-            PlaceholderScreen(
-                title = stringResource(R.string.screen_archive),
-                featureFolder = FOLDER_MYPAGE,
-                hasNavBar = true,
+            ArchiveRoute(
                 onBack = back,
-                links = listOf(
-                    PlaceholderLink(stringResource(R.string.screen_post)) { go(WalkLogRoutes.post(SAMPLE_POST_ID)) },
-                ),
+                onOpenPost = { go(WalkLogRoutes.post(it)) },
+                onSignIn = { navController.restartOnboarding() },
             )
         }
         composable(WalkLogRoutes.SETTINGS) {
-            PlaceholderScreen(
-                title = stringResource(R.string.screen_settings),
-                featureFolder = FOLDER_MYPAGE,
+            SettingsRoute(
                 onBack = back,
-                links = listOf(
-                    PlaceholderLink(stringResource(R.string.screen_profile_edit)) { go(WalkLogRoutes.PROFILE_EDIT) },
-                    PlaceholderLink(stringResource(R.string.link_logout)) { navController.restartOnboarding() },
-                    PlaceholderLink(stringResource(R.string.link_delete_account)) { navController.restartOnboarding() },
-                ),
+                onOpenProfileEdit = { go(WalkLogRoutes.PROFILE_EDIT) },
+                onSignedOut = { navController.restartOnboarding() },
+                onSignIn = { navController.restartOnboarding() },
             )
         }
         composable(WalkLogRoutes.PROFILE_EDIT) {
-            PlaceholderScreen(
-                title = stringResource(R.string.screen_profile_edit),
-                featureFolder = FOLDER_MYPAGE,
+            ProfileEditRoute(
                 onBack = back,
-                links = listOf(PlaceholderLink(stringResource(R.string.link_save)) { back() }),
+                onSaved = back,
+                onSignIn = { navController.restartOnboarding() },
             )
         }
 
@@ -151,12 +155,11 @@ fun WalkLogNavHost(
                 photo = entry.arguments?.getInt(ARG_PHOTO) ?: 0,
             )
         }
-        composable(WalkLogRoutes.RECORD_TIME) {
-            PlaceholderScreen(
-                title = stringResource(R.string.screen_record_time),
-                featureFolder = FOLDER_RECORD,
+        composable(WalkLogRoutes.RECORD_TIME) { entry ->
+            RecordTimeScreen(
+                viewModel = viewModel(viewModelStoreOwner = entry) { RecordViewModel(container) },
                 onBack = back,
-                links = listOf(PlaceholderLink(stringResource(R.string.link_next)) { go(WalkLogRoutes.recordCourse()) }),
+                onNext = { go(WalkLogRoutes.recordCourse()) },
             )
         }
         composable(
@@ -170,42 +173,44 @@ fun WalkLogNavHost(
             ),
         ) { entry ->
             val editLogId = entry.arguments?.getString(ARG_LOG_ID)
-            val isEdit = editLogId != null
-            PlaceholderScreen(
-                title = stringResource(if (isEdit) R.string.screen_record_edit else R.string.screen_record_course),
-                featureFolder = FOLDER_RECORD,
-                params = listOf(ARG_LOG_ID to editLogId),
+            val owner = remember(entry) {
+                if (editLogId != null) entry
+                else runCatching { navController.getBackStackEntry(WalkLogRoutes.RECORD_TIME) }.getOrNull() ?: entry
+            }
+            RecordCourseScreen(
+                viewModel = viewModel(viewModelStoreOwner = owner) { RecordViewModel(container, editLogId) },
+                editing = editLogId != null,
                 onBack = back,
-                links = if (isEdit) {
-                    listOf(PlaceholderLink(stringResource(R.string.link_save)) { back() })
-                } else {
-                    listOf(PlaceholderLink(stringResource(R.string.link_register)) { go(WalkLogRoutes.RECORD_DONE) })
+                onSaved = { id ->
+                    if (editLogId != null) back()
+                    else go(WalkLogRoutes.recordDone(id))
                 },
             )
         }
-        composable(WalkLogRoutes.RECORD_DONE) {
-            PlaceholderScreen(
-                title = stringResource(R.string.screen_record_done),
-                featureFolder = FOLDER_RECORD,
-                links = listOf(
-                    PlaceholderLink(stringResource(R.string.link_view_log)) { navController.finishRecord(WalkLogRoutes.log(SAMPLE_LOG_ID)) },
-                    PlaceholderLink(stringResource(R.string.action_close)) { navController.finishRecord(null) },
-                ),
+        composable(
+            route = WalkLogRoutes.RECORD_DONE,
+            arguments = listOf(navArgument(ARG_LOG_ID) { type = NavType.StringType }),
+        ) { entry ->
+            val logId = entry.arguments?.getString(ARG_LOG_ID)
+            val owner = remember(entry) {
+                runCatching { navController.getBackStackEntry(WalkLogRoutes.RECORD_TIME) }.getOrNull()
+            }
+            RecordDoneScreen(
+                viewModel = owner?.let { viewModel(viewModelStoreOwner = it) { RecordViewModel(container) } },
+                onClose = { navController.finishRecord(null) },
+                onViewLog = logId?.let { id -> { navController.finishRecord(WalkLogRoutes.log(id)) } },
             )
         }
 
         // ── 지도 탭 (feature/photomap) ─────────────────────
-        composable(WalkLogRoutes.MAP) {
-            PlaceholderScreen(
-                title = stringResource(R.string.screen_map),
-                featureFolder = FOLDER_PHOTOMAP,
-                hasNavBar = true,
-                dark = true,
-                links = listOf(
-                    PlaceholderLink(stringResource(R.string.screen_record_time)) { go(WalkLogRoutes.RECORD_TIME) },
-                    PlaceholderLink(stringResource(R.string.link_follow)) { go(WalkLogRoutes.follow(SAMPLE_COURSE_ID)) },
-                    PlaceholderLink(stringResource(R.string.screen_map_view)) { go(WalkLogRoutes.mapView()) },
-                ),
+        composable(WalkLogRoutes.MAP) { entry ->
+            MapScreen(
+                viewModel = viewModel(viewModelStoreOwner = entry) { MapViewModel(container, null) },
+                showMap = false, fixedLog = false, onBack = null,
+                onToggleMap = { if (it) go(WalkLogRoutes.mapView()) },
+                onStartRecord = { go(WalkLogRoutes.RECORD_TIME) },
+                onFollow = { go(WalkLogRoutes.follow(it)) },
+                onViewLog = viewLog,
             )
         }
         composable(
@@ -223,32 +228,31 @@ fun WalkLogNavHost(
                 },
             ),
         ) { entry ->
-            val logId = entry.arguments?.getString(ARG_LOG_ID)
-            val postId = entry.arguments?.getString(ARG_POST_ID)
-            PlaceholderScreen(
-                title = stringResource(R.string.screen_map_view),
-                featureFolder = FOLDER_PHOTOMAP,
-                params = listOf(ARG_LOG_ID to logId, ARG_POST_ID to postId),
-                hasNavBar = true,
-                // 다른 화면에서 '지도에서 보기'로 왔을 때만 뒤로 가기가 있다
-                onBack = if (logId != null || postId != null) back else null,
-                links = listOf(
-                    PlaceholderLink(stringResource(R.string.link_follow)) { go(WalkLogRoutes.follow(SAMPLE_COURSE_ID)) },
-                    PlaceholderLink(stringResource(R.string.screen_record_time)) { go(WalkLogRoutes.RECORD_TIME) },
-                ),
+            val logId = entry.arguments?.getString(ARG_LOG_ID) ?: entry.arguments?.getString(ARG_POST_ID)
+            val owner = remember(entry) {
+                if (logId != null) entry
+                else runCatching { navController.getBackStackEntry(WalkLogRoutes.MAP) }.getOrNull() ?: entry
+            }
+            MapScreen(
+                viewModel = viewModel(viewModelStoreOwner = owner) { MapViewModel(container, logId) },
+                showMap = true, fixedLog = logId != null, onBack = if (logId != null) back else null,
+                onToggleMap = {
+                    if (!it && !navController.popBackStack(WalkLogRoutes.MAP, inclusive = false)) go(WalkLogRoutes.MAP)
+                },
+                onStartRecord = { go(WalkLogRoutes.RECORD_TIME) },
+                onFollow = { go(WalkLogRoutes.follow(it)) },
+                onViewLog = viewLog,
             )
         }
         composable(
             route = WalkLogRoutes.FOLLOW,
             arguments = listOf(navArgument(ARG_COURSE_ID) { type = NavType.StringType }),
         ) { entry ->
-            PlaceholderScreen(
-                title = stringResource(R.string.screen_follow),
-                featureFolder = FOLDER_PHOTOMAP,
-                params = listOf(ARG_COURSE_ID to entry.arguments?.getString(ARG_COURSE_ID)),
-                hasNavBar = true,
+            FollowScreen(
+                viewModel = viewModel(viewModelStoreOwner = entry) {
+                    FollowViewModel(container, checkNotNull(entry.arguments?.getString(ARG_COURSE_ID)))
+                },
                 onBack = back,
-                links = listOf(PlaceholderLink(stringResource(R.string.link_stop_walking)) { back() }),
             )
         }
 
@@ -300,14 +304,8 @@ fun WalkLogNavHost(
         composable(
             route = WalkLogRoutes.USER,
             arguments = listOf(navArgument(ARG_USER_ID) { type = NavType.StringType }),
-        ) { entry ->
-            PlaceholderScreen(
-                title = stringResource(R.string.screen_user),
-                featureFolder = FOLDER_DISCOVER,
-                params = listOf(ARG_USER_ID to entry.arguments?.getString(ARG_USER_ID)),
-                onBack = back,
-                links = listOf(PlaceholderLink(stringResource(R.string.screen_post)) { go(WalkLogRoutes.post(SAMPLE_POST_ID)) }),
-            )
+        ) {
+            UserProfileRoute(onBack = back, onOpenPost = { go(WalkLogRoutes.post(it)) })
         }
 
         composable(WalkLogRoutes.NOT_FOUND) {
@@ -381,5 +379,6 @@ private fun NavHostController.finishRecord(logRoute: String?) {
     }
     navigate(logRoute) {
         popUpTo(WalkLogRoutes.RECORD_TIME) { inclusive = true }
+        launchSingleTop = true
     }
 }

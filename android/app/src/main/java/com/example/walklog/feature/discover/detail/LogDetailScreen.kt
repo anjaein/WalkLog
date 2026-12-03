@@ -752,7 +752,7 @@ private fun BigTitle(
                 AuthorChip(
                     handle = detail.authorHandle,
                     photoUrl = detail.authorPhotoUrl,
-                    avatarSize = WalkLogTheme.sizes.avatarSmall,
+                    avatarSize = WalkLogTheme.sizes.logAuthorAvatar,
                     color = colors.onDark,
                     onClick = null,
                 )

@@ -31,6 +31,7 @@ data class RoutePoint(
     val lng: Double,
     val recordedAt: Long,
     val segment: Int = 0,
+    val accuracyMeters: Double? = null,
 )
 
 /** 로그에 붙은 사진. 위치 · 시각은 원본 사진에서 읽은 값이고, 업로드한 파일에서는 위치 정보를 지운다. */
@@ -40,6 +41,7 @@ data class LogPhoto(
     val lng: Double? = null,
     val takenAt: Long? = null,
     val note: String? = null,
+    val title: String? = null,
 )
 
 enum class FeedSort { RECENT, POPULAR }
