@@ -33,11 +33,13 @@ import com.example.walklog.ui.theme.WalkLogTheme
 
 enum class PillSize { LARGE, MEDIUM, SMALL }
 
-enum class PillStyle { INK, TOMATO, COBALT, LINE, GHOST, MUTED }
+// LINE 은 옅은 테두리, OUTLINE 은 먹색 테두리(온보딩 '이메일로 계속하기')
+enum class PillStyle { INK, TOMATO, COBALT, LINE, OUTLINE, GHOST, MUTED }
 
 /**
  * 알약 모양 버튼. 높이 L 56 · M 48 · S 40.
  * 꽉 채우려면 modifier에 fillMaxWidth()를 준다.
+ * 색이 있는 로고처럼 글자 색으로 칠하면 안 되는 그림은 tintLeadingPainter = false 로 넘긴다.
  */
 @Composable
 fun PillButton(
@@ -50,6 +52,7 @@ fun PillButton(
     leadingIcon: ImageVector? = null,
     trailingIcon: ImageVector? = null,
     leadingPainter: Painter? = null,
+    tintLeadingPainter: Boolean = true,
 ) {
     val colors = WalkLogTheme.colors
     val sizes = WalkLogTheme.sizes
@@ -61,7 +64,7 @@ fun PillButton(
         PillStyle.INK -> colors.ink
         PillStyle.TOMATO -> colors.tomato
         PillStyle.COBALT -> colors.cobalt
-        PillStyle.LINE -> colors.surface
+        PillStyle.LINE, PillStyle.OUTLINE -> colors.surface
         PillStyle.GHOST -> Color.Transparent
         PillStyle.MUTED -> colors.hairline
     }
@@ -69,7 +72,7 @@ fun PillButton(
         PillStyle.INK -> colors.background
         PillStyle.TOMATO -> colors.ink
         PillStyle.COBALT -> colors.onDark
-        PillStyle.LINE -> colors.ink
+        PillStyle.LINE, PillStyle.OUTLINE -> colors.ink
         PillStyle.GHOST -> colors.inkSecondary
         PillStyle.MUTED -> colors.ink
     }
@@ -105,7 +108,11 @@ fun PillButton(
             .clip(shapes.pill)
             .background(container)
             .then(
-                if (style == PillStyle.LINE) Modifier.border(sizes.hairline, colors.hairline, shapes.pill) else Modifier,
+                when (style) {
+                    PillStyle.LINE -> Modifier.border(sizes.hairline, colors.hairline, shapes.pill)
+                    PillStyle.OUTLINE -> Modifier.border(sizes.hairline, colors.ink, shapes.pill)
+                    else -> Modifier
+                },
             )
             .clickable(
                 interactionSource = interaction,
@@ -119,7 +126,12 @@ fun PillButton(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (leadingPainter != null) {
-            Icon(leadingPainter, contentDescription = null, tint = content, modifier = Modifier.size(iconSize))
+            Icon(
+                leadingPainter,
+                contentDescription = null,
+                tint = if (tintLeadingPainter) content else Color.Unspecified,
+                modifier = Modifier.size(iconSize),
+            )
         } else if (leadingIcon != null) {
             Icon(leadingIcon, contentDescription = null, tint = content, modifier = Modifier.size(iconSize))
         }

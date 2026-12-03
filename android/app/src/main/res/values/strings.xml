@@ -1,4 +1,46 @@
 <resources>
+    <!-- 온보딩: 로그인 -->
+    <string name="onboarding_start_eyebrow" translatable="false">WALK · PHOTO · COURSE</string>
+    <string name="onboarding_start_title">걸은 길이\n코스가 돼요</string>
+    <string name="onboarding_start_body">걸은 길에 사진을 꽂아\n나만의 산책 코스로 남겨요.</string>
+    <string name="onboarding_terms_line">계속하면 %1$s과 %2$s에 동의하게 돼요</string>
+    <string name="onboarding_terms_link">이용약관</string>
+    <string name="onboarding_privacy_link">개인정보 처리방침</string>
+    <string name="onboarding_terms_soon">약관은 곧 앱에서 볼 수 있어요</string>
+    <string name="onboarding_google_failed">Google 로그인에 실패했어요. 다시 해 주세요</string>
+    <string name="onboarding_google_email_in_use">이 이메일은 이미 이메일 로그인으로 가입돼 있어요</string>
+    <string name="onboarding_deck_year">\'26</string>
+    <string name="onboarding_deck_area">· %1$s</string>
+    <string name="onboarding_deck_sangsu">상수 당인리 골목</string>
+    <string name="onboarding_deck_gyeongui">경의선 숲길 산책</string>
+    <string name="onboarding_deck_yeonnam">연남동 골목 한 바퀴</string>
+    <string name="onboarding_deck_seongmi">성미산 둘레길</string>
+    <string name="onboarding_deck_mangwon">망원 한강 노을</string>
+    <string name="onboarding_area_sangsu">상수동</string>
+    <string name="onboarding_area_yeonnam">연남동</string>
+    <string name="onboarding_area_seongsan">성산동</string>
+    <string name="onboarding_area_mangwon">망원동</string>
+    <string name="onboarding_email_eyebrow" translatable="false">EMAIL</string>
+    <string name="onboarding_email_title">이메일로\n로그인</string>
+    <string name="onboarding_email_label">이메일</string>
+    <string name="onboarding_email_placeholder">name@example.com</string>
+    <string name="onboarding_password_label">비밀번호</string>
+    <string name="onboarding_password_placeholder">비밀번호</string>
+    <string name="onboarding_password_new_placeholder">8자 이상</string>
+    <string name="onboarding_password_rule">8자 이상, 숫자를 섞어 주세요</string>
+    <string name="onboarding_password_show">비밀번호 보기</string>
+    <string name="onboarding_password_hide">비밀번호 숨기기</string>
+    <string name="onboarding_email_invalid">이메일 주소를 다시 확인해 주세요</string>
+    <string name="onboarding_login_failed">이메일 또는 비밀번호가 맞지 않아요</string>
+    <string name="onboarding_forgot_password">비밀번호를 잊었어요</string>
+    <string name="onboarding_reset_sent">비밀번호를 다시 정하는 메일을 보냈어요</string>
+    <string name="onboarding_reset_no_account">가입된 이메일을 찾지 못했어요</string>
+    <string name="onboarding_go_sign_up">처음이라면 가입하기</string>
+    <string name="onboarding_sign_up_eyebrow" translatable="false">SIGN UP</string>
+    <string name="onboarding_sign_up_title">이메일로\n가입하기</string>
+    <string name="onboarding_sign_up_action">가입하기</string>
+    <string name="onboarding_email_in_use">이미 가입된 이메일이에요. 로그인해 주세요</string>
+    <string name="onboarding_password_weak">더 어려운 비밀번호를 써 주세요</string>
     <string name="app_name">WalkLog</string>
 
     <!-- 하단 냅바 -->
@@ -13,7 +55,6 @@
     <string name="action_retry">다시 시도</string>
 
     <!-- 화면 이름 (웹 프로토타입 화면 목록과 같다) -->
-    <string name="screen_onboarding">온보딩 %1$d단계</string>
     <string name="screen_my_logs">내 로그</string>
     <string name="screen_archive">보관함</string>
     <string name="screen_settings">설정</string>
@@ -72,7 +113,6 @@
     <string name="placeholder_links">이동할 수 있는 화면</string>
     <string name="link_google_login">Google로 계속하기</string>
     <string name="link_email_login">이메일로 계속하기</string>
-    <string name="link_next_step">다음 단계</string>
     <string name="link_start">시작하기</string>
     <string name="link_next">다음</string>
     <string name="link_register">등록</string>
@@ -255,4 +295,61 @@
     <string name="walk_record_add_place">장소 추가</string>
     <string name="walk_record_add">추가</string>
     <string name="walk_record_visibility">공개 범위</string>
+
+    <!-- 온보딩: 프로필 · 권한 -->
+    <string name="onboarding_profile_eyebrow" translatable="false">YOUR PROFILE</string>
+    <string name="onboarding_profile_name_empty">이름</string>
+    <string name="onboarding_profile_handle_empty">아이디</string>
+    <string name="onboarding_profile_handle_checking">쓸 수 있는 아이디인지 확인하는 중…</string>
+    <string name="onboarding_profile_handle_available">쓸 수 있는 아이디예요</string>
+    <string name="onboarding_profile_handle_retry">다시 확인</string>
+    <string name="onboarding_perm_steps">가입 %2$d단계 중 %1$d단계</string>
+    <string name="onboarding_perm_later">나중에 할게요</string>
+    <string name="onboarding_perm_stamp_walked" translatable="false">WALKED</string>
+    <string name="onboarding_perm_stamp_date" translatable="false">%1$02d.%2$02d</string>
+    <string name="onboarding_perm_time" translatable="false">%1$02d:%2$02d</string>
+    <string name="onboarding_perm_area_mangwon">망원동</string>
+    <string name="onboarding_perm_area_yeonnam">연남동</string>
+    <string name="onboarding_perm_area_sangsu">상수동</string>
+    <string name="onboarding_perm_area_seongsan">성산동</string>
+    <string name="onboarding_perm_area_hapjeong">합정동</string>
+    <string name="onboarding_perm_location_eyebrow" translatable="false">AUTO TRACKING</string>
+    <string name="onboarding_perm_location_title">걸은 길을\n자동으로 그릴까요?</string>
+    <string name="onboarding_perm_location_check_start">걷기 시작하면 바로</string>
+    <string name="onboarding_perm_location_check_walking">걸을 때만 기록</string>
+    <string name="onboarding_perm_location_allow">위치 허용하기</string>
+    <string name="onboarding_perm_location_retry">다시 허용하기</string>
+    <string name="onboarding_perm_location_precise_needed">걸은 길을 그리려면 정확한 위치가 필요해요</string>
+    <string name="onboarding_perm_location_how_retry">권한 창에서 \'정확한 위치\'를 고르고\n\'앱 사용 중에만 허용\'을 눌러 주세요.</string>
+    <string name="onboarding_perm_location_how_settings">설정의 위치 권한에서 \'앱 사용 중에만 허용\'과\n\'정확한 위치 사용\'을 켜 주세요.</string>
+    <string name="onboarding_perm_location_how_retry_legacy">권한 창에서 위치를 허용해 주세요.</string>
+    <string name="onboarding_perm_location_how_settings_legacy">설정의 앱 권한에서 위치를 허용해 주세요.</string>
+    <string name="onboarding_perm_always_eyebrow" translatable="false">ONE MORE STEP</string>
+    <string name="onboarding_perm_always_title">항상 허용으로\n바꿔 주세요</string>
+    <string name="onboarding_perm_always_body">걷기를 감지하면 앱을 열지 않아도\n걸은 길을 기록해요.</string>
+    <string name="onboarding_perm_open_settings">설정 열기</string>
+    <string name="onboarding_perm_setting_title">위치 권한</string>
+    <string name="onboarding_perm_setting_always">항상 허용</string>
+    <string name="onboarding_perm_setting_while_using">앱 사용 중에만 허용</string>
+    <string name="onboarding_perm_setting_ask">매번 확인</string>
+    <string name="onboarding_perm_setting_deny">허용 안함</string>
+    <string name="onboarding_perm_others_eyebrow" translatable="false">ESSENTIALS</string>
+    <string name="onboarding_perm_others_title">몇 가지만 더\n허용해 주세요</string>
+    <string name="onboarding_perm_others_body">하나씩 차례로 물어볼게요.</string>
+    <string name="onboarding_perm_activity">신체 활동</string>
+    <string name="onboarding_perm_activity_desc">걷기를 감지해요</string>
+    <string name="onboarding_perm_photos">사진</string>
+    <string name="onboarding_perm_photos_desc">사진을 코스에 붙여요</string>
+    <string name="onboarding_perm_camera">카메라</string>
+    <string name="onboarding_perm_camera_desc">앱에서 바로 찍어요</string>
+    <string name="onboarding_perm_notifications">알림</string>
+    <string name="onboarding_perm_notifications_desc">기록 중임을 알려요</string>
+    <string name="onboarding_perm_allow">허용하기</string>
+    <string name="onboarding_perm_asking">%1$s 권한을 묻는 중…</string>
+    <string name="onboarding_perm_done">허용함</string>
+    <string name="onboarding_perm_ready_eyebrow" translatable="false">YOUR WALK STARTS HERE</string>
+    <string name="onboarding_perm_ready_title">준비됐어요</string>
+    <string name="onboarding_perm_ready_body">이제 걸으면 길이 그려져요.</string>
+    <string name="onboarding_perm_ready_first_course">첫 코스</string>
+    <string name="onboarding_perm_ready_first_course_en" translatable="false">your first walk</string>
 </resources>
