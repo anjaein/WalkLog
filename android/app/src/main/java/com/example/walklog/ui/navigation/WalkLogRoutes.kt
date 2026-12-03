@@ -14,12 +14,21 @@ object WalkLogRoutes {
     const val ARG_USER_ID = "userId"
     const val ARG_PHOTO = "photo"
 
+    // 온보딩: 로그인 → 이메일 로그인 → 프로필 → 위치 → 항상 허용 → 나머지 권한 → 준비 완료 (feature/auth)
+    // 새 가입자만 ③부터 거친다. 이미 프로필이 있는 계정은 정확한 위치가 있으면 로그인하자마자 끝나고, 없으면 ④부터 거친다
     const val ONBOARDING_FIRST_STEP = 1
+    const val ONBOARDING_EMAIL_STEP = 2
+    const val ONBOARDING_PROFILE_STEP = 3
+    const val ONBOARDING_LOCATION_STEP = 4
+    const val ONBOARDING_ALWAYS_ALLOW_STEP = 5
+    const val ONBOARDING_PERMISSIONS_STEP = 6
     const val ONBOARDING_LAST_STEP = 7
 
-    // 온보딩: 로그인 → 이메일 → 프로필 → 위치 → 항상 허용 → 나머지 권한 → 준비 완료 (feature/auth)
     const val ONBOARDING = "onboarding/{$ARG_STEP}"
     fun onboarding(step: Int) = "onboarding/$step"
+
+    // 이메일 가입. onboarding/{step}(숫자)과 헷갈리지 않게 따로 둔다
+    const val SIGN_UP = "auth/signup"
 
     // 홈 탭 (feature/mypage)
     const val HOME = "home"
