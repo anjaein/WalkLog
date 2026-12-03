@@ -7,6 +7,7 @@ import com.example.walklog.data.PermissionDeniedException
 import com.example.walklog.data.TooManyRequestsException
 import com.example.walklog.data.UnknownDataException
 import com.example.walklog.data.model.FeedSort
+import com.example.walklog.data.model.Visibility
 import com.example.walklog.data.model.WalkLog
 import com.example.walklog.data.user.UserIds
 import kotlinx.coroutines.flow.Flow
@@ -71,6 +72,14 @@ interface LogRepository {
      * 수정이 성공하면 목록에서 뺀 사진 파일은 화면이 지운다(Repository 는 지우지 않는다).
      */
     suspend fun updateLog(log: WalkLog): Result<Unit>
+
+    /**
+     * 공개 범위(와 수정 시각)만 바꾼다. 제목 · 사진 같은 다른 값은 건드리지 않아서, 화면이 들고 있는 로그가 오래됐어도 더 새로운 수정을 덮어쓰지 않는다.
+     * 로그가 없으면 [NotFoundException], 로그인하지 않았거나 저장된 작성자가 로그인한 사용자가 아니면 [PermissionDeniedException],
+     * logId 가 [LogIds] 규칙에 맞지 않으면 [UnknownDataException]으로 실패한다.
+     * 쓰기는 연결이 있어야 한다. [NetworkException]은 서버가 바꿨는데 응답만 못 받았을 때도 올 수 있으며, 같은 값으로 다시 시도하면 된다.
+     */
+    suspend fun updateVisibility(logId: String, visibility: Visibility): Result<Unit>
 
     /**
      * 로그와 그 로그의 사진 파일을 함께 지운다. 이미 없는 로그면 지울 것 없이 성공한다(응답을 못 받은 삭제를 다시 시도해도 성공하도록).

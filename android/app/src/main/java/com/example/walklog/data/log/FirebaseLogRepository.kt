@@ -116,9 +116,19 @@ class FirebaseLogRepository(
 
     override suspend fun updateLog(log: WalkLog): Result<Unit> = suspendRunCatching {
         LogIds.requireValid(log.id)
-        val uid = currentUid() ?: throw PermissionDeniedException("Not signed in")
-        val ref = logs.document(log.id)
         val data = log.copy(tags = normalizeTags(log.tags)).toFirestore() - IMMUTABLE_FIELDS + ("updatedAt" to System.currentTimeMillis())
+        updateOwnLog(log.id, data)
+    }
+
+    override suspend fun updateVisibility(logId: String, visibility: Visibility): Result<Unit> = suspendRunCatching {
+        LogIds.requireValid(logId)
+        updateOwnLog(logId, mapOf("visibility" to visibility.name.lowercase(), "updatedAt" to System.currentTimeMillis()))
+    }
+
+    /** 작성자 본인일 때만 data 의 필드만 고친다. 다른 필드는 그대로 둔다. */
+    private suspend fun updateOwnLog(logId: String, data: Map<String, Any?>) {
+        val uid = currentUid() ?: throw PermissionDeniedException("Not signed in")
+        val ref = logs.document(logId)
         val decision = firestore.runTransaction { tx ->
             val existing = tx.get(ref)
             val result = decideChange(existing.exists(), existing.getString("authorId"), uid)
@@ -126,8 +136,8 @@ class FirebaseLogRepository(
             result
         }.await()
         when (decision) {
-            ChangeDecision.NOT_FOUND -> throw NotFoundException("Log not found: ${log.id}")
-            ChangeDecision.NOT_AUTHOR -> throw PermissionDeniedException("Log belongs to another author: ${log.id}")
+            ChangeDecision.NOT_FOUND -> throw NotFoundException("Log not found: $logId")
+            ChangeDecision.NOT_AUTHOR -> throw PermissionDeniedException("Log belongs to another author: $logId")
             ChangeDecision.ALLOWED -> Unit
         }
     }
