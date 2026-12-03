@@ -9,6 +9,7 @@ package com.example.walklog.data
  *   - [InvalidEmailException]: 가입 · 로그인 · 비밀번호 재설정 때 이메일 형식이 틀렸거나 비어 있음
  *   - [EmailAlreadyInUseException]: 이미 가입된 이메일로 가입, 같은 이메일이 다른 방식으로 가입돼 있음
  *   - [WeakPasswordException]: 가입 때 비밀번호가 너무 약하거나 비어 있음
+ *   - [SignInCancelledException]: 사용자가 Google 계정 고르기 창을 닫음. 실패가 아니라서 화면은 문구 없이 넘어간다
  * - [PermissionDeniedException]: 로그인 안 했거나 풀림, 본인이 아님(남의 uid · 남의 로그), 보안 규칙에 막힘
  * - [NotFoundException]: 고치거나 표시하려는 문서 · 파일이 없음(볼 수 없는 남의 나만 보기 로그 포함)
  * - [TooManyRequestsException]: 너무 자주 시도했거나 사용 한도를 넘음(로그인 시도 반복, Firestore RESOURCE_EXHAUSTED, Storage 한도 초과 등).
@@ -45,6 +46,8 @@ class InvalidEmailException(cause: Throwable? = null) : AuthException("Malformed
 class EmailAlreadyInUseException(cause: Throwable? = null) : AuthException("Email already in use", cause)
 
 class WeakPasswordException(cause: Throwable? = null) : AuthException("Password is too weak", cause)
+
+class SignInCancelledException(cause: Throwable? = null) : AuthException("Sign-in cancelled", cause)
 
 class PermissionDeniedException(message: String = "Permission denied", cause: Throwable? = null) : DataException(message, cause)
 

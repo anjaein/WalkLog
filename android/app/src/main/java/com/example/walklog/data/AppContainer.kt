@@ -2,14 +2,21 @@ package com.example.walklog.data
 
 import android.content.Context
 import com.example.walklog.BuildConfig
+import com.example.walklog.R
 import com.example.walklog.data.auth.AuthRepository
+import com.example.walklog.data.auth.CredentialManagerGoogleIdTokenProvider
 import com.example.walklog.data.auth.FirebaseAuthRepository
+import com.example.walklog.data.auth.GoogleIdTokenProvider
 import com.example.walklog.data.like.FirebaseLikeRepository
 import com.example.walklog.data.like.LikeRepository
 import com.example.walklog.data.location.FusedLocationRepository
 import com.example.walklog.data.location.LocationRepository
 import com.example.walklog.data.log.FirebaseLogRepository
 import com.example.walklog.data.log.LogRepository
+import com.example.walklog.data.onboarding.OnboardingRepository
+import com.example.walklog.data.onboarding.SharedPrefsOnboardingRepository
+import com.example.walklog.data.permission.AndroidPermissionRepository
+import com.example.walklog.data.permission.PermissionRepository
 import com.example.walklog.data.photo.CloudinaryPhotoRepository
 import com.example.walklog.data.photo.PhotoProcessor
 import com.example.walklog.data.photo.PhotoRepository
@@ -31,6 +38,7 @@ import com.google.firebase.storage.storage
  */
 interface AppContainer {
     val authRepository: AuthRepository
+    val googleIdTokenProvider: GoogleIdTokenProvider
     val userRepository: UserRepository
     val logRepository: LogRepository
     val photoRepository: PhotoRepository
@@ -38,13 +46,18 @@ interface AppContainer {
     val likeRepository: LikeRepository
     val saveRepository: SaveRepository
     val locationRepository: LocationRepository
+    val permissionRepository: PermissionRepository
     val searchHistoryRepository: SearchHistoryRepository
+    val onboardingRepository: OnboardingRepository
 }
 
 class DefaultAppContainer(context: Context) : AppContainer {
     private val appContext = context.applicationContext
 
     override val authRepository: AuthRepository by lazy { FirebaseAuthRepository(Firebase.auth) }
+    override val googleIdTokenProvider: GoogleIdTokenProvider by lazy {
+        CredentialManagerGoogleIdTokenProvider(appContext.getString(R.string.default_web_client_id))
+    }
     override val userRepository: UserRepository by lazy { FirebaseUserRepository(Firebase.firestore) { authRepository.currentUserIdNow() } }
     override val logRepository: LogRepository by lazy {
         FirebaseLogRepository(Firebase.firestore, photoRepository) { authRepository.currentUserIdNow() }
@@ -53,7 +66,9 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val saveRepository: SaveRepository by lazy { FirebaseSaveRepository(Firebase.firestore) { authRepository.currentUserIdNow() } }
     override val locationRepository: LocationRepository by lazy { FusedLocationRepository(appContext) }
     override val photoProcessor: PhotoProcessor by lazy { PhotoProcessor(appContext) }
+    override val permissionRepository: PermissionRepository by lazy { AndroidPermissionRepository(appContext) }
     override val searchHistoryRepository: SearchHistoryRepository by lazy { SharedPrefsSearchHistoryRepository(appContext) }
+    override val onboardingRepository: OnboardingRepository by lazy { SharedPrefsOnboardingRepository(appContext) }
 
     // 진짜 Firebase Storage는 카드 등록이 필요해서, 평소(에뮬레이터)엔 에뮬레이터 Storage, 시연 땐 Cloudinary에 올린다
     override val photoRepository: PhotoRepository by lazy {
