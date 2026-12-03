@@ -67,7 +67,54 @@ object WalkLogIcons {
             "M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
         )
     }
+
+    // Lock · Globe · Bookmark · BookmarkFill 은 feat/mypage-screens-24 와 같은 정의다. 합칠 때 한쪽만 남기면 된다
+    val Lock: ImageVector by lazy {
+        lineIcon(
+            "Lock",
+            "M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z",
+            "M8 11V8a4 4 0 0 1 8 0v3",
+        )
+    }
+    val Globe: ImageVector by lazy {
+        lineIcon(
+            "Globe",
+            circle(12f, 12f, 9f),
+            "M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z",
+        )
+    }
+    val Bookmark: ImageVector by lazy {
+        lineIcon("Bookmark", "M6 4h12v17l-6-4-6 4z")
+    }
+    val BookmarkFill: ImageVector by lazy {
+        lineIcon("BookmarkFill", "M6 4h12v17l-6-4-6 4z", filled = true)
+    }
+    val Heart: ImageVector by lazy {
+        lineIcon("Heart", HEART_PATH)
+    }
+    val HeartFill: ImageVector by lazy {
+        lineIcon("HeartFill", HEART_PATH, filled = true)
+    }
+    val Nav: ImageVector by lazy {
+        lineIcon("Nav", "M20 4 4 11l7 2 2 7z")
+    }
+    val Edit: ImageVector by lazy {
+        lineIcon("Edit", "M4 20h4L19 9l-4-4L4 16z", "m13.5 6.5 4 4")
+    }
+    val Grid: ImageVector by lazy {
+        lineIcon("Grid", "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z")
+    }
+    val Trash: ImageVector by lazy {
+        lineIcon("Trash", "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3")
+    }
+
+    // 채운 삼각형에 느낌표를 구멍으로 뺀 것 (삭제 확인창). tint 한 색으로 그리려고 느낌표를 비웠다
+    val Warning: ImageVector by lazy {
+        filledIcon("Warning", "M12 2.5 1.5 21h21z" + "M11 9h2v6h-2z" + "M11 16.5h2v2h-2z")
+    }
 }
+
+private const val HEART_PATH = "M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"
 
 private const val VIEWPORT = 24f
 private const val STROKE_WIDTH = 2f
@@ -76,7 +123,7 @@ private const val STROKE_WIDTH = 2f
 private fun circle(cx: Float, cy: Float, r: Float): String =
     "M${cx - r} ${cy}a$r $r 0 1 0 ${2 * r} 0a$r $r 0 1 0 ${-2 * r} 0"
 
-private fun lineIcon(name: String, vararg paths: String): ImageVector =
+private fun lineIcon(name: String, vararg paths: String, filled: Boolean = false): ImageVector =
     ImageVector.Builder(
         name = name,
         defaultWidth = VIEWPORT.dp,
@@ -87,7 +134,7 @@ private fun lineIcon(name: String, vararg paths: String): ImageVector =
         paths.forEach { d ->
             addPath(
                 pathData = addPathNodes(d),
-                fill = null,
+                fill = if (filled) SolidColor(Color.Black) else null,
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = STROKE_WIDTH,
                 strokeLineCap = StrokeCap.Round,

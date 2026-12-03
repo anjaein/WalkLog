@@ -43,6 +43,57 @@ data class WalkLogSizes(
     val sheetHandleHeight: Dp = 4.dp,
     // 빈 화면 위에 그리는 작은 코스 그림의 너비 (프로토타입 .ex-empty-art)
     val emptyArtWidth: Dp = 180.dp,
+    // 오른쪽에서 나오는 사이드바 (로그 메뉴)
+    val sideSheetWidth: Dp = 260.dp,
+    val menuRowHeight: Dp = 56.dp,
+    val iconXSmall: Dp = 18.dp,
+    val radio: Dp = 22.dp,
+    val radioStroke: Dp = 2.dp,
+    val radioDot: Dp = 10.dp,
+    // 가운데 확인창 (WalkLogConfirmDialog)
+    val dialogWidth: Dp = 326.dp,
+    val dialogIcon: Dp = 40.dp,
+    val dialogButtonHeight: Dp = 52.dp,
+    // 로그 사진 보기 (피그마 531:2341)
+    val viewerProgressHeight: Dp = 3.dp,
+    val viewerButtonCircle: Dp = 40.dp,
+    val viewerScrimTop: Dp = 170.dp,
+    val viewerScrimBottom: Dp = 330.dp,
+    val viewerThumb: Dp = 52.dp,
+    val viewerThumbCurrent: Dp = 64.dp,
+    val viewerThumbGap: Dp = 10.dp,
+    val viewerThumbRing: Dp = 2.dp,
+    val viewerThumbRingCurrent: Dp = 3.dp,
+    val viewerThumbLine: Dp = 2.dp,
+    val viewerTitleDot: Dp = 3.dp,
+    // 사진 넘기기 탭 영역에서 뺄 위 · 아래 높이 (위 막대 · 닫기, 아래 시간 · 썸네일 줄). 상태 표시줄 · 내비게이션 바 높이는 화면이 더한다
+    val viewerTapExcludeTop: Dp = 90.dp,
+    val viewerTapExcludeBottom: Dp = 170.dp,
+    // 사진 보기에서 이만큼 넘게 밀어야 닫기(아래) · 넘기기(옆)로 본다
+    val viewerSwipeThreshold: Dp = 80.dp,
+    // 로그 상세 (피그마 495:1038 · 656:2582)
+    val iconTiny: Dp = 16.dp,
+    val avatarSmall: Dp = 24.dp,
+    val avatar: Dp = 32.dp,
+    val toast: Dp = 42.dp,
+    // 처음에 사진 아래로 시트가 보이는 높이
+    val logSheetPeek: Dp = 254.dp,
+    // 시트가 다 올라왔을 때 위 끝. 상태 표시줄 아래부터 잰다 (피그마 176 - 상태 표시줄 44)
+    val logSheetDock: Dp = 132.dp,
+    val logHeroScrimTop: Dp = 120.dp,
+    val logHeroScrimBottom: Dp = 318.dp,
+    // 시트를 올릴 때 큰 제목이 올라가는 거리 · 작은 제목이 따라 올라오는 거리 (프로토타입 28px · 10px)
+    val logTitleShift: Dp = 28.dp,
+    val logMiniTitleShift: Dp = 10.dp,
+    // 이만큼 내리면 남의 로그 아래 버튼 줄이 올라오고 위 저장 버튼이 사라진다
+    val logRevealScroll: Dp = 24.dp,
+    // 손을 뗄 때 초당 이만큼 넘게 움직이고 있었으면 놓은 자리보다 던진 방향으로 시트를 붙인다 (Material 시트 기준 125dp/s)
+    val logSheetFlingVelocity: Dp = 125.dp,
+    val courseLine: Dp = 5.dp,
+    val courseMarker: Dp = 12.dp,
+    val courseMarkerRing: Dp = 3.dp,
+    val coursePin: Dp = 28.dp,
+    val coursePinBorder: Dp = 2.dp,
 )
 
 // 그림자 높이. 프로토타입 box-shadow 값을 Compose 그림자에 가깝게 옮겼다.
@@ -52,4 +103,6 @@ data class WalkLogElevation(
     val float: Dp = 8.dp,
     val card: Dp = 12.dp,
     val marker: Dp = 4.dp,
+    val sideSheet: Dp = 16.dp,
+    val dialog: Dp = 12.dp,
 )
