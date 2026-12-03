@@ -17,6 +17,7 @@ import androidx.navigation.navArgument
 import com.example.walklog.R
 import com.example.walklog.feature.discover.ExploreScreen
 import com.example.walklog.feature.discover.SearchScreen
+import com.example.walklog.feature.discover.detail.LogDetailScreen
 import com.example.walklog.ui.components.NavTab
 import com.example.walklog.ui.navigation.WalkLogRoutes.ARG_COURSE_ID
 import com.example.walklog.ui.navigation.WalkLogRoutes.ARG_LOG_ID
@@ -30,7 +31,6 @@ import com.example.walklog.ui.theme.WalkLogTheme
 private const val SAMPLE_LOG_ID = "l-1118"
 private const val SAMPLE_POST_ID = "f-03"
 private const val SAMPLE_COURSE_ID = "f-01"
-private const val SAMPLE_USER_ID = "mangwon_cat"
 
 private const val FOLDER_AUTH = "feature/auth"
 private const val FOLDER_MYPAGE = "feature/mypage"
@@ -145,18 +145,10 @@ fun WalkLogNavHost(
             route = WalkLogRoutes.LOG,
             arguments = listOf(navArgument(ARG_LOG_ID) { type = NavType.StringType }, photoArgument()),
         ) { entry ->
-            val logId = entry.arguments?.getString(ARG_LOG_ID)
-            PlaceholderScreen(
-                title = stringResource(R.string.screen_log),
-                featureFolder = FOLDER_RECORD,
-                params = listOf(ARG_LOG_ID to logId, ARG_PHOTO to entry.arguments?.getInt(ARG_PHOTO)?.toString()),
-                onBack = back,
-                // QA: 공유 버튼은 메뉴(햄버거) 안이 아니라 밖에 바로 보이게 둔다. 공유 동작은 화면 담당이 연결
-                onShare = {},
-                links = listOf(
-                    PlaceholderLink(stringResource(R.string.link_view_on_map)) { go(WalkLogRoutes.mapView(logId = logId)) },
-                    PlaceholderLink(stringResource(R.string.screen_record_edit)) { go(WalkLogRoutes.recordCourse(editLogId = logId)) },
-                ),
+            LogDetailDestination(
+                navController = navController,
+                logId = entry.arguments?.getString(ARG_LOG_ID).orEmpty(),
+                photo = entry.arguments?.getInt(ARG_PHOTO) ?: 0,
             )
         }
         composable(WalkLogRoutes.RECORD_TIME) {
@@ -299,19 +291,10 @@ fun WalkLogNavHost(
             route = WalkLogRoutes.POST,
             arguments = listOf(navArgument(ARG_POST_ID) { type = NavType.StringType }, photoArgument()),
         ) { entry ->
-            val postId = entry.arguments?.getString(ARG_POST_ID)
-            PlaceholderScreen(
-                title = stringResource(R.string.screen_post),
-                featureFolder = FOLDER_DISCOVER,
-                params = listOf(ARG_POST_ID to postId, ARG_PHOTO to entry.arguments?.getInt(ARG_PHOTO)?.toString()),
-                onBack = back,
-                // QA: 남의 로그에도 공유 버튼을 둔다
-                onShare = {},
-                links = listOf(
-                    PlaceholderLink(stringResource(R.string.screen_user)) { go(WalkLogRoutes.user(SAMPLE_USER_ID)) },
-                    PlaceholderLink(stringResource(R.string.link_view_on_map)) { go(WalkLogRoutes.mapView(postId = postId)) },
-                    PlaceholderLink(stringResource(R.string.link_follow)) { go(WalkLogRoutes.follow(postId ?: SAMPLE_COURSE_ID)) },
-                ),
+            LogDetailDestination(
+                navController = navController,
+                logId = entry.arguments?.getString(ARG_POST_ID).orEmpty(),
+                photo = entry.arguments?.getInt(ARG_PHOTO) ?: 0,
             )
         }
         composable(
@@ -335,6 +318,28 @@ fun WalkLogNavHost(
             )
         }
     }
+}
+
+/**
+ * 로그 상세(내 로그 · 남의 로그 공통). 내 로그인지는 화면이 작성자로 가리므로, 지도 · 따라 걷기 주소도 그 결과로 고른다.
+ * 삭제 뒤에는 상세만 빼서 열기 전 화면(내 로그 · 탐색 등)으로 돌아간다. 다른 탭 화면으로 옮기면 그 탭의 기억된 화면이 엉킨다.
+ * 로그인 없이 좋아요 · 저장을 누르면 화면이 묻고, 로그인을 고르면 온보딩 첫 단계로 간다.
+ */
+@Composable
+private fun LogDetailDestination(navController: NavHostController, logId: String, photo: Int) {
+    LogDetailScreen(
+        logId = logId,
+        initialPhotoIndex = photo,
+        onBack = { navController.popBackStack() },
+        onViewOnMap = { id, isMine ->
+            navController.navigate(if (isMine) WalkLogRoutes.mapView(logId = id) else WalkLogRoutes.mapView(postId = id))
+        },
+        onFollow = { id -> navController.navigate(WalkLogRoutes.follow(id)) },
+        onAuthorClick = { authorId -> navController.navigate(WalkLogRoutes.user(authorId)) },
+        onEdit = { id -> navController.navigate(WalkLogRoutes.recordCourse(editLogId = id)) },
+        onDeleted = { navController.popBackStack() },
+        onLoginClick = { navController.navigate(WalkLogRoutes.onboarding(WalkLogRoutes.ONBOARDING_FIRST_STEP)) },
+    )
 }
 
 private fun photoArgument() = navArgument(ARG_PHOTO) {
