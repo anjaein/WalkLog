@@ -3,6 +3,8 @@ package com.example.walklog.ui.navigation
 import com.example.walklog.feature.auth.login.AfterSignIn
 import com.example.walklog.feature.auth.login.AppStart
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OnboardingNavigationTest {
@@ -51,21 +53,21 @@ class OnboardingNavigationTest {
     @Test
     fun newAccountGoesToProfileStep() {
         val stack = FakeBackStack(start, email, WalkLogRoutes.SIGN_UP)
-        stack.afterSignIn(AfterSignIn.PROFILE, hasPreciseLocation = true, onFinished = markFinished)
+        stack.afterSignIn(AfterSignIn.PROFILE, hasPreciseLocation = true, hasBackgroundLocation = true, onFinished = markFinished)
         assertEquals(listOf(start, email, WalkLogRoutes.SIGN_UP, profile), stack.routes)
     }
 
     @Test
     fun existingProfileReturnsToScreenUnderOnboarding() {
         val stack = FakeBackStack(WalkLogRoutes.HOME, post, start, email)
-        stack.afterSignIn(AfterSignIn.DONE, hasPreciseLocation = true, onFinished = markFinished)
+        stack.afterSignIn(AfterSignIn.DONE, hasPreciseLocation = true, hasBackgroundLocation = true, onFinished = markFinished)
         assertEquals(listOf(WalkLogRoutes.HOME, post), stack.routes)
     }
 
     @Test
     fun existingProfileAtAppStartGoesHome() {
         val stack = FakeBackStack(start, email)
-        stack.afterSignIn(AfterSignIn.DONE, hasPreciseLocation = true, onFinished = markFinished)
+        stack.afterSignIn(AfterSignIn.DONE, hasPreciseLocation = true, hasBackgroundLocation = true, onFinished = markFinished)
         assertEquals(listOf(WalkLogRoutes.HOME), stack.routes)
     }
 
@@ -91,7 +93,7 @@ class OnboardingNavigationTest {
     @Test
     fun existingProfileWithoutPreciseLocationGoesToLocationStep() {
         val stack = FakeBackStack(WalkLogRoutes.HOME, post, start, email)
-        stack.afterSignIn(AfterSignIn.DONE, hasPreciseLocation = false, onFinished = markFinished)
+        stack.afterSignIn(AfterSignIn.DONE, hasPreciseLocation = false, hasBackgroundLocation = false, onFinished = markFinished)
         assertEquals(listOf(WalkLogRoutes.HOME, post, start, email, location), stack.routes)
         assertEquals(0, finishedCount)
 
@@ -105,16 +107,55 @@ class OnboardingNavigationTest {
     }
 
     @Test
+    fun existingProfileWithoutAlwaysGoesToAlwaysStepOverLocationStep() {
+        val stack = FakeBackStack(WalkLogRoutes.HOME, post, start, email)
+        stack.afterSignIn(AfterSignIn.DONE, hasPreciseLocation = true, hasBackgroundLocation = false, onFinished = markFinished)
+        // ⑤ 아래에 ④를 깔아 뒤로 가기가 로그인 화면으로 가지 않는다
+        assertEquals(listOf(WalkLogRoutes.HOME, post, start, email, location, always), stack.routes)
+        assertTrue(stack.hasPrevious)
+        assertEquals(0, finishedCount)
+
+        stack.pop()
+        assertEquals(location, stack.routes.last())
+    }
+
+    @Test
+    fun alwaysStepGoesBackToLocationStepWhenPreciseLocationIsGone() {
+        // 보통은 ⑤ 아래 ④까지 뺀다. 온보딩 아래에 깔린 화면은 그대로 둔다
+        val stack = FakeBackStack(WalkLogRoutes.HOME, post, start, email, location, always)
+        stack.backToLocationStep()
+        assertEquals(listOf(WalkLogRoutes.HOME, post, start, email, location), stack.routes)
+
+        // 앱을 ⑤부터 열어 ④가 없으면 ④ 하나로 새로 시작한다
+        val appStart = FakeBackStack(always)
+        appStart.backToLocationStep()
+        assertEquals(listOf(location), appStart.routes)
+    }
+
+    @Test
+    fun appStartedAtAlwaysStep() {
+        // ⑤에서 앱을 껐다 다시 열면 ⑤ 하나로 시작한다. 이때 ⑤는 뒤로 갈 곳이 없어 뒤로 가기 버튼을 숨긴다
+        val stack = FakeBackStack(always)
+        assertFalse(stack.hasPrevious)
+
+        stack.openOnboardingStep(WalkLogRoutes.ONBOARDING_PERMISSIONS_STEP)
+        stack.openOnboardingStep(WalkLogRoutes.ONBOARDING_LAST_STEP)
+        stack.finishOnboarding(markFinished)
+        assertEquals(listOf(WalkLogRoutes.HOME), stack.routes)
+        assertEquals(1, finishedCount)
+    }
+
+    @Test
     fun newAccountDoesNotMarkFinishedEvenWithPreciseLocation() {
         val stack = FakeBackStack(start, email, WalkLogRoutes.SIGN_UP)
-        stack.afterSignIn(AfterSignIn.PROFILE, hasPreciseLocation = true, onFinished = markFinished)
+        stack.afterSignIn(AfterSignIn.PROFILE, hasPreciseLocation = true, hasBackgroundLocation = true, onFinished = markFinished)
         assertEquals(0, finishedCount)
     }
 
     @Test
     fun finishMarksFinishedOncePerTap() {
         val stack = FakeBackStack(start, email)
-        stack.afterSignIn(AfterSignIn.DONE, hasPreciseLocation = true, onFinished = markFinished)
+        stack.afterSignIn(AfterSignIn.DONE, hasPreciseLocation = true, hasBackgroundLocation = true, onFinished = markFinished)
         assertEquals(1, finishedCount)
 
         val ready = FakeBackStack(profile, location, always, permissions, this.ready)
@@ -138,6 +179,8 @@ class OnboardingNavigationTest {
         assertEquals(WalkLogRoutes.ONBOARDING_FIRST_STEP, startOnboardingStepFor(AppStart.ONBOARDING))
         assertEquals(WalkLogRoutes.ONBOARDING_PROFILE_STEP, startOnboardingStepFor(AppStart.PROFILE))
         assertEquals(WalkLogRoutes.ONBOARDING_LOCATION_STEP, startOnboardingStepFor(AppStart.LOCATION))
+        assertEquals(WalkLogRoutes.ONBOARDING_ALWAYS_ALLOW_STEP, startOnboardingStepFor(AppStart.ALWAYS_ALLOW))
+        assertEquals(WalkLogRoutes.ONBOARDING_FIRST_STEP, startOnboardingStepFor(AppStart.HOME))
     }
 
     @Test
@@ -151,7 +194,7 @@ class OnboardingNavigationTest {
     @Test
     fun finishFromSignUpClearsSignUpToo() {
         val stack = FakeBackStack(post, start, email, WalkLogRoutes.SIGN_UP)
-        stack.afterSignIn(AfterSignIn.DONE, hasPreciseLocation = true, onFinished = markFinished)
+        stack.afterSignIn(AfterSignIn.DONE, hasPreciseLocation = true, hasBackgroundLocation = true, onFinished = markFinished)
         assertEquals(listOf(post), stack.routes)
     }
 
@@ -180,7 +223,7 @@ class OnboardingNavigationTest {
         val login = stack.topId!!
         stack.pop()
 
-        stack.fromTop(login) { afterSignIn(AfterSignIn.PROFILE, hasPreciseLocation = true, onFinished = markFinished) }
+        stack.fromTop(login) { afterSignIn(AfterSignIn.PROFILE, hasPreciseLocation = true, hasBackgroundLocation = true, onFinished = markFinished) }
 
         assertEquals(listOf(start), stack.routes)
     }

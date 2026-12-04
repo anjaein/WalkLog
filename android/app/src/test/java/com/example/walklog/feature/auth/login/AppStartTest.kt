@@ -19,22 +19,62 @@ class AppStartTest {
     @Test
     fun startScreenTable() {
         val profiles = listOf(null, AfterSignIn.PROFILE, AfterSignIn.DONE)
-        for (finished in listOf(false, true)) {
-            for (precise in listOf(false, true)) {
-                for (profile in profiles) {
-                    val expected = when {
-                        profile == AfterSignIn.PROFILE -> AppStart.PROFILE
-                        // 프로필 확인을 못 했어도(null) 위치 단계는 막는다
-                        !finished && !precise -> AppStart.LOCATION
-                        // 끝낸 뒤 위치를 껐거나 정확한 위치가 있으면 홈
-                        else -> AppStart.HOME
+        val flags = listOf(false, true)
+        for (finished in flags) {
+            for (precise in flags) {
+                for (background in flags) {
+                    for (profile in profiles) {
+                        val expected = when {
+                            profile == AfterSignIn.PROFILE -> AppStart.PROFILE
+                            // 프로필 확인을 못 했어도(null) 위치 단계(④ · ⑤)는 막는다
+                            !finished && !precise -> AppStart.LOCATION
+                            !finished && !background -> AppStart.ALWAYS_ALLOW
+                            // 끝낸 뒤 위치 · 항상 허용을 껐거나 다 있으면 홈
+                            else -> AppStart.HOME
+                        }
+                        val label = "finished=$finished precise=$precise background=$background profile=$profile"
+                        assertEquals(label, expected, appStartFor(true, profile, finished, precise, background))
+                        assertEquals(label, AppStart.ONBOARDING, appStartFor(false, profile, finished, precise, background))
                     }
-                    val label = "finished=$finished precise=$precise profile=$profile"
-                    assertEquals(label, expected, appStartFor(true, profile, finished, precise))
-                    assertEquals(label, AppStart.ONBOARDING, appStartFor(false, profile, finished, precise))
                 }
             }
         }
+    }
+
+    @Test
+    fun preciseWithoutAlwaysAndNotFinishedStartsAtAlwaysStep() {
+        // ⑤에서 앱을 껐다가 다시 열면 ⑥으로 건너뛰지 않고 ⑤로 돌아온다
+        auth.currentUid = FakeAuthRepository.UID
+        users.user = User(uid = FakeAuthRepository.UID, name = "석두", handle = "seokdu")
+        location.access = LocationAccess.PRECISE
+        location.background = false
+        assertEquals(AppStart.ALWAYS_ALLOW, resolve())
+
+        // 항상 허용이 있으면(9 이하는 저장소가 늘 true 로 준다) 홈
+        location.background = true
+        assertEquals(AppStart.HOME, resolve())
+
+        // 정확한 위치가 없으면 항상 허용보다 ④가 먼저
+        location.access = LocationAccess.APPROXIMATE
+        location.background = false
+        assertEquals(AppStart.LOCATION, resolve())
+    }
+
+    @Test
+    fun profileReadFailureWithoutAlwaysStartsAtAlwaysStep() {
+        auth.currentUid = FakeAuthRepository.UID
+        location.access = LocationAccess.PRECISE
+        users.failure = NetworkException(null)
+        assertEquals(AppStart.ALWAYS_ALLOW, resolve())
+    }
+
+    @Test
+    fun finishedOnboardingStartsHomeEvenIfAlwaysTurnedOff() {
+        auth.currentUid = FakeAuthRepository.UID
+        users.user = User(uid = FakeAuthRepository.UID, name = "석두", handle = "seokdu")
+        location.access = LocationAccess.PRECISE
+        onboarding.markFinished(FakeAuthRepository.UID)
+        assertEquals(AppStart.HOME, resolve())
     }
 
     @Test
@@ -48,6 +88,7 @@ class AppStartTest {
         assertEquals(AppStart.LOCATION, resolve())
 
         location.access = LocationAccess.PRECISE
+        location.background = true
         assertEquals(AppStart.HOME, resolve())
     }
 
@@ -98,6 +139,7 @@ class AppStartTest {
     fun signedInWithProfileStartsHome() {
         auth.currentUid = FakeAuthRepository.UID
         location.access = LocationAccess.PRECISE
+        location.background = true
         users.user = User(uid = FakeAuthRepository.UID, name = "석두", handle = "seokdu")
         assertEquals(AppStart.HOME, resolve())
     }
@@ -106,6 +148,7 @@ class AppStartTest {
     fun profileReadFailureStartsHome() {
         auth.currentUid = FakeAuthRepository.UID
         location.access = LocationAccess.PRECISE
+        location.background = true
         users.failure = NetworkException(null)
         assertEquals(AppStart.HOME, resolve())
     }
@@ -114,6 +157,7 @@ class AppStartTest {
     fun slowProfileReadStartsHomeAfterTimeout() {
         auth.currentUid = FakeAuthRepository.UID
         location.access = LocationAccess.PRECISE
+        location.background = true
         users.hang = true
         assertEquals(AppStart.HOME, resolve(timeoutMs = 50L))
     }
