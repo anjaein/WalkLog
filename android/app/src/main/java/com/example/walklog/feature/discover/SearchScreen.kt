@@ -274,11 +274,10 @@ private fun SearchLayout(
                             .semantics { contentDescription = loadingLabel },
                     )
                 }
-                is SearchContent.Failed -> ExploreMessage(
-                    text = stringResource(content.error.messageRes),
+                is SearchContent.Failed -> ExploreErrorMessage(
+                    error = content.error,
                     bottomSpace = bottomSpace,
-                    actionText = stringResource(R.string.action_retry),
-                    onAction = { if (!closing) onRetry() },
+                    onRetry = { if (!closing) onRetry() },
                 )
                 is SearchContent.Results -> if (content.cards.isEmpty()) {
                     NoResults(

@@ -160,11 +160,23 @@ private fun CardMeta(card: ExploreCardUi) {
     }
 }
 
+@Composable
+internal fun ExploreErrorMessage(error: ExploreError, bottomSpace: Dp, onRetry: () -> Unit) {
+    ExploreMessage(
+        text = stringResource(error.messageRes),
+        detail = error.detailRes?.let { stringResource(it) },
+        bottomSpace = bottomSpace,
+        actionText = if (error.canRetry) stringResource(R.string.action_retry) else null,
+        onAction = onRetry,
+    )
+}
+
 /** 목록 대신 가운데에 보이는 안내 문구(빈 목록 · 오류). actionText 가 있으면 그 아래 버튼을 둔다. */
 @Composable
 internal fun ExploreMessage(
     text: String,
     bottomSpace: Dp,
+    detail: String? = null,
     actionText: String? = null,
     onAction: () -> Unit = {},
 ) {
@@ -176,12 +188,28 @@ internal fun ExploreMessage(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(
-            text = text,
-            style = WalkLogTheme.typography.body,
-            color = WalkLogTheme.colors.inkTertiary,
-            textAlign = TextAlign.Center,
-        )
+        if (detail == null) {
+            Text(
+                text = text,
+                style = WalkLogTheme.typography.body,
+                color = WalkLogTheme.colors.inkTertiary,
+                textAlign = TextAlign.Center,
+            )
+        } else {
+            Text(
+                text = text,
+                style = WalkLogTheme.typography.subhead,
+                color = WalkLogTheme.colors.ink,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(WalkLogTheme.spacing.s6))
+            Text(
+                text = detail,
+                style = WalkLogTheme.typography.label,
+                color = WalkLogTheme.colors.inkTertiary,
+                textAlign = TextAlign.Center,
+            )
+        }
         if (actionText != null) {
             Spacer(Modifier.height(WalkLogTheme.spacing.s16))
             PillButton(text = actionText, onClick = onAction, size = PillSize.SMALL, style = PillStyle.LINE)

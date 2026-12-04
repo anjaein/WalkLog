@@ -31,8 +31,8 @@ interface AuthRepository {
     suspend fun signInWithEmail(email: String, password: String): Result<String>
 
     /**
-     * Google ID 토큰으로 로그인한다. 토큰을 받는 Credential Manager 단계도 화면에서 직접 부르지 않고
-     * data 쪽에 감싸야 한다(AGENTS.md). 그 부분은 온보딩 작업에서 이어서 만든다.
+     * Google ID 토큰으로 로그인한다. 토큰은 [GoogleIdTokenProvider.requestIdToken]으로 받는다
+     * (Credential Manager 를 화면에서 직접 부르지 않도록 data 쪽에 감싼 것).
      * 토큰이 비었거나 잘못됐거나 막힌 계정이면 [InvalidCredentialsException], 같은 이메일이 다른 방식으로 가입돼 있으면 [EmailAlreadyInUseException].
      */
     suspend fun signInWithGoogle(idToken: String): Result<String>
