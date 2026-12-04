@@ -29,7 +29,7 @@ internal fun OtherPermission.runtimePermissions(sdkInt: Int): List<String> = whe
 }
 
 /**
- * ⑥ '허용하기'를 누르면 차례로 띄울 권한 묻기. 이 버전에 없는 권한과 이미 받은 권한은 뺀다.
+ * ⑥에서 아직 물어야 할 권한 묻기(묻는 순서대로). 이 버전에 없는 권한과 이미 받은 권한은 뺀다.
  * 사진은 일부만 허용해도 받은 것으로 친다.
  */
 internal fun otherPermissionRequests(sdkInt: Int, isGranted: (String) -> Boolean): List<Pair<OtherPermission, List<String>>> =
@@ -43,136 +43,184 @@ internal fun OtherPermission.isGranted(sdkInt: Int, isGranted: (String) -> Boole
     return permissions.isEmpty() || permissions.any(isGranted)
 }
 
-/** ④에서 정확한 위치를 받은 뒤 ⑤ '항상 허용'을 보여 줄지. 9 이하는 앱 사용 중 허용이 곧 항상 허용이라 필요 없다. */
+/** ⑥에서 할 일. */
+sealed interface OtherPermissionsAction {
+    // 이 권한을 묻는다
+    data class Ask(val permission: OtherPermission) : OtherPermissionsAction
+
+    // 고른 권한을 다 받음: ⑦로
+    data object Next : OtherPermissionsAction
+
+    // ⑥에 머문다. '허용하기'를 다시 누르면 고른 것 중 아직 받지 않은 것부터 다시 묻는다
+    data object Stay : OtherPermissionsAction
+
+    // 앱 정보 설정을 연다(시스템이 요청을 막아 아무것도 띄우지 않았을 때)
+    data object OpenAppSettings : OtherPermissionsAction
+}
+
+/** ⑥에서 [selected]로 고른 것 중 아직 받지 않아 물어야 할 권한(묻는 순서대로). */
+internal fun otherPermissionsToAsk(
+    selected: Collection<OtherPermission>,
+    sdkInt: Int,
+    isGranted: (String) -> Boolean,
+): List<OtherPermission> = otherPermissionRequests(sdkInt, isGranted).map { it.first }.filter { it in selected }
+
+/** ⑥ '허용하기'가 눌리는지. 고른 것 중 아직 받지 않은 권한이 하나라도 있어야 한다. */
+internal fun otherPermissionsAllowEnabled(selected: Collection<OtherPermission>, sdkInt: Int, isGranted: (String) -> Boolean): Boolean =
+    otherPermissionsToAsk(selected, sdkInt, isGranted).isNotEmpty()
+
+/** ⑥ 카드 선택에서 받은 권한을 뺀다. 받은 카드는 '받음' 표시로 바뀌고 고를 수 없다. 거부한 권한은 고른 채로 남는다. */
+internal fun otherPermissionsSelectionAfterCheck(
+    selected: Collection<OtherPermission>,
+    sdkInt: Int,
+    isGranted: (String) -> Boolean,
+): List<OtherPermission> = selected.filterNot { it.isGranted(sdkInt, isGranted) }
+
+/** ⑥ 카드를 눌렀을 때 선택을 켜고 끈다. 순서는 늘 묻는 순서로 둔다. */
+internal fun toggleOtherPermission(selected: Collection<OtherPermission>, kind: OtherPermission): List<OtherPermission> =
+    OtherPermission.entries.filter { if (it == kind) it !in selected else it in selected }
+
+/** ⑥ '허용하기'를 눌렀을 때. 고른 것 중 아직 받지 않은 첫 번째를 묻는다. 물을 것이 없으면(버튼이 꺼져 있어야 하는 상태) 머문다. */
+internal fun otherPermissionsOnAllow(
+    selected: Collection<OtherPermission>,
+    sdkInt: Int,
+    isGranted: (String) -> Boolean,
+): OtherPermissionsAction =
+    otherPermissionsToAsk(selected, sdkInt, isGranted).firstOrNull()?.let { OtherPermissionsAction.Ask(it) }
+        ?: OtherPermissionsAction.Stay
+
+/**
+ * ⑥에서 [asked]를 물은 결과로 할 일. 받았으면 고른 것 중 다음 것을 묻고(다 받았으면 ⑦), 거부했으면 다음 것은 묻지 않고 멈춘다.
+ * 여러 번 거부해 시스템이 창 없이 바로 거부를 돌려줬으면([paused]가 false) 앱 정보 설정을 연다. 판단 방식은 ⑤와 같다.
+ */
+internal fun otherPermissionsAfterAsk(
+    asked: OtherPermission,
+    selected: Collection<OtherPermission>,
+    sdkInt: Int,
+    isGranted: (String) -> Boolean,
+    paused: Boolean,
+): OtherPermissionsAction = when {
+    asked.isGranted(sdkInt, isGranted) ->
+        otherPermissionsToAsk(selected, sdkInt, isGranted).firstOrNull()?.let { OtherPermissionsAction.Ask(it) }
+            ?: OtherPermissionsAction.Next
+    paused -> OtherPermissionsAction.Stay
+    else -> OtherPermissionsAction.OpenAppSettings
+}
+
+/** ⑥이 앱 정보 설정에서 돌아왔을 때. 고른 권한을 다 받았으면 ⑦로 가고, 아니면 다음 권한을 저절로 묻지 않고 머문다. */
+internal fun otherPermissionsAfterSettings(
+    selected: Collection<OtherPermission>,
+    sdkInt: Int,
+    isGranted: (String) -> Boolean,
+): OtherPermissionsAction =
+    if (otherPermissionsToAsk(selected, sdkInt, isGranted).isEmpty()) OtherPermissionsAction.Next else OtherPermissionsAction.Stay
+
+/**
+ * ④에서 정확한 위치를 받은 뒤 ⑤ '항상 허용'을 보여 줄지. 항상 허용을 이미 받아 둔 경우에만 ⑤를 건너뛰고 ⑥으로 간다.
+ * 9 이하는 앱 사용 중 허용이 곧 항상 허용이라 필요 없다.
+ */
 internal fun needsAlwaysStep(sdkInt: Int, foregroundGranted: Boolean, backgroundGranted: Boolean): Boolean =
     foregroundGranted && sdkInt >= Build.VERSION_CODES.Q && !backgroundGranted
 
 /**
  * ⑤에서 항상 허용을 물은 결과로 앱 정보 설정 화면을 따로 열지.
- * 11부터는 항상 허용을 물으면 시스템이 위치 권한 설정 화면을 대신 여는데, 이미 여러 번 거부했으면 아무것도 안 띄우고 바로 거부로 돌아온다.
- * 그때(앱 화면을 벗어난 적이 없을 때)만 앱 정보 설정을 직접 연다.
+ * 안드로이드는 항상 허용 요청을 여러 번 거부하면 더 띄우지 않고 바로 거부로 돌려준다. 그때만 앱 정보 설정을 직접 연다.
+ * 무엇이 떴는지는 결과만으로 알 수 없어서 묻는 사이 앱이 가려졌는지로 본다.
+ * 11부터는 시스템이 위치 권한 설정 화면을 열어 앱이 멈추고([leftApp]), 10은 앱 위에 권한 창이 떠서 일시정지만 된다([paused]).
  */
-internal fun shouldOpenAppSettings(sdkInt: Int, granted: Boolean, leftApp: Boolean): Boolean =
-    sdkInt >= Build.VERSION_CODES.R && !granted && !leftApp
+internal fun shouldOpenAppSettings(sdkInt: Int, granted: Boolean, leftApp: Boolean, paused: Boolean): Boolean = when {
+    granted -> false
+    sdkInt >= Build.VERSION_CODES.R -> !leftApp
+    sdkInt == Build.VERSION_CODES.Q -> !paused
+    else -> false
+}
 
-/** ⑤에서 할 일. 정확한 위치와 항상 허용을 다 받기 전에는 ⑥으로 갈 수 없다. */
+/** ⑤에서 할 일. 정확한 위치와 항상 허용을 다 받고 '완료'를 누르기 전에는 ⑥으로 갈 수 없다. 위치 권한이 아예 없어도 ④로 돌려보내지 않는다. */
 enum class AlwaysAllowAction {
-    // 정확한 위치와 항상 허용을 다 받음: ⑥으로
+    // '완료'를 누름(정확한 위치와 항상 허용을 다 받음): ⑥으로
     NEXT,
 
-    // 정확한 위치가 없어짐(12부터 설정에서 '항상 허용'과 함께 '정확한 위치 사용'을 끌 수 있다): ④로 돌아간다
-    BACK_TO_LOCATION,
+    // 위치 권한이 없거나 대략적인 위치만 있다: 정확한 위치를 묻는다(12부터 대략적이면 정확한 위치로 바꾸는 창이 뜬다)
+    ASK_LOCATION,
 
     // 항상 허용을 묻는다(10은 앱 안 권한 창, 11부터는 시스템이 위치 권한 설정 화면을 대신 연다)
-    ASK,
+    ASK_ALWAYS,
 
-    // 앱 정보 설정을 바로 연다
+    // 앱 정보 설정을 연다(시스템이 요청을 막아 아무것도 띄우지 않았을 때)
     OPEN_APP_SETTINGS,
 
-    // 받지 못함: ⑤에 머물고 '설정 열기'를 다시 누를 수 있다
+    // ⑤에 머문다. 다 받았으면 아래 버튼이 '완료'가 된다
     STAY,
 }
 
-/** ⑤를 떠날 수 있으면 어디로 갈지([AlwaysAllowAction.NEXT] · [AlwaysAllowAction.BACK_TO_LOCATION]), 아직 못 떠나면 null. */
-private fun alwaysAllowExit(access: LocationAccess, backgroundGranted: Boolean): AlwaysAllowAction? = when {
-    access != LocationAccess.PRECISE -> AlwaysAllowAction.BACK_TO_LOCATION
+/** ⑤ 아래 버튼. */
+enum class AlwaysAllowButton { OPEN_SETTINGS, DONE }
+
+/** ⑤ 아래 버튼. 정확한 위치와 항상 허용을 다 받았으면 '완료', 아니면 '설정 열기'. */
+internal fun alwaysAllowButton(access: LocationAccess, backgroundGranted: Boolean): AlwaysAllowButton =
+    if (access == LocationAccess.PRECISE && backgroundGranted) AlwaysAllowButton.DONE else AlwaysAllowButton.OPEN_SETTINGS
+
+/** ⑤ 제목 아래 '정확한 위치' · '항상 허용' 알약이 켜졌는지. */
+data class AlwaysAllowPills(val precise: Boolean, val always: Boolean)
+
+internal fun alwaysAllowPills(access: LocationAccess, backgroundGranted: Boolean): AlwaysAllowPills =
+    AlwaysAllowPills(precise = access == LocationAccess.PRECISE, always = backgroundGranted)
+
+/**
+ * ⑤ 아래 버튼을 눌렀을 때 [AlwaysAllowAction]. 정확한 위치부터 묻고, 그게 있으면 항상 허용을 묻는다.
+ * 다 받기 전에는 거부한 적이 있어도 매번 먼저 묻는다(앱 정보 설정은 시스템이 막았을 때만).
+ */
+internal fun alwaysAllowAction(access: LocationAccess, backgroundGranted: Boolean): AlwaysAllowAction = when {
+    access != LocationAccess.PRECISE -> AlwaysAllowAction.ASK_LOCATION
     backgroundGranted -> AlwaysAllowAction.NEXT
-    else -> null
+    else -> AlwaysAllowAction.ASK_ALWAYS
 }
 
-/**
- * ⑤ '설정 열기'를 눌렀을 때 [AlwaysAllowAction]. [deniedBefore]는 이 화면에서 항상 허용을 물어 거부된 적이 있는지다.
- * 10은 앱 안 권한 창에서 거부하면 shouldOpenAppSettings 가 설정을 열지 않는데, 두 번 거부하면 창이 더 뜨지 않아 버튼이 아무 일도 안 하게 된다.
- * 그래서 10은 한 번 거부된 뒤부터 앱 정보 설정을 바로 연다.
- */
-internal fun alwaysAllowAction(
-    sdkInt: Int,
-    access: LocationAccess,
-    backgroundGranted: Boolean,
-    deniedBefore: Boolean,
-): AlwaysAllowAction = alwaysAllowExit(access, backgroundGranted) ?: when {
-    sdkInt == Build.VERSION_CODES.Q && deniedBefore -> AlwaysAllowAction.OPEN_APP_SETTINGS
-    else -> AlwaysAllowAction.ASK
-}
-
-/** ⑤에서 항상 허용을 물은 결과로 할 일. 떠날 수 없는데 시스템이 아무것도 안 띄웠으면 앱 정보 설정을 열고, 아니면 ⑤에 머문다. */
-internal fun alwaysAllowAfterAsk(sdkInt: Int, access: LocationAccess, granted: Boolean, leftApp: Boolean): AlwaysAllowAction =
-    alwaysAllowExit(access, granted)
-        ?: if (shouldOpenAppSettings(sdkInt, granted, leftApp)) AlwaysAllowAction.OPEN_APP_SETTINGS else AlwaysAllowAction.STAY
-
-/** ⑤에서 앱 정보 설정에 다녀온 결과로 할 일. 떠날 수 없으면 ⑤에 머문다. */
-internal fun alwaysAllowAfterAppSettings(access: LocationAccess, backgroundGranted: Boolean): AlwaysAllowAction =
-    alwaysAllowExit(access, backgroundGranted) ?: AlwaysAllowAction.STAY
+/** ⑤에서 항상 허용을 물은 결과로 할 일. 시스템이 아무것도 안 띄웠으면 앱 정보 설정을 열고, 아니면 받았어도 ⑤에 머문다('완료'를 눌러야 간다). */
+internal fun alwaysAllowAfterAsk(sdkInt: Int, granted: Boolean, leftApp: Boolean, paused: Boolean): AlwaysAllowAction =
+    if (shouldOpenAppSettings(sdkInt, granted, leftApp, paused)) AlwaysAllowAction.OPEN_APP_SETTINGS else AlwaysAllowAction.STAY
 
 /**
- * ⑤가 다시 보일 때(ON_RESUME) 할 일. 앱 밖(권한 창 · 설정 화면, 사용자가 직접 연 설정 포함)에 다녀왔을 때([returningFromOutside])만 떠날지 본다.
- * ⑥ · ④에서 뒤로 돌아왔을 때는 넘기지 않는다(그때 다시 넘기면 뒤로 가기가 막힌다).
+ * ⑤에서 정확한 위치를 물은 결과로 할 일. 위치 권한 창과 정확한 위치로 바꾸는 창은 앱 위에 떠서 일시정지만 시킨다.
+ * 여러 번 거절하면 창 없이 바로 거부가 와서([paused]가 false), 그때만 앱 정보 설정을 연다.
  */
-internal fun alwaysAllowOnResume(returningFromOutside: Boolean, access: LocationAccess, backgroundGranted: Boolean): AlwaysAllowAction =
-    if (returningFromOutside) alwaysAllowAfterAppSettings(access, backgroundGranted) else AlwaysAllowAction.STAY
+internal fun alwaysAllowAfterLocationAsk(access: LocationAccess, paused: Boolean): AlwaysAllowAction =
+    if (access != LocationAccess.PRECISE && !paused) AlwaysAllowAction.OPEN_APP_SETTINGS else AlwaysAllowAction.STAY
 
 /**
  * ⑤가 기억해 두는 상태.
- * [leftApp]: 항상 허용을 묻는 사이 앱이 가려졌는지. 시스템이 설정 화면을 실제로 띄웠는지는 결과만으로 알 수 없어서 이것으로 본다.
- * [returning]: 앱 밖에 다녀와서, 다음 ON_RESUME 에서 한 번 확인할 차례인지.
- * [deniedBefore]: 이 화면에서 항상 허용을 물어 거부된 적이 있는지.
+ * [leftApp]: 권한을 묻는 사이 앱이 가려졌는지(ON_STOP). 11부터 시스템이 설정 화면을 실제로 띄웠는지 이것으로 본다.
+ * [paused]: 권한을 묻는 사이 앱이 일시정지됐는지(ON_PAUSE). 앱 위에 뜨는 권한 창(10의 항상 허용, 위치 권한 창)이 실제로 떴는지 이것으로 본다.
  */
 internal data class AlwaysAllowVisit(
     val leftApp: Boolean = false,
-    val returning: Boolean = false,
-    val deniedBefore: Boolean = false,
+    val paused: Boolean = false,
 ) {
-    fun asking() = copy(leftApp = false)
+    fun asking() = copy(leftApp = false, paused = false)
 
-    fun appStopped() = copy(leftApp = true, returning = true)
+    fun appPaused() = copy(paused = true)
 
-    fun resumed() = copy(returning = false)
-
-    fun asked(granted: Boolean) = if (granted) this else copy(deniedBefore = true)
-
-    // 설정 화면이 없는 기기면 '설정 열기'를 다시 눌렀을 때 권한 창부터 다시 띄워 본다
-    fun appSettingsMissing() = copy(deniedBefore = false)
-
-    // 권한 결과는 ON_RESUME 보다 먼저 와서, 그걸로 ⑤를 떠나면 ⑤는 ON_RESUME 을 받지 못한다.
-    // 다녀오던 표시를 여기서 지워야 ⑥ · ④에서 뒤로 돌아왔을 때 ON_RESUME 이 다시 넘기지 않는다
-    fun leaving() = copy(returning = false)
+    fun appStopped() = copy(leftApp = true, paused = true)
 }
 
-/** ④ 아래 버튼이 할 일. 정확한 위치를 받기 전에는 ④를 떠날 수 없다. */
-enum class LocationAsk {
-    // 처음 들어옴: '위치 허용하기'
-    FIRST,
+/** ④에서 위치 권한을 물은 뒤 할 일. */
+enum class LocationStepAction {
+    // ⑤ 항상 허용으로
+    ALWAYS_STEP,
 
-    // 거부했거나 대략적인 위치만 줬고 권한 창을 다시 띄울 수 있음: 이유와 '다시 허용하기'
-    RETRY,
-
-    // 권한 창이 더 뜨지 않음(다시 묻지 않음, 대략적 → 정확 전환을 거절함 등): 이유와 '설정 열기'
-    SETTINGS,
+    // 항상 허용을 이미 받아 둔 경우에만: ⑤를 건너뛰고 ⑥으로
+    OTHER_PERMISSIONS,
 }
 
 /**
- * ④에서 권한 창을 닫고 돌아왔는데 정확한 위치가 아직 없을 때 다음 [LocationAsk].
- * [dialogShown]은 묻는 사이 화면이 일시정지(ON_PAUSE)됐는지다. 창이 더 뜨지 않는 상태면 시스템이 창 없이 바로 거부로 돌려준다.
- * [rationaleBefore] · [rationaleAfter]는 묻기 전후의 shouldShowRequestPermissionRationale(정확한 위치).
- * 11부터 한 번 거부하면 true 가 되고, 두 번 거부하면(대략적 → 정확 전환을 거절해도) 창이 더 뜨지 않으면서 false 로 돌아간다.
- * 창이 떴는데 전후 모두 false 면 처음 뜬 창을 바깥을 눌러 닫은 것이라 한 번 더 묻게 둔다.
+ * ④에서 위치 권한을 물은 결과로 할 일. 정확한 위치를 받지 못했으면(거절, 대략적인 위치만, 시스템이 막음) 모두 ⑤로 넘긴다.
+ * 빠진 권한은 ⑤에서 다시 묻는다.
  */
-internal fun locationAskAfterDenied(
-    current: LocationAsk,
-    dialogShown: Boolean,
-    rationaleBefore: Boolean,
-    rationaleAfter: Boolean,
-): LocationAsk = when {
-    !dialogShown -> LocationAsk.SETTINGS
-    rationaleAfter -> LocationAsk.RETRY
-    rationaleBefore -> LocationAsk.SETTINGS
-    current == LocationAsk.FIRST -> LocationAsk.RETRY
-    else -> LocationAsk.SETTINGS
-}
-
-/**
- * ④가 다시 보일 때(ON_RESUME) 바로 다음 단계로 갈지. 권한 창이나 앱 설정에 다녀온 길([returningFromAsk])이고 정확한 위치가 있을 때만 간다.
- * ⑤ · ⑥에서 뒤로 돌아왔거나 앱을 다시 열었을 때는 넘기지 않는다(그때 다시 넘기면 뒤로 가기가 막힌다).
- */
-internal fun shouldLeaveLocationStepOnResume(returningFromAsk: Boolean, access: LocationAccess): Boolean =
-    returningFromAsk && access == LocationAccess.PRECISE
+internal fun locationStepAfterAsk(sdkInt: Int, access: LocationAccess, backgroundGranted: Boolean): LocationStepAction =
+    if (access != LocationAccess.PRECISE ||
+        needsAlwaysStep(sdkInt, foregroundGranted = true, backgroundGranted = backgroundGranted)
+    ) {
+        LocationStepAction.ALWAYS_STEP
+    } else {
+        LocationStepAction.OTHER_PERMISSIONS
+    }

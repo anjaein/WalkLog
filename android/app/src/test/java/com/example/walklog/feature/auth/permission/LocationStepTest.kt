@@ -3,8 +3,6 @@ package com.example.walklog.feature.auth.permission
 import com.example.walklog.data.permission.LocationAccess
 import com.example.walklog.data.permission.locationAccessOf
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LocationStepTest {
@@ -16,48 +14,32 @@ class LocationStepTest {
     }
 
     @Test
-    fun firstDenialAsksAgain() {
-        // 11+ 처음 거부(또는 대략적만 줌): 묻고 나서 rationale 이 true
-        assertEquals(LocationAsk.RETRY, after(LocationAsk.FIRST, dialogShown = true, before = false, after = true))
-        assertEquals(LocationAsk.RETRY, after(LocationAsk.RETRY, dialogShown = true, before = true, after = true))
+    fun preciseLocationGoesToAlwaysStepOrSkipsIt() {
+        assertEquals(LocationStepAction.ALWAYS_STEP, after(PRECISE, backgroundGranted = false))
+        // 항상 허용까지 이미 있으면 ⑤를 건너뛰고 ⑥으로
+        assertEquals(LocationStepAction.OTHER_PERMISSIONS, after(PRECISE, backgroundGranted = true))
+        // 9 이하는 ⑤가 없다
+        assertEquals(LocationStepAction.OTHER_PERMISSIONS, locationStepAfterAsk(28, PRECISE, backgroundGranted = false))
     }
 
     @Test
-    fun secondDenialOpensSettings() {
-        // 두 번째 거부 · '대략적인 위치 유지': 창이 뜬 뒤 rationale 이 false 로 돌아가고 이제 창이 더 뜨지 않는다
-        assertEquals(LocationAsk.SETTINGS, after(LocationAsk.RETRY, dialogShown = true, before = true, after = false))
-        assertEquals(LocationAsk.SETTINGS, after(LocationAsk.FIRST, dialogShown = true, before = true, after = false))
-    }
-
-    @Test
-    fun noDialogOpensSettingsAtOnce() {
-        // 이미 다시 묻지 않음 상태(앱을 다시 열어 ④부터 시작 등): 창 없이 바로 거부가 온다
-        for (ask in LocationAsk.entries) {
-            for (before in listOf(false, true)) {
-                for (afterValue in listOf(false, true)) {
-                    assertEquals(LocationAsk.SETTINGS, after(ask, dialogShown = false, before = before, after = afterValue))
-                }
+    fun withoutPreciseLocationGoesToAlwaysStep() {
+        // 거절, 대략적인 위치만, 시스템이 창 없이 막음: 모두 ⑤로 넘기고 빠진 권한은 ⑤에서 다시 묻는다
+        for (access in listOf(NONE, APPROXIMATE)) {
+            for (background in listOf(false, true)) {
+                assertEquals(LocationStepAction.ALWAYS_STEP, after(access, backgroundGranted = background))
             }
         }
+        // 9 이하도 ⑤에서 위치부터 다시 묻는다
+        assertEquals(LocationStepAction.ALWAYS_STEP, locationStepAfterAsk(28, NONE, backgroundGranted = true))
     }
 
-    @Test
-    fun dismissedFirstDialogAsksOnceMoreThenSettings() {
-        // 창이 떴는데 전후 모두 false: 처음 뜬 창을 바깥 눌러 닫음. 처음엔 한 번 더, 그다음은 설정
-        assertEquals(LocationAsk.RETRY, after(LocationAsk.FIRST, dialogShown = true, before = false, after = false))
-        assertEquals(LocationAsk.SETTINGS, after(LocationAsk.RETRY, dialogShown = true, before = false, after = false))
-    }
+    private fun after(access: LocationAccess, backgroundGranted: Boolean) =
+        locationStepAfterAsk(34, access, backgroundGranted)
 
-    @Test
-    fun leavesOnResumeOnlyWhenBackFromAskingWithPreciseLocation() {
-        // 권한 창 · 앱 설정에서 정확한 위치를 켜고 돌아옴
-        assertTrue(shouldLeaveLocationStepOnResume(returningFromAsk = true, access = LocationAccess.PRECISE))
-        assertFalse(shouldLeaveLocationStepOnResume(returningFromAsk = true, access = LocationAccess.APPROXIMATE))
-        assertFalse(shouldLeaveLocationStepOnResume(returningFromAsk = true, access = LocationAccess.NONE))
-        // ⑤ · ⑥에서 뒤로 돌아오거나 앱을 다시 열었을 때는 정확한 위치가 있어도 넘기지 않는다
-        assertFalse(shouldLeaveLocationStepOnResume(returningFromAsk = false, access = LocationAccess.PRECISE))
+    private companion object {
+        val PRECISE = LocationAccess.PRECISE
+        val APPROXIMATE = LocationAccess.APPROXIMATE
+        val NONE = LocationAccess.NONE
     }
-
-    private fun after(ask: LocationAsk, dialogShown: Boolean, before: Boolean, after: Boolean) =
-        locationAskAfterDenied(ask, dialogShown, rationaleBefore = before, rationaleAfter = after)
 }

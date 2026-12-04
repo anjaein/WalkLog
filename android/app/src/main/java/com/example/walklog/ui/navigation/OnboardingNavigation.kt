@@ -14,6 +14,9 @@ internal interface OnboardingBackStack {
     /** 맨 앞 화면 아래에 다른 화면이 있는지. */
     val hasPrevious: Boolean
 
+    /** 맨 앞 화면 바로 아래가 온보딩 단계면 그 단계 번호. 가입 · 다른 화면이거나 없으면 null. */
+    val previousStep: Int?
+
     /** [route]가 단계 무늬(onboarding/{step})면 어느 단계든 있으면 true. */
     fun contains(route: String): Boolean
 
@@ -26,10 +29,12 @@ internal interface OnboardingBackStack {
     fun replaceAll(route: String)
 
     fun push(route: String, singleTop: Boolean)
+
+    /** 맨 앞 화면을 빼고 그 자리에 [route]를 둔다. */
+    fun replaceTop(route: String)
 }
 
 private val FIRST_STEP_ROUTE = WalkLogRoutes.onboarding(WalkLogRoutes.ONBOARDING_FIRST_STEP)
-private val LOCATION_STEP_ROUTE = WalkLogRoutes.onboarding(WalkLogRoutes.ONBOARDING_LOCATION_STEP)
 
 // 단계 무늬(onboarding/{step}) 그대로 물으면 단계와 상관없이 온보딩 화면이 있는지 본다
 private val ONBOARDING_ROUTES = listOf(WalkLogRoutes.ONBOARDING, WalkLogRoutes.SIGN_UP)
@@ -97,11 +102,23 @@ internal fun OnboardingBackStack.exitOnboardingProfile() {
 }
 
 /**
- * ⑤에서 정확한 위치가 없어졌을 때 ④로 돌아간다. ⑤는 보통 ④ 위에 쌓이므로 ④까지 뺀다.
- * 앱을 ⑤부터 열어 ④가 없으면 ⑤ 하나뿐이라, ④ 하나로 새로 시작한다.
+ * ④~⑦의 뒤로 가기(버튼 · 시스템 뒤로 가기): [to] 단계로 간다. 바로 아래가 [to](또는 [alsoUnder])면 빼서 돌아가고,
+ * 아니면(앱을 이 단계부터 열었거나 기존 계정 로그인으로 로그인 화면 위에 열렸으면) 지금 화면을 [to] 단계로 바꾼다.
  */
-internal fun OnboardingBackStack.backToLocationStep() {
-    if (contains(LOCATION_STEP_ROUTE)) popUpTo(LOCATION_STEP_ROUTE) else replaceAll(LOCATION_STEP_ROUTE)
+internal fun OnboardingBackStack.backToStep(to: Int, alsoUnder: Int? = null) {
+    val previous = previousStep
+    if (previous != null && (previous == to || previous == alsoUnder)) pop() else replaceTop(WalkLogRoutes.onboarding(to))
+}
+
+/**
+ * ⑥의 뒤로 가기. 바로 아래가 ④든 ⑤든 빼서 돌아간다. 9 이하도 ④에서 정확한 위치를 받지 못하면 ⑤를 거쳐 오고,
+ * 10 이상도 항상 허용이 이미 있으면 ⑤를 건너뛰고 ④에서 온다.
+ * 아래에 둘 다 없으면 [hasAlwaysStep](10 이상)일 때 ⑤로, 아니면 ④로 바꾼다.
+ */
+internal fun OnboardingBackStack.backFromOtherPermissions(hasAlwaysStep: Boolean) {
+    val always = WalkLogRoutes.ONBOARDING_ALWAYS_ALLOW_STEP
+    val location = WalkLogRoutes.ONBOARDING_LOCATION_STEP
+    if (hasAlwaysStep) backToStep(to = always, alsoUnder = location) else backToStep(to = location, alsoUnder = always)
 }
 
 internal fun NavHostController.asOnboardingBackStack(): OnboardingBackStack = NavOnboardingBackStack(this)
@@ -111,6 +128,12 @@ private class NavOnboardingBackStack(private val nav: NavHostController) : Onboa
 
     // 그래프 자체는 빼고 센다
     override val hasPrevious: Boolean get() = nav.previousBackStackEntry != null
+
+    override val previousStep: Int?
+        get() = nav.previousBackStackEntry
+            ?.takeIf { it.destination.route == WalkLogRoutes.ONBOARDING }
+            ?.arguments
+            ?.getInt(WalkLogRoutes.ARG_STEP)
 
     override fun contains(route: String): Boolean = runCatching { nav.getBackStackEntry(route) }.isSuccess
 
@@ -128,5 +151,10 @@ private class NavOnboardingBackStack(private val nav: NavHostController) : Onboa
 
     override fun push(route: String, singleTop: Boolean) {
         nav.navigate(route) { launchSingleTop = singleTop }
+    }
+
+    override fun replaceTop(route: String) {
+        val top = nav.currentBackStackEntry ?: return push(route, singleTop = false)
+        nav.navigate(route) { popUpTo(top.destination.id) { inclusive = true } }
     }
 }

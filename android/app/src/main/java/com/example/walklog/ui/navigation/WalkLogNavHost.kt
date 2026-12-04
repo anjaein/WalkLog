@@ -1,5 +1,6 @@
 package com.example.walklog.ui.navigation
 
+import android.os.Build
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
@@ -7,7 +8,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -131,9 +131,10 @@ fun WalkLogNavHost(
                     onDone = { move { openOnboardingStep(WalkLogRoutes.ONBOARDING_LOCATION_STEP) } },
                     onExit = { move { exitOnboardingProfile() } },
                 )
-                // 정확한 위치를 받아야 다음으로 간다. 뒤로 가기는 앱을 뒤로 보낼 뿐 ③으로도, 앱 안으로도 가지 않는다(LocationPermissionRoute)
+                // ④~⑦의 뒤로 가기는 늘 이전 단계로 간다. 아래에 그 단계가 없으면(앱을 이 단계부터 열었거나 기존 계정 로그인) 지금 화면을 그 단계로 바꾼다
                 WalkLogRoutes.ONBOARDING_LOCATION_STEP -> LocationPermissionRoute(
                     permissions = container.permissionRepository,
+                    onBack = { move { backToStep(WalkLogRoutes.ONBOARDING_PROFILE_STEP) } },
                     onNext = { askAlways ->
                         move {
                             openOnboardingStep(
@@ -142,24 +143,22 @@ fun WalkLogNavHost(
                         }
                     },
                 )
-                // 정확한 위치와 항상 허용을 받아야 다음으로 가고, 정확한 위치가 없어지면 ④로 돌아간다.
-                // 앱을 ⑤부터 열면 아래에 ④가 없어서, 그때 뒤로 가기는 ④처럼 앱만 뒤로 보낸다(AlwaysAllowRoute)
-                WalkLogRoutes.ONBOARDING_ALWAYS_ALLOW_STEP -> {
-                    // 처음 그릴 때는 ⑤가 맨 앞이라 hasPrevious 가 곧 ⑤ 아래다. ⑥에서 뒤로 가기 미리보기로 다시 그릴 때는 맨 앞이 ⑥이라 저장해 둔 값을 쓴다
-                    val canGoBack = rememberSaveable { onboarding.hasPrevious }
-                    AlwaysAllowRoute(
-                        permissions = container.permissionRepository,
-                        onBack = if (canGoBack) onBack else null,
-                        onNeedsLocation = { move { backToLocationStep() } },
-                        onNext = { move { openOnboardingStep(WalkLogRoutes.ONBOARDING_PERMISSIONS_STEP) } },
-                    )
-                }
+                // ④에서 정확한 위치를 받지 못했으면 위치 권한 없이도 온다
+                WalkLogRoutes.ONBOARDING_ALWAYS_ALLOW_STEP -> AlwaysAllowRoute(
+                    permissions = container.permissionRepository,
+                    onBack = { move { backToStep(WalkLogRoutes.ONBOARDING_LOCATION_STEP) } },
+                    onNext = { move { openOnboardingStep(WalkLogRoutes.ONBOARDING_PERMISSIONS_STEP) } },
+                )
+                // ⑥ 아래는 ⑤일 수도(9 이하도 ④에서 거절하면 ⑤를 거친다), ④일 수도(⑤를 건너뜀) 있다
                 WalkLogRoutes.ONBOARDING_PERMISSIONS_STEP -> OtherPermissionsRoute(
                     permissions = container.permissionRepository,
-                    onBack = onBack,
+                    onBack = { move { backFromOtherPermissions(hasAlwaysStep = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) } },
                     onNext = { move { openOnboardingStep(WalkLogRoutes.ONBOARDING_LAST_STEP) } },
                 )
-                else -> ReadyRoute(onStart = { move { finishOnboarding(markOnboardingFinished) } })
+                else -> ReadyRoute(
+                    onBack = { move { backToStep(WalkLogRoutes.ONBOARDING_PERMISSIONS_STEP) } },
+                    onStart = { move { finishOnboarding(markOnboardingFinished) } },
+                )
             }
         }
         composable(

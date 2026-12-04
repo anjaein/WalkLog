@@ -1,6 +1,7 @@
 package com.example.walklog.feature.auth.permission
 
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -69,28 +70,30 @@ import com.example.walklog.ui.theme.OnboardingDimensions
 import com.example.walklog.ui.theme.WalkLogTheme
 import kotlinx.coroutines.delay
 
-/** 온보딩 ③~⑦의 단계 수. ③ 프로필이 1단계, ⑦ 준비 완료가 5단계다. */
-internal const val ONBOARDING_STEP_COUNT = 5
+/** 온보딩 ③~⑦ 위쪽 단계 막대의 칸. ④ 위치 권한과 ⑤ 항상 허용은 같은 칸이다. 칸 수는 이 목록의 길이다. */
+internal enum class OnboardingSection { PROFILE, LOCATION, OTHER_PERMISSIONS, READY }
 
-/** 위쪽 단계 막대. 지난 단계까지 [activeColor], 나머지는 [inactiveColor]. */
+/** 위쪽 단계 막대. [section] 칸까지 [activeColor], 나머지는 [inactiveColor]. */
 @Composable
 internal fun OnboardingStepBar(
-    step: Int,
+    section: OnboardingSection,
     modifier: Modifier = Modifier,
     activeColor: Color = WalkLogTheme.colors.ink,
     inactiveColor: Color = WalkLogTheme.colors.hairline,
 ) {
-    val label = stringResource(R.string.onboarding_perm_steps, step, ONBOARDING_STEP_COUNT)
+    val step = section.ordinal + 1
+    val count = OnboardingSection.entries.size
+    val label = stringResource(R.string.onboarding_perm_steps, step, count)
     Row(
         modifier = modifier
             .fillMaxWidth()
             .semantics {
                 contentDescription = label
-                progressBarRangeInfo = ProgressBarRangeInfo(step.toFloat(), 0f..ONBOARDING_STEP_COUNT.toFloat())
+                progressBarRangeInfo = ProgressBarRangeInfo(step.toFloat(), 0f..count.toFloat())
             },
         horizontalArrangement = Arrangement.spacedBy(WalkLogTheme.spacing.s4),
     ) {
-        repeat(ONBOARDING_STEP_COUNT) { i ->
+        repeat(count) { i ->
             Box(
                 Modifier
                     .weight(1f)
@@ -103,17 +106,19 @@ internal fun OnboardingStepBar(
 
 /**
  * ④~⑦ 화면 뼈대: 단계 막대 · 뒤로, 그림 판, 제목, 아래 버튼.
- * 가운데는 작은 화면에서 넘치면 스크롤되고, 버튼은 늘 아래에 붙어 있다.
+ * 가운데는 작은 화면에서 넘치면 스크롤되고, 버튼은 늘 아래에 붙어 있다. 시스템 뒤로 가기도 [onBack]으로 간다.
  */
 @Composable
 internal fun OnboardingScaffold(
-    step: Int,
-    onBack: (() -> Unit)?,
+    section: OnboardingSection,
+    onBack: () -> Unit,
     actions: @Composable ColumnScope.() -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val spacing = WalkLogTheme.spacing
+    // 이 단계부터 앱을 열었으면 백스택 아래가 비어 있어서, 시스템 뒤로 가기가 앱을 닫지 않고 이전 단계로 가게 한다
+    BackHandler(onBack = onBack)
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -121,13 +126,13 @@ internal fun OnboardingScaffold(
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
-        OnboardingStepBar(step, Modifier.padding(start = spacing.gutter, end = spacing.gutter, top = spacing.s8))
+        OnboardingStepBar(section, Modifier.padding(start = spacing.gutter, end = spacing.gutter, top = spacing.s8))
         Box(
             Modifier
                 .padding(start = spacing.s8, top = spacing.s6)
                 .height(WalkLogTheme.sizes.iconButton),
         ) {
-            if (onBack != null) BackButton(onBack)
+            BackButton(onBack)
         }
         Column(
             modifier = Modifier
@@ -210,6 +215,7 @@ internal fun ColumnScope.OnboardingActions(
     text: String,
     onClick: () -> Unit,
     enabled: Boolean = true,
+    laterEnabled: Boolean = enabled,
     onLater: (() -> Unit)? = null,
 ) {
     val spacing = WalkLogTheme.spacing
@@ -220,7 +226,7 @@ internal fun ColumnScope.OnboardingActions(
                 .padding(bottom = spacing.s20)
                 .height(WalkLogTheme.sizes.iconButton)
                 .clip(WalkLogTheme.shapes.pill)
-                .clickable(enabled = enabled, role = Role.Button, onClick = onLater)
+                .clickable(enabled = laterEnabled, role = Role.Button, onClick = onLater)
                 .padding(horizontal = spacing.s16),
             contentAlignment = Alignment.Center,
         ) {

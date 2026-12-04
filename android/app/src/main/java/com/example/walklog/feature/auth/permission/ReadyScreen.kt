@@ -25,17 +25,19 @@ import com.example.walklog.R
 import com.example.walklog.ui.theme.OnboardingDimensions
 import com.example.walklog.ui.theme.WalkLogTheme
 
-/** ⑦ 준비 완료. '시작하기'를 누르면 onStart. 뒤로 가기 버튼은 없다. */
+/**
+ * ⑦ 준비 완료. '시작하기'를 누르면 onStart. 뒤로 가기 버튼과 시스템 뒤로 가기는 [onBack](⑥)으로 간다.
+ */
 @Composable
-fun ReadyRoute(onStart: () -> Unit) {
-    ReadyScreen(onStart = onStart)
+fun ReadyRoute(onBack: () -> Unit, onStart: () -> Unit) {
+    ReadyScreen(onBack = onBack, onStart = onStart)
 }
 
 @Composable
-fun ReadyScreen(onStart: () -> Unit, modifier: Modifier = Modifier) {
+fun ReadyScreen(onBack: () -> Unit, onStart: () -> Unit, modifier: Modifier = Modifier) {
     OnboardingScaffold(
-        step = 5,
-        onBack = null,
+        section = OnboardingSection.READY,
+        onBack = onBack,
         modifier = modifier,
         actions = { OnboardingActions(stringResource(R.string.link_start), onStart) },
     ) {
@@ -132,5 +134,5 @@ private const val ART_START_STROKE = 3f
 @Preview(showBackground = true, heightDp = 874, widthDp = 402)
 @Composable
 private fun ReadyScreenPreview() {
-    WalkLogTheme { ReadyScreen(onStart = {}) }
+    WalkLogTheme { ReadyScreen(onBack = {}, onStart = {}) }
 }

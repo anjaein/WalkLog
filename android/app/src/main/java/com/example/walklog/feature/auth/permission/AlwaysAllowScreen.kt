@@ -7,7 +7,6 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -18,16 +17,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -36,6 +37,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -43,51 +46,50 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.walklog.R
 import com.example.walklog.data.permission.PermissionRepository
+import com.example.walklog.ui.components.WalkLogIcons
 import com.example.walklog.ui.theme.OnboardingDimensions
 import com.example.walklog.ui.theme.WalkLogTheme
 
 /**
  * ⑤ 항상 허용. 앱 안 권한 창으로는 '항상 허용'을 줄 수 없어서(11+) 시스템 위치 권한 설정 화면으로 보낸다.
- * 정확한 위치와 항상 허용을 다 받아야 onNext(⑥)로 간다. 항상 허용 없이 돌아오면 ⑤에 머물고 '설정 열기'를 다시 누를 수 있다.
- * '설정 열기'를 거치지 않고 직접 설정에서 켜고 돌아와도 바로 onNext. 배터리 최적화 예외는 묻지 않는다(개발 메모 795:5493).
- * 12부터는 같은 설정 화면에서 '정확한 위치 사용'을 끌 수 있어서, 정확한 위치가 없어졌으면 onNeedsLocation 으로 ④에 돌려보낸다.
- * [onBack]이 null 이면(앱을 ⑤부터 열어 아래에 ④가 없으면) 뒤로 가기 버튼을 숨기고, 뒤로 가기는 ④처럼 앱만 뒤로 보낸다.
+ * 돌아오면 ⑤에 머문다. 정확한 위치와 항상 허용을 다 받았으면 아래 버튼이 '완료'가 되고, 그걸 눌러야 onNext(⑥)로 간다.
+ * 하나라도 없으면 '설정 열기'를 다시 누를 수 있다. 정확한 위치가 없으면(위치 권한이 아예 없어도) 그것부터 다시 묻고, 그다음 항상 허용을 묻는다.
+ * 시스템이 요청을 막아 아무것도 띄우지 않으면 앱 정보 설정을 연다.
+ * ④에서 시스템이 위치 권한 창을 막았으면 위치 권한 없이도 여기로 온다. 그래서 위치 권한이 없어도 ④로 돌려보내지 않는다.
+ * 제목 아래 알약 두 개와 버튼은 화면이 다시 보일 때와 권한 결과가 올 때마다 다시 정한다.
+ * 배터리 최적화 예외는 묻지 않는다(개발 메모 795:5493).
+ * 뒤로 가기 버튼과 시스템 뒤로 가기는 [onBack](④ 위치 권한)으로 간다.
  */
 @Composable
 fun AlwaysAllowRoute(
     permissions: PermissionRepository,
-    onBack: (() -> Unit)?,
-    onNeedsLocation: () -> Unit,
+    onBack: () -> Unit,
     onNext: () -> Unit,
 ) {
     val context = LocalContext.current
     val activity = LocalActivity.current
-    val latestNext by rememberUpdatedState(onNext)
-    val latestNeedsLocation by rememberUpdatedState(onNeedsLocation)
     var visit by rememberSaveable(stateSaver = AlwaysAllowVisitSaver) { mutableStateOf(AlwaysAllowVisit()) }
+    val currentButton = { alwaysAllowButton(permissions.locationAccess(), permissions.hasBackgroundLocation()) }
+    val currentPills = { alwaysAllowPills(permissions.locationAccess(), permissions.hasBackgroundLocation()) }
+    var button by remember { mutableStateOf(currentButton()) }
+    var pills by remember { mutableStateOf(currentPills()) }
 
-    // ⑥ · ④로 가는 길은 모두 여기를 지난다. 떠나지 않는 할 일(STAY 등)은 무시한다
-    val leave = { action: AlwaysAllowAction ->
-        when (action) {
-            AlwaysAllowAction.NEXT -> {
-                visit = visit.leaving()
-                latestNext()
-            }
-            AlwaysAllowAction.BACK_TO_LOCATION -> {
-                visit = visit.leaving()
-                latestNeedsLocation()
-            }
-            else -> Unit
-        }
+    // 다시 보이거나 앱 밖에서 돌아온 길은 모두 여기서 지금 권한을 다시 본다
+    val refresh = {
+        button = currentButton()
+        pills = currentPills()
     }
-
-    if (onBack == null) BackHandler { activity?.moveTaskToBack(true) }
 
     // ⑥으로 넘어갈 때도 이 화면은 ON_STOP 을 받는다. 그건 앱 밖에 나간 게 아니라서 이 화면 대신 Activity 가 멈췄는지 본다
     val activityLifecycle = (activity as? LifecycleOwner)?.lifecycle
     DisposableEffect(activityLifecycle) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP && activity?.isChangingConfigurations != true) visit = visit.appStopped()
+            if (activity?.isChangingConfigurations == true) return@LifecycleEventObserver
+            when (event) {
+                Lifecycle.Event.ON_PAUSE -> visit = visit.appPaused()
+                Lifecycle.Event.ON_STOP -> visit = visit.appStopped()
+                else -> Unit
+            }
         }
         activityLifecycle?.addObserver(observer)
         onDispose { activityLifecycle?.removeObserver(observer) }
@@ -95,69 +97,78 @@ fun AlwaysAllowRoute(
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                val action = alwaysAllowOnResume(visit.returning, permissions.locationAccess(), permissions.hasBackgroundLocation())
-                visit = visit.resumed()
-                leave(action)
-            }
+            if (event == Lifecycle.Event.ON_RESUME) refresh()
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val appSettings = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        leave(alwaysAllowAfterAppSettings(permissions.locationAccess(), permissions.hasBackgroundLocation()))
-    }
-    val openAppSettings = {
-        try {
-            appSettings.launch(context.appDetailsSettingsIntent())
-        } catch (_: ActivityNotFoundException) {
-            visit = visit.appSettingsMissing()
+    val appSettings = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { refresh() }
+    val settle = { action: AlwaysAllowAction ->
+        if (action == AlwaysAllowAction.OPEN_APP_SETTINGS) {
+            try {
+                appSettings.launch(context.appDetailsSettingsIntent())
+            } catch (_: ActivityNotFoundException) {
+                // 설정 화면이 없는 기기면 ⑤에 머물고, '설정 열기'를 다시 누르면 처음부터 다시 묻는다
+                refresh()
+            }
+        } else {
+            refresh()
         }
     }
     val askAlways = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        val action = alwaysAllowAfterAsk(Build.VERSION.SDK_INT, permissions.locationAccess(), granted, visit.leftApp)
-        visit = visit.asked(granted)
-        if (action == AlwaysAllowAction.OPEN_APP_SETTINGS) openAppSettings() else leave(action)
+        settle(alwaysAllowAfterAsk(Build.VERSION.SDK_INT, granted, visit.leftApp, visit.paused))
+    }
+    // 정확한 위치와 대략적인 위치를 같이 물어야 12부터 대략적 → 정확으로 바꾸는 창이 뜬다
+    val askLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        settle(alwaysAllowAfterLocationAsk(permissions.locationAccess(), visit.paused))
     }
 
     AlwaysAllowScreen(
+        button = button,
+        pills = pills,
         onBack = onBack,
-        onOpenSettings = {
-            val action = alwaysAllowAction(
-                sdkInt = Build.VERSION.SDK_INT,
-                access = permissions.locationAccess(),
-                backgroundGranted = permissions.hasBackgroundLocation(),
-                deniedBefore = visit.deniedBefore,
-            )
-            when (action) {
-                AlwaysAllowAction.OPEN_APP_SETTINGS -> openAppSettings()
-                AlwaysAllowAction.ASK -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        onButtonClick = {
+            when (alwaysAllowAction(permissions.locationAccess(), permissions.hasBackgroundLocation())) {
+                AlwaysAllowAction.ASK_LOCATION -> {
+                    visit = visit.asking()
+                    askLocation.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+                }
+                AlwaysAllowAction.ASK_ALWAYS -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     visit = visit.asking()
                     askAlways.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
                 }
-                else -> leave(action)
+                AlwaysAllowAction.NEXT -> onNext()
+                else -> Unit
             }
         },
     )
 }
 
 private val AlwaysAllowVisitSaver = listSaver<AlwaysAllowVisit, Boolean>(
-    save = { listOf(it.leftApp, it.returning, it.deniedBefore) },
-    restore = { AlwaysAllowVisit(leftApp = it[0], returning = it[1], deniedBefore = it[2]) },
+    save = { listOf(it.leftApp, it.paused) },
+    restore = { AlwaysAllowVisit(leftApp = it[0], paused = it[1]) },
 )
 
 @Composable
 fun AlwaysAllowScreen(
-    onBack: (() -> Unit)?,
-    onOpenSettings: () -> Unit,
+    button: AlwaysAllowButton,
+    pills: AlwaysAllowPills,
+    onBack: () -> Unit,
+    onButtonClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     OnboardingScaffold(
-        step = 3,
+        section = OnboardingSection.LOCATION,
         onBack = onBack,
         modifier = modifier,
-        actions = { OnboardingActions(stringResource(R.string.onboarding_perm_open_settings), onOpenSettings) },
+        actions = {
+            val label = when (button) {
+                AlwaysAllowButton.OPEN_SETTINGS -> R.string.onboarding_perm_open_settings
+                AlwaysAllowButton.DONE -> R.string.onboarding_perm_always_done
+            }
+            OnboardingActions(stringResource(label), onButtonClick)
+        },
     ) {
         OnboardingPanel {
             Stamps(ALWAYS_STAMPS, startDelayMs = STAMPS_DELAY_MS)
@@ -167,8 +178,39 @@ fun AlwaysAllowScreen(
         OnboardingHeadline(
             eyebrow = stringResource(R.string.onboarding_perm_always_eyebrow),
             title = stringResource(R.string.onboarding_perm_always_title),
-            body = stringResource(R.string.onboarding_perm_always_body),
         )
+        Spacer(Modifier.height(WalkLogTheme.spacing.s20))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = WalkLogTheme.spacing.gutter),
+            horizontalArrangement = Arrangement.spacedBy(WalkLogTheme.spacing.s8, Alignment.CenterHorizontally),
+        ) {
+            CheckChip(stringResource(R.string.onboarding_perm_always_pill_precise), on = pills.precise)
+            CheckChip(stringResource(R.string.onboarding_perm_setting_always), on = pills.always)
+        }
+    }
+}
+
+/** 켜졌는지에 따라 진하거나 흐린 체크 알약. 체크는 늘 보이고 색으로만 구분한다. */
+@Composable
+private fun CheckChip(text: String, on: Boolean) {
+    val colors = WalkLogTheme.colors
+    val spacing = WalkLogTheme.spacing
+    val checkTint = if (on) colors.tomato else colors.routeDay
+    val textColor = if (on) colors.ink else colors.routeDay
+    val state = stringResource(if (on) R.string.onboarding_perm_done else R.string.onboarding_perm_setting_deny)
+    Row(
+        modifier = Modifier
+            .semantics(mergeDescendants = true) { stateDescription = state }
+            .background(colors.surface, WalkLogTheme.shapes.pill)
+            .border(WalkLogTheme.sizes.hairline, colors.hairline, WalkLogTheme.shapes.pill)
+            .padding(start = spacing.s12, end = spacing.s12 + spacing.s2, top = spacing.s8, bottom = spacing.s8),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(spacing.s6),
+    ) {
+        Icon(WalkLogIcons.Check, contentDescription = null, tint = checkTint, modifier = Modifier.size(OnboardingDimensions.checkIcon))
+        Text(text, style = WalkLogTheme.typography.labelBold, color = textColor)
     }
 }
 
@@ -236,5 +278,12 @@ private const val STAMPS_DELAY_MS = 100L
 @Preview(showBackground = true, heightDp = 874, widthDp = 402)
 @Composable
 private fun AlwaysAllowScreenPreview() {
-    WalkLogTheme { AlwaysAllowScreen(onBack = {}, onOpenSettings = {}) }
+    WalkLogTheme {
+        AlwaysAllowScreen(
+            button = AlwaysAllowButton.OPEN_SETTINGS,
+            pills = AlwaysAllowPills(precise = true, always = false),
+            onBack = {},
+            onButtonClick = {},
+        )
+    }
 }

@@ -120,21 +120,8 @@ class OnboardingNavigationTest {
     }
 
     @Test
-    fun alwaysStepGoesBackToLocationStepWhenPreciseLocationIsGone() {
-        // 보통은 ⑤ 아래 ④까지 뺀다. 온보딩 아래에 깔린 화면은 그대로 둔다
-        val stack = FakeBackStack(WalkLogRoutes.HOME, post, start, email, location, always)
-        stack.backToLocationStep()
-        assertEquals(listOf(WalkLogRoutes.HOME, post, start, email, location), stack.routes)
-
-        // 앱을 ⑤부터 열어 ④가 없으면 ④ 하나로 새로 시작한다
-        val appStart = FakeBackStack(always)
-        appStart.backToLocationStep()
-        assertEquals(listOf(location), appStart.routes)
-    }
-
-    @Test
     fun appStartedAtAlwaysStep() {
-        // ⑤에서 앱을 껐다 다시 열면 ⑤ 하나로 시작한다. 이때 ⑤는 뒤로 갈 곳이 없어 뒤로 가기 버튼을 숨긴다
+        // ⑤에서 앱을 껐다 다시 열면 ⑤ 하나로 시작한다
         val stack = FakeBackStack(always)
         assertFalse(stack.hasPrevious)
 
@@ -218,6 +205,65 @@ class OnboardingNavigationTest {
     }
 
     @Test
+    fun backPopsWhenPreviousStepIsUnder() {
+        val stack = FakeBackStack(start, email, profile, location)
+        stack.backToStep(WalkLogRoutes.ONBOARDING_PROFILE_STEP)
+        assertEquals(listOf(start, email, profile), stack.routes)
+    }
+
+    @Test
+    fun backReplacesWhenAppStartedAtThisStep() {
+        // 앱을 ④부터 열었다: ③으로 바꾸고 ③이 새 맨 아래가 된다
+        val stack = FakeBackStack(location)
+        stack.backToStep(WalkLogRoutes.ONBOARDING_PROFILE_STEP)
+        assertEquals(listOf(profile), stack.routes)
+
+        val always = FakeBackStack(this.always)
+        always.backToStep(WalkLogRoutes.ONBOARDING_LOCATION_STEP)
+        assertEquals(listOf(location), always.routes)
+    }
+
+    @Test
+    fun backFromLocationStepOverLoginGoesToProfile() {
+        // 기존 계정 로그인으로 ② 위에 ④가 열렸다: 로그인 화면이 아니라 ③으로
+        val stack = FakeBackStack(start, email, location)
+        stack.backToStep(WalkLogRoutes.ONBOARDING_PROFILE_STEP)
+        assertEquals(listOf(start, email, profile), stack.routes)
+    }
+
+    @Test
+    fun backFromOtherPermissionsGoesToLocationWhenAlwaysWasSkipped() {
+        val skipped = FakeBackStack(profile, location, permissions)
+        skipped.backFromOtherPermissions(hasAlwaysStep = true)
+        assertEquals(listOf(profile, location), skipped.routes)
+
+        val normal = FakeBackStack(location, always, permissions)
+        normal.backFromOtherPermissions(hasAlwaysStep = true)
+        assertEquals(listOf(location, always), normal.routes)
+    }
+
+    @Test
+    fun backFromOtherPermissionsPopsToAlwaysStepOnApi28AndBelow() {
+        // 9 이하도 ④에서 거절하면 ⑤를 거쳐 ⑥으로 온다: ⑤를 ④로 바꾸면 [④, ④]로 꼬인다
+        val refused = FakeBackStack(profile, location, always, permissions)
+        refused.backFromOtherPermissions(hasAlwaysStep = false)
+        assertEquals(listOf(profile, location, always), refused.routes)
+
+        val allowed = FakeBackStack(profile, location, permissions)
+        allowed.backFromOtherPermissions(hasAlwaysStep = false)
+        assertEquals(listOf(profile, location), allowed.routes)
+
+        // 앱을 ⑥부터 연 것처럼 아래에 단계가 없으면 9 이하는 ④로, 10 이상은 ⑤로 바꾼다
+        val aloneOld = FakeBackStack(permissions)
+        aloneOld.backFromOtherPermissions(hasAlwaysStep = false)
+        assertEquals(listOf(location), aloneOld.routes)
+
+        val aloneNew = FakeBackStack(permissions)
+        aloneNew.backFromOtherPermissions(hasAlwaysStep = true)
+        assertEquals(listOf(always), aloneNew.routes)
+    }
+
+    @Test
     fun lateMoveFromScreenAlreadyLeftIsIgnored() {
         val stack = FakeBackStack(start, email)
         val login = stack.topId!!
@@ -242,6 +288,12 @@ private class FakeBackStack(vararg routes: String) : OnboardingBackStack {
 
     override val hasPrevious: Boolean get() = entries.size > 1
 
+    override val previousStep: Int?
+        get() = entries.getOrNull(entries.size - 2)?.route
+            ?.takeIf { it.startsWith("onboarding/") }
+            ?.removePrefix("onboarding/")
+            ?.toIntOrNull()
+
     // NavController 처럼 단계 무늬(onboarding/{step})는 어느 단계와도 맞는다
     override fun contains(route: String): Boolean = entries.any { matches(route, it.route) }
 
@@ -261,6 +313,11 @@ private class FakeBackStack(vararg routes: String) : OnboardingBackStack {
 
     override fun push(route: String, singleTop: Boolean) {
         if (singleTop && entries.lastOrNull()?.route == route) return
+        entries += Entry(newId(), route)
+    }
+
+    override fun replaceTop(route: String) {
+        entries.removeAt(entries.lastIndex)
         entries += Entry(newId(), route)
     }
 

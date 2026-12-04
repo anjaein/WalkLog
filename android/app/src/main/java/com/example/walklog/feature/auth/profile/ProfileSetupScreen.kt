@@ -51,6 +51,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.walklog.R
 import com.example.walklog.data.model.HeaderColor
 import com.example.walklog.feature.auth.permission.FixedActionsLayout
+import com.example.walklog.feature.auth.permission.OnboardingSection
 import com.example.walklog.feature.auth.permission.OnboardingStepBar
 import com.example.walklog.feature.mypage.FieldLabel
 import com.example.walklog.feature.mypage.HeaderColorPicker
@@ -184,7 +185,7 @@ private fun ProfileHeader(uiState: ProfileSetupUiState, onPickPhoto: () -> Unit)
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             OnboardingStepBar(
-                step = 1,
+                section = OnboardingSection.PROFILE,
                 activeColor = onPlate,
                 inactiveColor = onPlate.copy(alpha = WalkLogTheme.motion.disabledAlpha),
                 modifier = Modifier.padding(horizontal = spacing.gutter),

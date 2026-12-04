@@ -316,16 +316,11 @@
     <string name="onboarding_perm_location_eyebrow" translatable="false">AUTO TRACKING</string>
     <string name="onboarding_perm_location_title">걸은 길을\n자동으로 그릴까요?</string>
     <string name="onboarding_perm_location_allow">위치 허용하기</string>
-    <string name="onboarding_perm_location_retry">다시 허용하기</string>
-    <string name="onboarding_perm_location_precise_needed">걸은 길을 그리려면 정확한 위치가 필요해요</string>
-    <string name="onboarding_perm_location_how_retry">권한 창에서 \'정확한 위치\'를 고르고\n\'앱 사용 중에만 허용\'을 눌러 주세요.</string>
-    <string name="onboarding_perm_location_how_settings">설정의 위치 권한에서 \'앱 사용 중에만 허용\'과\n\'정확한 위치 사용\'을 켜 주세요.</string>
-    <string name="onboarding_perm_location_how_retry_legacy">권한 창에서 위치를 허용해 주세요.</string>
-    <string name="onboarding_perm_location_how_settings_legacy">설정의 앱 권한에서 위치를 허용해 주세요.</string>
     <string name="onboarding_perm_always_eyebrow" translatable="false">ONE MORE STEP</string>
     <string name="onboarding_perm_always_title">항상 허용으로\n바꿔 주세요</string>
-    <string name="onboarding_perm_always_body">걷기를 감지하면 앱을 열지 않아도\n걸은 길을 기록해요.</string>
+    <string name="onboarding_perm_always_pill_precise">정확한 위치</string>
     <string name="onboarding_perm_open_settings">설정 열기</string>
+    <string name="onboarding_perm_always_done">완료</string>
     <string name="onboarding_perm_setting_title">위치 권한</string>
     <string name="onboarding_perm_setting_always">항상 허용</string>
     <string name="onboarding_perm_setting_while_using">앱 사용 중에만 허용</string>
@@ -343,7 +338,6 @@
     <string name="onboarding_perm_notifications">알림</string>
     <string name="onboarding_perm_notifications_desc">기록 중임을 알려요</string>
     <string name="onboarding_perm_allow">허용하기</string>
-    <string name="onboarding_perm_asking">%1$s 권한을 묻는 중…</string>
     <string name="onboarding_perm_done">허용함</string>
     <string name="onboarding_perm_ready_eyebrow" translatable="false">YOUR WALK STARTS HERE</string>
     <string name="onboarding_perm_ready_title">준비됐어요</string>
