@@ -1,5 +1,7 @@
 package com.example.walklog.feature.discover.detail
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.Dp
 import com.example.walklog.data.NetworkException
 import com.example.walklog.data.NotFoundException
@@ -155,6 +157,13 @@ internal fun flingBlockedAtDock(startValue: Float, value: Float, dock: Float, pi
  */
 internal fun sheetAuthorVisibleHeight(value: Float, fullHeight: Int): Int =
     if (fullHeight <= 0) 0 else value.coerceIn(0f, fullHeight.toFloat()).roundToInt()
+
+/** 작성자 누르기는 사진 위 박스와 시트 작성자 줄이 번갈아 맡는다. 사진 위 박스는 시트가 덜 드러났을 때만 맡는다. */
+internal fun heroAuthorActive(collapsed: Boolean, revealed: Boolean): Boolean = !collapsed && !revealed
+
+/** 사진 위 작성자 박스를 덮은 스크롤 영역에서 받은 탭을 박스로 넘길지. 누른 자리 · 뗀 자리 모두 박스 안이어야 한다. */
+internal fun isHeroAuthorTap(active: Boolean, box: Rect?, down: Offset, up: Offset): Boolean =
+    active && box != null && box.contains(down) && box.contains(up)
 
 /**
  * 손을 뗐을 때 시트가 peek(0)과 dock 사이에 떠 있으면 붙일 곳. 중간이 아니거나 손으로 민 게 아니면(startValue NaN) null.

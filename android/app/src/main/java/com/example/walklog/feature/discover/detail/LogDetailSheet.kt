@@ -1,7 +1,9 @@
 package com.example.walklog.feature.discover.detail
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -136,10 +138,21 @@ internal fun AuthorChip(
     color: Color,
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    interactionSource: MutableInteractionSource? = null,
 ) {
     val colors = WalkLogTheme.colors
+    val clickModifier = if (onClick != null) {
+        Modifier.clickable(
+            interactionSource = interactionSource,
+            indication = LocalIndication.current,
+            role = Role.Button,
+            onClick = onClick,
+        )
+    } else {
+        Modifier
+    }
     Row(
-        modifier = if (onClick != null) modifier.clickable(role = Role.Button, onClick = onClick) else modifier,
+        modifier = modifier.then(clickModifier),
         horizontalArrangement = Arrangement.spacedBy(WalkLogTheme.spacing.s8),
         verticalAlignment = Alignment.CenterVertically,
     ) {
