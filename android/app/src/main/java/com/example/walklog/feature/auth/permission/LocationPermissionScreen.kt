@@ -8,18 +8,13 @@ import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -50,8 +45,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.walklog.R
 import com.example.walklog.data.permission.LocationAccess
 import com.example.walklog.data.permission.PermissionRepository
-import com.example.walklog.ui.components.WalkLogIcons
-import com.example.walklog.ui.theme.OnboardingDimensions
 import com.example.walklog.ui.theme.WalkLogTheme
 
 /**
@@ -167,11 +160,6 @@ fun LocationPermissionScreen(
             eyebrow = stringResource(R.string.onboarding_perm_location_eyebrow),
             title = stringResource(R.string.onboarding_perm_location_title),
         )
-        Spacer(Modifier.height(WalkLogTheme.spacing.s20))
-        Row(horizontalArrangement = Arrangement.spacedBy(WalkLogTheme.spacing.s8)) {
-            CheckChip(stringResource(R.string.onboarding_perm_location_check_start))
-            CheckChip(stringResource(R.string.onboarding_perm_location_check_walking))
-        }
         if (ask != LocationAsk.FIRST) {
             Spacer(Modifier.height(WalkLogTheme.spacing.s20))
             PreciseNeeded(howTo = stringResource(locationHowToRes(ask, hasAccuracyChoice)))
@@ -247,23 +235,6 @@ private fun PanelScope.RoutePanel() {
         color = colors.inkTertiary,
         modifier = Modifier.at(END_TIME_X, END_TIME_Y),
     )
-}
-
-@Composable
-private fun CheckChip(text: String) {
-    val colors = WalkLogTheme.colors
-    val spacing = WalkLogTheme.spacing
-    Row(
-        modifier = Modifier
-            .background(colors.surface, WalkLogTheme.shapes.pill)
-            .border(WalkLogTheme.sizes.hairline, colors.hairline, WalkLogTheme.shapes.pill)
-            .padding(start = spacing.s12, end = spacing.s12 + spacing.s2, top = spacing.s8, bottom = spacing.s8),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(spacing.s6),
-    ) {
-        Icon(WalkLogIcons.Check, contentDescription = null, tint = colors.ink, modifier = Modifier.size(OnboardingDimensions.checkIcon))
-        Text(text, style = WalkLogTheme.typography.labelBold, color = colors.ink)
-    }
 }
 
 // 피그마 792:5137 판 좌표 (370 × 360)
