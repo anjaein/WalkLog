@@ -1,11 +1,5 @@
 package com.example.walklog.feature.discover.detail
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,14 +18,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.constrainHeight
 import coil3.compose.AsyncImage
 import com.example.walklog.R
 import com.example.walklog.data.model.LogPhoto
@@ -51,12 +50,12 @@ internal fun LogDetailSheet(
     onPhotoClick: (Int) -> Unit,
     onViewOnMap: () -> Unit,
     bottomSpace: Dp,
+    authorRevealScroll: () -> Float,
+    authorActive: Boolean,
     modifier: Modifier = Modifier,
-    showAuthor: Boolean = true,
 ) {
     val colors = WalkLogTheme.colors
     val spacing = WalkLogTheme.spacing
-    val motion = WalkLogTheme.motion
     Column(
         modifier = modifier
             .clip(WalkLogTheme.shapes.sheetLarge)
@@ -70,24 +69,27 @@ internal fun LogDetailSheet(
         )
         Spacer(Modifier.height(spacing.s16))
         if (detail.authorHandle != null) {
-            // 처음에는 작성자를 사진 위 큰 제목에서만 보여 주고, 시트를 움직이기 시작하면 시트에도 눌러서 프로필로 가는 작성자 줄이 생긴다
-            AnimatedVisibility(
-                visible = showAuthor,
-                enter = expandVertically(tween(motion.duration, easing = motion.easeOut)) +
-                    fadeIn(tween(motion.duration, easing = motion.easeOut)),
-                exit = shrinkVertically(tween(motion.durationFast, easing = motion.easeOut)) +
-                    fadeOut(tween(motion.durationFast, easing = motion.easeOut)),
+            // 처음에는 작성자를 사진 위 큰 제목에서만 보여 주고, 시트를 올리는 만큼 손잡이와 글 사이가 벌어지며 시트의 작성자 줄이 위에서부터 드러난다.
+            // 스크롤 값은 layout 단계에서만 읽어 매 프레임 다시 구성하지 않는다. 내용은 아래(글 쪽)에 붙여 두고 위를 잘라 낸다
+            Column(
+                modifier = Modifier
+                    .clipToBounds()
+                    .layout { measurable, constraints ->
+                        val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+                        val visible = constraints.constrainHeight(sheetAuthorVisibleHeight(authorRevealScroll(), placeable.height))
+                        layout(placeable.width, visible) { placeable.place(0, visible - placeable.height) }
+                    },
             ) {
-                Column {
-                    AuthorChip(
-                        handle = detail.authorHandle,
-                        photoUrl = detail.authorPhotoUrl,
-                        avatarSize = WalkLogTheme.sizes.logSheetAuthorAvatar,
-                        color = colors.ink,
-                        onClick = onAuthorClick,
-                    )
-                    Spacer(Modifier.height(spacing.s12))
-                }
+                AuthorChip(
+                    handle = detail.authorHandle,
+                    photoUrl = detail.authorPhotoUrl,
+                    avatarSize = WalkLogTheme.sizes.logSheetAuthorAvatar,
+                    color = colors.ink,
+                    onClick = if (authorActive) onAuthorClick else null,
+                    // 덜 드러났을 때는 잘린 줄이 눌리거나 읽히지 않게 막는다
+                    modifier = if (authorActive) Modifier else Modifier.clearAndSetSemantics {},
+                )
+                Spacer(Modifier.height(spacing.s12))
             }
         }
         if (detail.text.isNotBlank()) {

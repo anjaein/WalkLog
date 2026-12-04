@@ -16,6 +16,7 @@ import java.util.Locale
 import java.util.TimeZone
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.roundToInt
 
 /** 사진 칸은 2×2까지 보이고, 넘치면 마지막 칸에 남은 장수(+N)를 덮는다. */
 const val LOG_GRID_MAX_CELLS = 4
@@ -148,12 +149,12 @@ internal fun flingBlockedAtDock(startValue: Float, value: Float, dock: Float, pi
     return if (startValue < dock) pixels > 0f else pixels < 0f
 }
 
-/** 시트 작성자 줄. revealPx 를 넘기면 보이고, 시트가 peek(0)으로 돌아와야 숨는다. 경계에서 흔들어도 깜빡이지 않게 한다. */
-internal fun sheetAuthorShown(previous: Boolean, value: Float, revealPx: Float): Boolean = when {
-    value > revealPx -> true
-    value <= 0f -> false
-    else -> previous
-}
+/**
+ * 시트 작성자 줄 칸의 보이는 높이(px). peek(0)에서는 0이고, 시트를 올린 만큼 늘어나 fullHeight 에서 멈춘다.
+ * 올린 만큼 칸이 늘어나므로 그동안 아래 글은 화면에서 제자리에 있고 시트 위 끝만 올라간다.
+ */
+internal fun sheetAuthorVisibleHeight(value: Float, fullHeight: Int): Int =
+    if (fullHeight <= 0) 0 else value.coerceIn(0f, fullHeight.toFloat()).roundToInt()
 
 /**
  * 손을 뗐을 때 시트가 peek(0)과 dock 사이에 떠 있으면 붙일 곳. 중간이 아니거나 손으로 민 게 아니면(startValue NaN) null.

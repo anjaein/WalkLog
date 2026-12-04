@@ -11,6 +11,9 @@ data class WalkLogMotion(
     val durationFast: Int = 160,
     val duration: Int = 240,
     val durationSlow: Int = 420,
+    // 시트가 dock · peek 으로 붙는 긴 이동. easeOut 이면 처음에 확 튀어 보여서 따로 둔다
+    val sheetSettle: Int = 360,
+    val sheetSettleEasing: Easing = CubicBezierEasing(0.4f, 0f, 0.2f, 1f),
     // 전체 화면 위에 덮는 판(사진 보기)이 열리고 닫히는 시간
     val overlayEnter: Int = 220,
     val overlayExit: Int = 200,

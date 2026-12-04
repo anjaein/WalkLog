@@ -394,12 +394,18 @@ class LogDetailMappingTest {
     }
 
     @Test
-    fun `작성자 줄은 기준을 넘기면 보이고 peek 으로 돌아와야 숨는다`() {
-        assertFalse(sheetAuthorShown(previous = false, value = 24f, revealPx = 24f))
-        assertTrue(sheetAuthorShown(previous = false, value = 25f, revealPx = 24f))
-        // 경계 근처에서 흔들어도 그대로
-        assertTrue(sheetAuthorShown(previous = true, value = 10f, revealPx = 24f))
-        assertFalse(sheetAuthorShown(previous = false, value = 10f, revealPx = 24f))
-        assertFalse(sheetAuthorShown(previous = true, value = 0f, revealPx = 24f))
+    fun `작성자 줄 칸은 peek 에서 0이고 시트를 올린 만큼 늘어나 제 높이에서 멈춘다`() {
+        assertEquals(0, sheetAuthorVisibleHeight(value = 0f, fullHeight = 120))
+        assertEquals(40, sheetAuthorVisibleHeight(value = 40f, fullHeight = 120))
+        assertEquals(41, sheetAuthorVisibleHeight(value = 40.6f, fullHeight = 120))
+        assertEquals(120, sheetAuthorVisibleHeight(value = 120f, fullHeight = 120))
+        assertEquals(120, sheetAuthorVisibleHeight(value = 900f, fullHeight = 120))
+        assertEquals(0, sheetAuthorVisibleHeight(value = -10f, fullHeight = 120))
+    }
+
+    @Test
+    fun `작성자 줄은 시트가 늘 펼쳐진 화면이면 다 보이고 높이가 0이면 칸도 0이다`() {
+        assertEquals(120, sheetAuthorVisibleHeight(value = Float.POSITIVE_INFINITY, fullHeight = 120))
+        assertEquals(0, sheetAuthorVisibleHeight(value = 50f, fullHeight = 0))
     }
 }

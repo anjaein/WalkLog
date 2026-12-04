@@ -474,9 +474,10 @@ private fun LoadedLogDetail(
             { (scroll.value / travelPx).coerceIn(0f, 1f) }
         }
         val revealed by remember(revealPx) { derivedStateOf { scroll.value > revealPx } }
-        var authorShown by remember { mutableStateOf(scroll.value > revealPx) }
-        LaunchedEffect(scroll, revealPx) {
-            snapshotFlow { scroll.value }.collect { authorShown = sheetAuthorShown(authorShown, it.toFloat(), revealPx) }
+        val authorRevealScroll: () -> Float = if (layout.collapsed) {
+            { Float.POSITIVE_INFINITY }
+        } else {
+            { scroll.value.toFloat() }
         }
         val flingPx = with(density) { sizes.logSheetFlingVelocity.toPx() }
         val docked by remember(travelPx) { derivedStateOf { scroll.value >= travelPx - 1f } }
@@ -502,7 +503,7 @@ private fun LoadedLogDetail(
                         flingThreshold = flingPx,
                         moveThreshold = revealPx,
                     ) ?: return Velocity.Zero
-                    scroll.animateScrollTo(target.roundToInt(), tween(motion.duration, easing = motion.easeOut))
+                    scroll.animateScrollTo(target.roundToInt(), tween(motion.sheetSettle, easing = motion.sheetSettleEasing))
                     return available
                 }
 
@@ -544,7 +545,7 @@ private fun LoadedLogDetail(
                     )
                     if (target != null) {
                         var last = scroll.value.toFloat()
-                        animate(last, target, animationSpec = tween(motion.duration, easing = motion.easeOut)) { v, _ ->
+                        animate(last, target, animationSpec = tween(motion.sheetSettle, easing = motion.sheetSettleEasing)) { v, _ ->
                             outer.scrollBy(v - last)
                             last = v
                         }
@@ -612,7 +613,8 @@ private fun LoadedLogDetail(
                 onPhotoClick = onPhotoClick,
                 onViewOnMap = onViewOnMap,
                 bottomSpace = sheetBottomSpace,
-                showAuthor = layout.collapsed || authorShown,
+                authorRevealScroll = authorRevealScroll,
+                authorActive = layout.collapsed || revealed,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = screenHeight - dockTop),
