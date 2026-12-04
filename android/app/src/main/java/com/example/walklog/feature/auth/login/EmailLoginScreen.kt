@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -35,6 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.walklog.R
+import com.example.walklog.feature.auth.permission.FixedActionsLayout
 import com.example.walklog.feature.mypage.BackButton
 import com.example.walklog.feature.mypage.MyPageSnackbarHost
 import com.example.walklog.ui.components.PillButton
@@ -149,7 +149,7 @@ fun EmailLoginScreen(
     }
 }
 
-/** ② 이메일 · 가입 화면 공통 틀: 뒤로, 머리, 칸들(스크롤), 아래 버튼. 키보드가 오르면 버튼도 같이 오른다. */
+/** ② 이메일 · 가입 화면 공통 틀: 뒤로, 머리, 칸들(스크롤), 아래 버튼. 버튼은 키보드를 따라 오르지 않는다. */
 @Composable
 internal fun AuthFormLayout(
     eyebrow: String,
@@ -166,12 +166,17 @@ internal fun AuthFormLayout(
             .fillMaxSize()
             .background(WalkLogTheme.colors.background),
     ) {
-        Column(
-            Modifier
+        FixedActionsLayout(
+            modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .imePadding(),
+                .statusBarsPadding(),
+            actions = {
+                Column(
+                    modifier = Modifier.padding(start = spacing.gutter, end = spacing.gutter, bottom = spacing.s16),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    content = actions,
+                )
+            },
         ) {
             Box(Modifier.padding(start = spacing.s8, top = spacing.s12)) { BackButton(onBack) }
             Column(
@@ -185,11 +190,6 @@ internal fun AuthFormLayout(
                 content()
                 Spacer(Modifier.height(spacing.s24))
             }
-            Column(
-                modifier = Modifier.padding(start = spacing.gutter, end = spacing.gutter, bottom = spacing.s16),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                content = actions,
-            )
         }
         MyPageSnackbarHost(
             snackbar,

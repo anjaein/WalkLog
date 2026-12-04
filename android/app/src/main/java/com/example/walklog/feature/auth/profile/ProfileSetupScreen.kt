@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -52,6 +50,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.walklog.R
 import com.example.walklog.data.model.HeaderColor
+import com.example.walklog.feature.auth.permission.FixedActionsLayout
 import com.example.walklog.feature.auth.permission.OnboardingStepBar
 import com.example.walklog.feature.mypage.FieldLabel
 import com.example.walklog.feature.mypage.HeaderColorPicker
@@ -122,11 +121,18 @@ fun ProfileSetupScreen(
             .fillMaxSize()
             .background(WalkLogTheme.colors.background),
     ) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .navigationBarsPadding()
-                .imePadding(),
+        FixedActionsLayout(
+            modifier = Modifier.fillMaxSize(),
+            actions = {
+                PillButton(
+                    text = stringResource(R.string.link_next),
+                    onClick = onSubmit,
+                    enabled = uiState.canSubmit,
+                    modifier = Modifier
+                        .padding(start = spacing.gutter, end = spacing.gutter, top = spacing.s8, bottom = spacing.s24)
+                        .fillMaxWidth(),
+                )
+            },
         ) {
             Column(
                 Modifier
@@ -151,14 +157,6 @@ fun ProfileSetupScreen(
                     HandleStatus(uiState.handleCheck, onRetryHandleCheck)
                 }
             }
-            PillButton(
-                text = stringResource(R.string.link_next),
-                onClick = onSubmit,
-                enabled = uiState.canSubmit,
-                modifier = Modifier
-                    .padding(start = spacing.gutter, end = spacing.gutter, top = spacing.s8, bottom = spacing.s24)
-                    .fillMaxWidth(),
-            )
         }
         MyPageSnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = spacing.s32 * 3))
     }
