@@ -124,11 +124,10 @@ private fun ExploreContent(
                             .semantics { contentDescription = loadingLabel },
                     )
                 }
-                is ExploreFeedState.Failed -> ExploreMessage(
-                    text = stringResource(feed.error.messageRes),
+                is ExploreFeedState.Failed -> ExploreErrorMessage(
+                    error = feed.error,
                     bottomSpace = bottomSpace,
-                    actionText = stringResource(R.string.action_retry),
-                    onAction = onRetry,
+                    onRetry = onRetry,
                 )
                 is ExploreFeedState.Loaded -> if (feed.cards.isEmpty()) {
                     ExploreMessage(
