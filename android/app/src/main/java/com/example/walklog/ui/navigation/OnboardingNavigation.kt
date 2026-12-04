@@ -29,6 +29,7 @@ internal interface OnboardingBackStack {
 }
 
 private val FIRST_STEP_ROUTE = WalkLogRoutes.onboarding(WalkLogRoutes.ONBOARDING_FIRST_STEP)
+private val LOCATION_STEP_ROUTE = WalkLogRoutes.onboarding(WalkLogRoutes.ONBOARDING_LOCATION_STEP)
 
 // 단계 무늬(onboarding/{step}) 그대로 물으면 단계와 상관없이 온보딩 화면이 있는지 본다
 private val ONBOARDING_ROUTES = listOf(WalkLogRoutes.ONBOARDING, WalkLogRoutes.SIGN_UP)
@@ -48,12 +49,25 @@ internal fun OnboardingBackStack.openOnboardingStep(step: Int) = push(WalkLogRou
 internal fun OnboardingBackStack.openSignUp() = push(WalkLogRoutes.SIGN_UP, singleTop = true)
 
 /**
- * 로그인 · 가입 뒤: 처음 들어온 계정이면 ③ 프로필 만들기로. 프로필이 있으면 정확한 위치가 있을 때만 온보딩을 끝내고([onFinished]),
- * 없으면 ④ 위치부터 남은 단계를 거친다.
+ * 로그인 · 가입 뒤: 처음 들어온 계정이면 ③ 프로필 만들기로. 프로필이 있으면 정확한 위치와 항상 허용이 다 있을 때만 온보딩을 끝내고([onFinished]),
+ * 정확한 위치가 없으면 ④ 위치부터, 항상 허용만 없으면 ⑤ 항상 허용부터 남은 단계를 거친다.
+ * [hasBackgroundLocation]은 9 이하면 true 다(앱 사용 중 허용이 곧 항상 허용).
  */
-internal fun OnboardingBackStack.afterSignIn(next: AfterSignIn, hasPreciseLocation: Boolean, onFinished: () -> Unit) = when (next) {
-    AfterSignIn.DONE ->
-        if (hasPreciseLocation) finishOnboarding(onFinished) else openOnboardingStep(WalkLogRoutes.ONBOARDING_LOCATION_STEP)
+internal fun OnboardingBackStack.afterSignIn(
+    next: AfterSignIn,
+    hasPreciseLocation: Boolean,
+    hasBackgroundLocation: Boolean,
+    onFinished: () -> Unit,
+) = when (next) {
+    AfterSignIn.DONE -> when {
+        !hasPreciseLocation -> openOnboardingStep(WalkLogRoutes.ONBOARDING_LOCATION_STEP)
+        !hasBackgroundLocation -> {
+            // ⑤ 아래에 ④를 깔아, ⑤에서 뒤로 가면 로그인 화면이 아니라 ④로 가게 한다. ④는 정확한 위치가 있어 누르면 다시 ⑤로 온다
+            openOnboardingStep(WalkLogRoutes.ONBOARDING_LOCATION_STEP)
+            openOnboardingStep(WalkLogRoutes.ONBOARDING_ALWAYS_ALLOW_STEP)
+        }
+        else -> finishOnboarding(onFinished)
+    }
     AfterSignIn.PROFILE -> openOnboardingStep(WalkLogRoutes.ONBOARDING_PROFILE_STEP)
 }
 
@@ -80,6 +94,14 @@ internal fun OnboardingBackStack.finishOnboarding(onFinished: () -> Unit) {
  */
 internal fun OnboardingBackStack.exitOnboardingProfile() {
     if (contains(FIRST_STEP_ROUTE)) popUpTo(FIRST_STEP_ROUTE) else replaceAll(FIRST_STEP_ROUTE)
+}
+
+/**
+ * ⑤에서 정확한 위치가 없어졌을 때 ④로 돌아간다. ⑤는 보통 ④ 위에 쌓이므로 ④까지 뺀다.
+ * 앱을 ⑤부터 열어 ④가 없으면 ⑤ 하나뿐이라, ④ 하나로 새로 시작한다.
+ */
+internal fun OnboardingBackStack.backToLocationStep() {
+    if (contains(LOCATION_STEP_ROUTE)) popUpTo(LOCATION_STEP_ROUTE) else replaceAll(LOCATION_STEP_ROUTE)
 }
 
 internal fun NavHostController.asOnboardingBackStack(): OnboardingBackStack = NavOnboardingBackStack(this)

@@ -7,6 +7,8 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -26,6 +28,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -36,6 +39,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.walklog.R
 import com.example.walklog.data.permission.PermissionRepository
@@ -44,60 +48,116 @@ import com.example.walklog.ui.theme.WalkLogTheme
 
 /**
  * ⑤ 항상 허용. 앱 안 권한 창으로는 '항상 허용'을 줄 수 없어서(11+) 시스템 위치 권한 설정 화면으로 보낸다.
- * 설정에서 돌아오면 결과와 상관없이 onNext(⑥). 배터리 최적화 예외는 묻지 않는다(개발 메모 795:5493).
- * ④에서 정확한 위치까지 받아야 오는 단계라, 여기서는 정확한 위치를 따로 챙기지 않는다.
+ * 정확한 위치와 항상 허용을 다 받아야 onNext(⑥)로 간다. 항상 허용 없이 돌아오면 ⑤에 머물고 '설정 열기'를 다시 누를 수 있다.
+ * '설정 열기'를 거치지 않고 직접 설정에서 켜고 돌아와도 바로 onNext. 배터리 최적화 예외는 묻지 않는다(개발 메모 795:5493).
+ * 12부터는 같은 설정 화면에서 '정확한 위치 사용'을 끌 수 있어서, 정확한 위치가 없어졌으면 onNeedsLocation 으로 ④에 돌려보낸다.
+ * [onBack]이 null 이면(앱을 ⑤부터 열어 아래에 ④가 없으면) 뒤로 가기 버튼을 숨기고, 뒤로 가기는 ④처럼 앱만 뒤로 보낸다.
  */
 @Composable
-fun AlwaysAllowRoute(permissions: PermissionRepository, onBack: () -> Unit, onNext: () -> Unit) {
+fun AlwaysAllowRoute(
+    permissions: PermissionRepository,
+    onBack: (() -> Unit)?,
+    onNeedsLocation: () -> Unit,
+    onNext: () -> Unit,
+) {
     val context = LocalContext.current
+    val activity = LocalActivity.current
     val latestNext by rememberUpdatedState(onNext)
+    val latestNeedsLocation by rememberUpdatedState(onNeedsLocation)
+    var visit by rememberSaveable(stateSaver = AlwaysAllowVisitSaver) { mutableStateOf(AlwaysAllowVisit()) }
 
-    // 시스템이 설정 화면을 실제로 띄웠는지는 결과만으로 알 수 없어서, 그사이 앱 화면이 가려졌는지(ON_STOP)로 본다
-    var leftApp by rememberSaveable { mutableStateOf(false) }
+    // ⑥ · ④로 가는 길은 모두 여기를 지난다. 떠나지 않는 할 일(STAY 등)은 무시한다
+    val leave = { action: AlwaysAllowAction ->
+        when (action) {
+            AlwaysAllowAction.NEXT -> {
+                visit = visit.leaving()
+                latestNext()
+            }
+            AlwaysAllowAction.BACK_TO_LOCATION -> {
+                visit = visit.leaving()
+                latestNeedsLocation()
+            }
+            else -> Unit
+        }
+    }
+
+    if (onBack == null) BackHandler { activity?.moveTaskToBack(true) }
+
+    // ⑥으로 넘어갈 때도 이 화면은 ON_STOP 을 받는다. 그건 앱 밖에 나간 게 아니라서 이 화면 대신 Activity 가 멈췄는지 본다
+    val activityLifecycle = (activity as? LifecycleOwner)?.lifecycle
+    DisposableEffect(activityLifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP && activity?.isChangingConfigurations != true) visit = visit.appStopped()
+        }
+        activityLifecycle?.addObserver(observer)
+        onDispose { activityLifecycle?.removeObserver(observer) }
+    }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) leftApp = true }
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                val action = alwaysAllowOnResume(visit.returning, permissions.locationAccess(), permissions.hasBackgroundLocation())
+                visit = visit.resumed()
+                leave(action)
+            }
+        }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    val appSettings = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { latestNext() }
+
+    val appSettings = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        leave(alwaysAllowAfterAppSettings(permissions.locationAccess(), permissions.hasBackgroundLocation()))
+    }
     val openAppSettings = {
         try {
             appSettings.launch(context.appDetailsSettingsIntent())
         } catch (_: ActivityNotFoundException) {
-            latestNext()
+            visit = visit.appSettingsMissing()
         }
     }
     val askAlways = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (shouldOpenAppSettings(Build.VERSION.SDK_INT, granted, leftApp)) openAppSettings() else latestNext()
+        val action = alwaysAllowAfterAsk(Build.VERSION.SDK_INT, permissions.locationAccess(), granted, visit.leftApp)
+        visit = visit.asked(granted)
+        if (action == AlwaysAllowAction.OPEN_APP_SETTINGS) openAppSettings() else leave(action)
     }
 
     AlwaysAllowScreen(
         onBack = onBack,
         onOpenSettings = {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || permissions.hasBackgroundLocation()) {
-                latestNext()
-            } else {
-                leftApp = false
-                askAlways.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+            val action = alwaysAllowAction(
+                sdkInt = Build.VERSION.SDK_INT,
+                access = permissions.locationAccess(),
+                backgroundGranted = permissions.hasBackgroundLocation(),
+                deniedBefore = visit.deniedBefore,
+            )
+            when (action) {
+                AlwaysAllowAction.OPEN_APP_SETTINGS -> openAppSettings()
+                AlwaysAllowAction.ASK -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    visit = visit.asking()
+                    askAlways.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+                }
+                else -> leave(action)
             }
         },
-        onLater = { latestNext() },
     )
 }
 
+private val AlwaysAllowVisitSaver = listSaver<AlwaysAllowVisit, Boolean>(
+    save = { listOf(it.leftApp, it.returning, it.deniedBefore) },
+    restore = { AlwaysAllowVisit(leftApp = it[0], returning = it[1], deniedBefore = it[2]) },
+)
+
 @Composable
 fun AlwaysAllowScreen(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onOpenSettings: () -> Unit,
-    onLater: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     OnboardingScaffold(
         step = 3,
         onBack = onBack,
         modifier = modifier,
-        actions = { OnboardingActions(stringResource(R.string.onboarding_perm_open_settings), onOpenSettings, onLater = onLater) },
+        actions = { OnboardingActions(stringResource(R.string.onboarding_perm_open_settings), onOpenSettings) },
     ) {
         OnboardingPanel {
             Stamps(ALWAYS_STAMPS, startDelayMs = STAMPS_DELAY_MS)
@@ -176,5 +236,5 @@ private const val STAMPS_DELAY_MS = 100L
 @Preview(showBackground = true, heightDp = 874, widthDp = 402)
 @Composable
 private fun AlwaysAllowScreenPreview() {
-    WalkLogTheme { AlwaysAllowScreen(onBack = {}, onOpenSettings = {}, onLater = {}) }
+    WalkLogTheme { AlwaysAllowScreen(onBack = {}, onOpenSettings = {}) }
 }

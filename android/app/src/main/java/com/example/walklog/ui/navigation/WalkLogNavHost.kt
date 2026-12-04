@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -83,7 +84,9 @@ fun WalkLogNavHost(
     val markOnboardingFinished: () -> Unit = {
         container.authRepository.currentUserIdNow()?.let(container.onboardingRepository::markFinished)
     }
-    val signedIn: OnboardingBackStack.(AfterSignIn) -> Unit = { next -> afterSignIn(next, hasPreciseLocation(), markOnboardingFinished) }
+    val signedIn: OnboardingBackStack.(AfterSignIn) -> Unit = { next ->
+        afterSignIn(next, hasPreciseLocation(), container.permissionRepository.hasBackgroundLocation(), markOnboardingFinished)
+    }
     val viewLog: (MapCourse) -> Unit = { course ->
         val isMine = course.log.authorId == container.authRepository.currentUserIdNow()
         go(if (isMine) WalkLogRoutes.log(course.log.id) else WalkLogRoutes.post(course.log.id))
@@ -139,11 +142,18 @@ fun WalkLogNavHost(
                         }
                     },
                 )
-                WalkLogRoutes.ONBOARDING_ALWAYS_ALLOW_STEP -> AlwaysAllowRoute(
-                    permissions = container.permissionRepository,
-                    onBack = onBack,
-                    onNext = { move { openOnboardingStep(WalkLogRoutes.ONBOARDING_PERMISSIONS_STEP) } },
-                )
+                // 정확한 위치와 항상 허용을 받아야 다음으로 가고, 정확한 위치가 없어지면 ④로 돌아간다.
+                // 앱을 ⑤부터 열면 아래에 ④가 없어서, 그때 뒤로 가기는 ④처럼 앱만 뒤로 보낸다(AlwaysAllowRoute)
+                WalkLogRoutes.ONBOARDING_ALWAYS_ALLOW_STEP -> {
+                    // 처음 그릴 때는 ⑤가 맨 앞이라 hasPrevious 가 곧 ⑤ 아래다. ⑥에서 뒤로 가기 미리보기로 다시 그릴 때는 맨 앞이 ⑥이라 저장해 둔 값을 쓴다
+                    val canGoBack = rememberSaveable { onboarding.hasPrevious }
+                    AlwaysAllowRoute(
+                        permissions = container.permissionRepository,
+                        onBack = if (canGoBack) onBack else null,
+                        onNeedsLocation = { move { backToLocationStep() } },
+                        onNext = { move { openOnboardingStep(WalkLogRoutes.ONBOARDING_PERMISSIONS_STEP) } },
+                    )
+                }
                 WalkLogRoutes.ONBOARDING_PERMISSIONS_STEP -> OtherPermissionsRoute(
                     permissions = container.permissionRepository,
                     onBack = onBack,

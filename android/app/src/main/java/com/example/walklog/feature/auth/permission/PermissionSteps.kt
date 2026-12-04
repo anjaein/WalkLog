@@ -55,6 +55,89 @@ internal fun needsAlwaysStep(sdkInt: Int, foregroundGranted: Boolean, background
 internal fun shouldOpenAppSettings(sdkInt: Int, granted: Boolean, leftApp: Boolean): Boolean =
     sdkInt >= Build.VERSION_CODES.R && !granted && !leftApp
 
+/** ⑤에서 할 일. 정확한 위치와 항상 허용을 다 받기 전에는 ⑥으로 갈 수 없다. */
+enum class AlwaysAllowAction {
+    // 정확한 위치와 항상 허용을 다 받음: ⑥으로
+    NEXT,
+
+    // 정확한 위치가 없어짐(12부터 설정에서 '항상 허용'과 함께 '정확한 위치 사용'을 끌 수 있다): ④로 돌아간다
+    BACK_TO_LOCATION,
+
+    // 항상 허용을 묻는다(10은 앱 안 권한 창, 11부터는 시스템이 위치 권한 설정 화면을 대신 연다)
+    ASK,
+
+    // 앱 정보 설정을 바로 연다
+    OPEN_APP_SETTINGS,
+
+    // 받지 못함: ⑤에 머물고 '설정 열기'를 다시 누를 수 있다
+    STAY,
+}
+
+/** ⑤를 떠날 수 있으면 어디로 갈지([AlwaysAllowAction.NEXT] · [AlwaysAllowAction.BACK_TO_LOCATION]), 아직 못 떠나면 null. */
+private fun alwaysAllowExit(access: LocationAccess, backgroundGranted: Boolean): AlwaysAllowAction? = when {
+    access != LocationAccess.PRECISE -> AlwaysAllowAction.BACK_TO_LOCATION
+    backgroundGranted -> AlwaysAllowAction.NEXT
+    else -> null
+}
+
+/**
+ * ⑤ '설정 열기'를 눌렀을 때 [AlwaysAllowAction]. [deniedBefore]는 이 화면에서 항상 허용을 물어 거부된 적이 있는지다.
+ * 10은 앱 안 권한 창에서 거부하면 shouldOpenAppSettings 가 설정을 열지 않는데, 두 번 거부하면 창이 더 뜨지 않아 버튼이 아무 일도 안 하게 된다.
+ * 그래서 10은 한 번 거부된 뒤부터 앱 정보 설정을 바로 연다.
+ */
+internal fun alwaysAllowAction(
+    sdkInt: Int,
+    access: LocationAccess,
+    backgroundGranted: Boolean,
+    deniedBefore: Boolean,
+): AlwaysAllowAction = alwaysAllowExit(access, backgroundGranted) ?: when {
+    sdkInt == Build.VERSION_CODES.Q && deniedBefore -> AlwaysAllowAction.OPEN_APP_SETTINGS
+    else -> AlwaysAllowAction.ASK
+}
+
+/** ⑤에서 항상 허용을 물은 결과로 할 일. 떠날 수 없는데 시스템이 아무것도 안 띄웠으면 앱 정보 설정을 열고, 아니면 ⑤에 머문다. */
+internal fun alwaysAllowAfterAsk(sdkInt: Int, access: LocationAccess, granted: Boolean, leftApp: Boolean): AlwaysAllowAction =
+    alwaysAllowExit(access, granted)
+        ?: if (shouldOpenAppSettings(sdkInt, granted, leftApp)) AlwaysAllowAction.OPEN_APP_SETTINGS else AlwaysAllowAction.STAY
+
+/** ⑤에서 앱 정보 설정에 다녀온 결과로 할 일. 떠날 수 없으면 ⑤에 머문다. */
+internal fun alwaysAllowAfterAppSettings(access: LocationAccess, backgroundGranted: Boolean): AlwaysAllowAction =
+    alwaysAllowExit(access, backgroundGranted) ?: AlwaysAllowAction.STAY
+
+/**
+ * ⑤가 다시 보일 때(ON_RESUME) 할 일. 앱 밖(권한 창 · 설정 화면, 사용자가 직접 연 설정 포함)에 다녀왔을 때([returningFromOutside])만 떠날지 본다.
+ * ⑥ · ④에서 뒤로 돌아왔을 때는 넘기지 않는다(그때 다시 넘기면 뒤로 가기가 막힌다).
+ */
+internal fun alwaysAllowOnResume(returningFromOutside: Boolean, access: LocationAccess, backgroundGranted: Boolean): AlwaysAllowAction =
+    if (returningFromOutside) alwaysAllowAfterAppSettings(access, backgroundGranted) else AlwaysAllowAction.STAY
+
+/**
+ * ⑤가 기억해 두는 상태.
+ * [leftApp]: 항상 허용을 묻는 사이 앱이 가려졌는지. 시스템이 설정 화면을 실제로 띄웠는지는 결과만으로 알 수 없어서 이것으로 본다.
+ * [returning]: 앱 밖에 다녀와서, 다음 ON_RESUME 에서 한 번 확인할 차례인지.
+ * [deniedBefore]: 이 화면에서 항상 허용을 물어 거부된 적이 있는지.
+ */
+internal data class AlwaysAllowVisit(
+    val leftApp: Boolean = false,
+    val returning: Boolean = false,
+    val deniedBefore: Boolean = false,
+) {
+    fun asking() = copy(leftApp = false)
+
+    fun appStopped() = copy(leftApp = true, returning = true)
+
+    fun resumed() = copy(returning = false)
+
+    fun asked(granted: Boolean) = if (granted) this else copy(deniedBefore = true)
+
+    // 설정 화면이 없는 기기면 '설정 열기'를 다시 눌렀을 때 권한 창부터 다시 띄워 본다
+    fun appSettingsMissing() = copy(deniedBefore = false)
+
+    // 권한 결과는 ON_RESUME 보다 먼저 와서, 그걸로 ⑤를 떠나면 ⑤는 ON_RESUME 을 받지 못한다.
+    // 다녀오던 표시를 여기서 지워야 ⑥ · ④에서 뒤로 돌아왔을 때 ON_RESUME 이 다시 넘기지 않는다
+    fun leaving() = copy(returning = false)
+}
+
 /** ④ 아래 버튼이 할 일. 정확한 위치를 받기 전에는 ④를 떠날 수 없다. */
 enum class LocationAsk {
     // 처음 들어옴: '위치 허용하기'

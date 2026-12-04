@@ -27,23 +27,30 @@ enum class AppStart {
     // 온보딩을 끝내지 않았고 정확한 위치도 없음(④에서 앱을 껐거나 떠남, 프로필 확인을 못 한 경우 포함): ④ 위치
     LOCATION,
 
+    // 온보딩을 끝내지 않았고 정확한 위치는 있지만 항상 허용이 없음(⑤에서 앱을 껐거나 떠남): ⑤ 항상 허용. 9 이하는 오지 않는다
+    ALWAYS_ALLOW,
+
     HOME,
 }
 
 /**
- * 로그인 여부, 프로필 확인 결과([afterSignIn]), 이 기기에서 온보딩을 끝냈는지, 정확한 위치가 있는지로 첫 화면을 고른다.
- * 프로필 확인을 못 했으면(null) 위치 단계만 확인한다. 온보딩을 끝낸 뒤 설정에서 위치를 끈 경우는 홈이다.
+ * 로그인 여부, 프로필 확인 결과([afterSignIn]), 이 기기에서 온보딩을 끝냈는지, 정확한 위치 · 항상 허용이 있는지로 첫 화면을 고른다.
+ * 프로필 확인을 못 했으면(null) 위치 단계(④ · ⑤)만 확인한다. 온보딩을 끝낸 뒤 설정에서 위치나 항상 허용을 끈 경우는 홈이다.
+ * [hasBackgroundLocation]은 9 이하면 true 다(앱 사용 중 허용이 곧 항상 허용).
  */
 internal fun appStartFor(
     signedIn: Boolean,
     afterSignIn: AfterSignIn?,
     onboardingFinished: Boolean,
     hasPreciseLocation: Boolean,
+    hasBackgroundLocation: Boolean,
 ): AppStart = when {
     !signedIn -> AppStart.ONBOARDING
     afterSignIn == AfterSignIn.PROFILE -> AppStart.PROFILE
-    // 프로필을 못 읽었어도(null) 위치 단계는 막는다. 프로필 없는 계정이면 ④ 다음 단계들을 거쳐 홈에 들어가게 된다
-    !onboardingFinished && !hasPreciseLocation -> AppStart.LOCATION
+    onboardingFinished -> AppStart.HOME
+    // 프로필을 못 읽었어도(null) 위치 단계는 막는다. 프로필 없는 계정이면 ④ · ⑤ 다음 단계들을 거쳐 홈에 들어가게 된다
+    !hasPreciseLocation -> AppStart.LOCATION
+    !hasBackgroundLocation -> AppStart.ALWAYS_ALLOW
     else -> AppStart.HOME
 }
 
@@ -70,6 +77,7 @@ internal suspend fun resolveAppStart(
         afterSignIn = next,
         onboardingFinished = onboardingRepository.isFinished(uid),
         hasPreciseLocation = permissionRepository.locationAccess() == LocationAccess.PRECISE,
+        hasBackgroundLocation = permissionRepository.hasBackgroundLocation(),
     )
 }
 

@@ -15,7 +15,8 @@ object WalkLogRoutes {
     const val ARG_PHOTO = "photo"
 
     // 온보딩: 로그인 → 이메일 로그인 → 프로필 → 위치 → 항상 허용 → 나머지 권한 → 준비 완료 (feature/auth)
-    // 새 가입자만 ③부터 거친다. 이미 프로필이 있는 계정은 정확한 위치가 있으면 로그인하자마자 끝나고, 없으면 ④부터 거친다
+    // 새 가입자만 ③부터 거친다. 이미 프로필이 있는 계정은 정확한 위치 · 항상 허용이 다 있으면 로그인하자마자 끝나고,
+    // 정확한 위치가 없으면 ④부터, 항상 허용만 없으면 ⑤부터 거친다
     const val ONBOARDING_FIRST_STEP = 1
     const val ONBOARDING_EMAIL_STEP = 2
     const val ONBOARDING_PROFILE_STEP = 3
