@@ -12,8 +12,14 @@ import com.example.walklog.data.log.FirebaseLogRepository
 import com.example.walklog.data.log.LogRepository
 import com.example.walklog.data.photo.CloudinaryPhotoRepository
 import com.example.walklog.data.photo.PhotoProcessor
+import com.example.walklog.data.photo.WalkMediaRepository
 import com.example.walklog.data.photo.PhotoRepository
 import com.example.walklog.data.photo.StoragePhotoRepository
+import com.example.walklog.data.recording.RecordingRepository
+import com.example.walklog.data.recording.ForegroundRecordingRepository
+import com.example.walklog.data.recording.WalkLocalStore
+import com.example.walklog.data.recording.CourseFollowRepository
+import com.example.walklog.data.recording.ForegroundCourseFollowRepository
 import com.example.walklog.data.save.FirebaseSaveRepository
 import com.example.walklog.data.save.SaveRepository
 import com.example.walklog.data.search.SearchHistoryRepository
@@ -35,9 +41,13 @@ interface AppContainer {
     val logRepository: LogRepository
     val photoRepository: PhotoRepository
     val photoProcessor: PhotoProcessor
+    val walkMediaRepository: WalkMediaRepository
     val likeRepository: LikeRepository
     val saveRepository: SaveRepository
     val locationRepository: LocationRepository
+    val recordingRepository: RecordingRepository
+    val walkLocalStore: WalkLocalStore
+    val courseFollowRepository: CourseFollowRepository
     val searchHistoryRepository: SearchHistoryRepository
 }
 
@@ -52,7 +62,11 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val likeRepository: LikeRepository by lazy { FirebaseLikeRepository(Firebase.firestore) { authRepository.currentUserIdNow() } }
     override val saveRepository: SaveRepository by lazy { FirebaseSaveRepository(Firebase.firestore) { authRepository.currentUserIdNow() } }
     override val locationRepository: LocationRepository by lazy { FusedLocationRepository(appContext) }
+    override val recordingRepository: RecordingRepository by lazy { ForegroundRecordingRepository(appContext) }
+    override val walkLocalStore: WalkLocalStore by lazy { WalkLocalStore(appContext) }
+    override val courseFollowRepository: CourseFollowRepository by lazy { ForegroundCourseFollowRepository(appContext) }
     override val photoProcessor: PhotoProcessor by lazy { PhotoProcessor(appContext) }
+    override val walkMediaRepository: WalkMediaRepository by lazy { WalkMediaRepository(appContext) }
     override val searchHistoryRepository: SearchHistoryRepository by lazy { SharedPrefsSearchHistoryRepository(appContext) }
 
     // 진짜 Firebase Storage는 카드 등록이 필요해서, 평소(에뮬레이터)엔 에뮬레이터 Storage, 시연 땐 Cloudinary에 올린다

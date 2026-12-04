@@ -27,8 +27,8 @@ fun WalkRoute.toLogRoute(): List<RoutePoint> = segments.flatMapIndexed { index, 
 
 fun LogPhoto.toWalkPhoto(id: String): WalkPhoto = WalkPhoto(
     id = id,
-    capturedAtMillis = takenAt?.takeIf { it >= 0 },
-    position = coordinates(lat, lng),
+    capturedAtMillis = (placedAt ?: takenAt)?.takeIf { it >= 0 },
+    position = coordinates(placedLat, placedLng) ?: coordinates(lat, lng),
     title = title,
     description = note,
 )

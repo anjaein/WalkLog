@@ -5,12 +5,10 @@ import androidx.lifecycle.viewModelScope
 import com.example.walklog.R
 import com.example.walklog.data.AppContainer
 import com.example.walklog.data.model.LogPhoto
-import com.example.walklog.data.model.toGeoPoint
 import com.example.walklog.data.model.toSharedCourse
 import com.example.walklog.domain.CourseProgress
 import com.example.walklog.domain.GeoPoint
 import com.example.walklog.domain.SharedCourse
-import com.example.walklog.domain.updateCourseProgress
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,25 +32,36 @@ internal data class FollowUiState(
 internal class FollowViewModel(private val container: AppContainer, private val courseId: String) : ViewModel() {
     private val mutableState = MutableStateFlow(FollowUiState())
     val state = mutableState.asStateFlow()
-    private var collection: Job? = null
     private var load: Job? = null
 
     init {
         reload()
+        viewModelScope.launch {
+            container.courseFollowRepository.state.collect { tracking ->
+                if (tracking.courseId == courseId) mutableState.update { current -> current.copy(
+                    position = tracking.position, progress = tracking.progress, tracking = tracking.tracking,
+                    rejoined = tracking.rejoined,
+                    message = if (tracking.failed) R.string.walk_location_unavailable else current.message,
+                ) }
+                else mutableState.update { it.copy(tracking = false) }
+            }
+        }
     }
 
     fun reload() {
         if (load?.isActive == true) return
-        pause()
         mutableState.value = FollowUiState()
         load = viewModelScope.launch {
             try {
                 val log = container.logRepository.observeLog(courseId).first()
                 val course = log?.toSharedCourse()
+                val active = container.courseFollowRepository.state.value.takeIf { it.courseId == courseId }
                 mutableState.value = FollowUiState(
                     course = course, photos = log?.photos.orEmpty(), loading = false,
                     minutes = log?.minutes ?: 0,
                     message = if (course == null) R.string.walk_course_empty else null,
+                    position = active?.position, progress = active?.progress, tracking = active?.tracking ?: false,
+                    rejoined = active?.rejoined ?: false,
                 )
             } catch (e: CancellationException) {
                 throw e
@@ -64,34 +73,11 @@ internal class FollowViewModel(private val container: AppContainer, private val 
 
     fun start() {
         val course = mutableState.value.course ?: return
-        if (collection?.isActive == true) return
-        mutableState.update { it.copy(tracking = true, message = null) }
-        collection = viewModelScope.launch {
-            try {
-                container.locationRepository.locationUpdates().collect { fix ->
-                    if (fix.accuracyMeters != null && fix.accuracyMeters !in 0.0..30.0) return@collect
-                    val point = fix.toGeoPoint() ?: return@collect
-                    mutableState.update { previous ->
-                        val updated = updateCourseProgress(course, point, previous.progress)
-                        previous.copy(
-                            position = point,
-                            progress = updated,
-                            rejoined = !updated.isOffCourse && previous.progress?.isOffCourse == true,
-                        )
-                    }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                mutableState.update { it.copy(tracking = false, message = R.string.walk_location_unavailable) }
-            }
-        }
+        container.courseFollowRepository.start(course).onFailure { locationDenied() }
     }
 
     fun pause() {
-        collection?.cancel()
-        collection = null
-        mutableState.update { it.copy(tracking = false) }
+        container.courseFollowRepository.pause(courseId)
     }
 
     fun locationDenied() {

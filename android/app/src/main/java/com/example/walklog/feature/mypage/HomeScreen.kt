@@ -49,6 +49,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.walklog.R
 import com.example.walklog.data.model.User
+import com.example.walklog.data.recording.RecordingState
+import com.example.walklog.data.recording.CourseFollowState
 import com.example.walklog.ui.components.CircleIconButton
 import com.example.walklog.ui.components.CircleIconButtonStyle
 import com.example.walklog.ui.components.LogCard
@@ -69,9 +71,12 @@ fun HomeRoute(
     onOpenLog: (String) -> Unit,
     onSignIn: () -> Unit,
     viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory),
+    recording: RecordingState = RecordingState(),
+    following: CourseFollowState = CourseFollowState(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    HomeScreen(uiState, onOpenProfileEdit, onOpenSettings, onRecord, onOpenMyLogs, onOpenArchive, onOpenLog, onSignIn)
+    HomeScreen(uiState, onOpenProfileEdit, onOpenSettings, onRecord, onOpenMyLogs, onOpenArchive, onOpenLog, onSignIn,
+        recording = recording, following = following)
 }
 
 @Composable
@@ -85,6 +90,8 @@ fun HomeScreen(
     onOpenLog: (String) -> Unit,
     onSignIn: () -> Unit,
     modifier: Modifier = Modifier,
+    recording: RecordingState = RecordingState(),
+    following: CourseFollowState = CourseFollowState(),
 ) {
     val spacing = WalkLogTheme.spacing
     Column(
@@ -95,13 +102,16 @@ fun HomeScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = spacing.gutter),
     ) {
+        if (uiState !is HomeUiState.Ready && (recording.sessionId != null || following.courseId != null)) {
+            TodayWidget(null, onRecord, recording, following)
+        }
         when (uiState) {
             HomeUiState.Loading -> LoadingState(Modifier.padding(top = spacing.s32 * 4))
             HomeUiState.SignedOut -> SignedOutState(onSignIn, Modifier.padding(top = spacing.s32 * 4))
             is HomeUiState.Error -> ErrorState(uiState.messageRes, Modifier.padding(top = spacing.s32 * 4))
             is HomeUiState.Ready -> {
                 ProfileRow(uiState.user, onOpenProfileEdit, onOpenSettings)
-                TodayWidget(uiState.user, onRecord)
+                TodayWidget(uiState.user, onRecord, recording, following)
                 Spacer(Modifier.height(spacing.s12))
                 Row(horizontalArrangement = Arrangement.spacedBy(spacing.s12)) {
                     MyLogsWidget(uiState.logs, onOpenMyLogs, Modifier.weight(1f))
@@ -156,11 +166,11 @@ private fun ProfileRow(user: User?, onOpenProfileEdit: () -> Unit, onOpenSetting
     }
 }
 
-/** 오늘 위젯. 걷는 중 표시(기록 중인 거리 · 시간)는 로그 남기기 기능이 생기면 이어 붙인다. */
 @Composable
-private fun TodayWidget(user: User?, onRecord: () -> Unit) {
+private fun TodayWidget(user: User?, onRecord: () -> Unit, recording: RecordingState, following: CourseFollowState) {
     val spacing = WalkLogTheme.spacing
     val colors = WalkLogTheme.colors
+    val showRecording = recording.isRecording || (!following.tracking && recording.sessionId != null)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -175,17 +185,28 @@ private fun TodayWidget(user: User?, onRecord: () -> Unit) {
                 .background(colors.ink, WalkLogTheme.shapes.pill)
                 .padding(horizontal = spacing.s12, vertical = spacing.s6),
         ) {
-            Text(stringResource(R.string.home_today), style = WalkLogTheme.typography.labelBold, color = colors.background)
+            Text(stringResource(when {
+                recording.isRecording -> R.string.walk_home_recording
+                following.tracking -> R.string.walk_home_following
+                recording.sessionId != null -> R.string.walk_home_paused
+                following.courseId != null -> R.string.walk_home_follow_paused
+                else -> R.string.home_today
+            }), style = WalkLogTheme.typography.labelBold, color = colors.background)
         }
         Spacer(Modifier.height(spacing.s12))
         Text(
-            user?.area?.takeIf { it.isNotBlank() } ?: stringResource(R.string.home_today_title),
+            if (!showRecording && following.courseId != null) following.title else
+                user?.area?.takeIf { it.isNotBlank() } ?: stringResource(R.string.home_today_title),
             style = WalkLogTheme.typography.title,
             color = colors.ink,
         )
         Spacer(Modifier.weight(1f))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.s2)) {
-            Text(stringResource(R.string.home_today_action), style = WalkLogTheme.typography.subhead, color = colors.ink)
+            Text(when {
+                showRecording -> stringResource(R.string.walk_home_stats, recording.elapsedMillis / 60_000, recording.distanceMeters / 1000)
+                following.courseId != null -> stringResource(R.string.walk_home_remaining, (following.progress?.remainingDistanceMeters ?: 0.0) / 1000)
+                else -> stringResource(R.string.home_today_action)
+            }, style = WalkLogTheme.typography.subhead, color = colors.ink)
             Icon(WalkLogIcons.ChevronRight, contentDescription = null, tint = colors.ink, modifier = Modifier.size(WalkLogTheme.sizes.iconSmall))
         }
     }

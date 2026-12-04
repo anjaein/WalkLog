@@ -43,6 +43,19 @@ internal object WalkMapDimensions {
 }
 
 internal object WalkRecordDimensions {
+    val recordingSheetSpace = 164.dp
+    val dismissDrag = 48.dp
+    val hourRowHeight = 36.dp
+    val courseMapHeight = 434.dp
+    val minMapHeight = 200.dp
+    val coursePanelHeight = 288.dp
+    val photoPanelHeight = 224.dp
+    val editorFooterHeight = 100.dp
+    val timelineHeight = 112.dp
+    val timelinePhoto = 28.dp
+    val photoGridGap = 4.dp
+    val completionRouteHeight = 360.dp
+    val addressResultsHeight = 200.dp
     val timeSheetSpace = 370.dp
     const val timeSheetFraction = .57f
     val selectedTimeHeight = 44.dp

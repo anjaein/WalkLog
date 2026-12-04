@@ -18,7 +18,7 @@ internal suspend fun loadWalkPhotoThumbnail(context: Context, source: Uri): Bitm
     withContext(Dispatchers.IO) {
         try {
             when (source.scheme) {
-                "content" -> decodeThumbnail { options ->
+                "content", "file" -> decodeThumbnail { options ->
                     context.contentResolver.openInputStream(source)?.use { BitmapFactory.decodeStream(it, null, options) }
                 }
                 "https", "http" -> loadUploadedPhoto(source)?.let { bytes ->

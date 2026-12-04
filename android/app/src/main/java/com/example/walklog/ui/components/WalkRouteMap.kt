@@ -3,6 +3,8 @@ package com.example.walklog.ui.components
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -68,6 +70,9 @@ internal fun WalkRouteMap(
     bottomInset: Dp = Dp.Hairline,
     onPinClick: (Int) -> Unit = {},
     onMapClick: ((GeoPoint) -> Unit)? = null,
+    onPinDrag: ((Int, GeoPoint) -> Unit)? = null,
+    revealFraction: Float = 1f,
+    completionPhase: Float = 0f,
 ) {
     val colors = WalkLogTheme.colors
     val spacing = WalkLogTheme.spacing
@@ -98,6 +103,7 @@ internal fun WalkRouteMap(
                 coveredMeters = coveredMeters,
                 onPinClick = onPinClick,
                 onMapClick = onMapClick,
+                onPinDrag = onPinDrag,
                 onError = { mapFailed = true },
                 modifier = Modifier.fillMaxSize(),
             )
@@ -115,8 +121,27 @@ internal fun WalkRouteMap(
                 point, Size(area.width, (area.height - top - bottom).coerceAtLeast(1f)), padding,
             ) + Offset(0f, top)
             val lines = remember(segments, coveredMeters) { splitWalkLine(segments, coveredMeters) }
+            val geometry = remember(segments) { com.example.walklog.domain.RouteGeometry(segments) }
+            val shownLines = if (revealFraction >= 1f) lines else splitWalkLine(segments, geometry.distanceMeters * revealFraction)
+                .filterNot { it.second }
+            var draggedPin by remember { mutableStateOf<Int?>(null) }
+            var dragPoint by remember { mutableStateOf<Offset?>(null) }
+            val latestDrag by rememberUpdatedState(onPinDrag)
             Canvas(
-                Modifier.fillMaxSize().then(if (pins.isEmpty() && onMapClick == null) Modifier else
+                Modifier.fillMaxSize().then(if (onPinDrag == null) Modifier else Modifier.pointerInput(projection, top, bottom) {
+                    detectDragGesturesAfterLongPress(onDragStart = { at ->
+                        val area = Size(size.width.toFloat(), size.height.toFloat())
+                        draggedPin = pins.minByOrNull { (project(it.position, area) - at).getDistance() }
+                            ?.takeIf { (project(it.position, area) - at).getDistance() <= markerRadius * 2 }?.id
+                        dragPoint = at
+                    }, onDragCancel = { draggedPin = null; dragPoint = null }, onDragEnd = {
+                        val id = draggedPin
+                        val at = dragPoint
+                        if (id != null && at != null) projection.unproject(at - Offset(0f, top),
+                            Size(size.width.toFloat(), (size.height - top - bottom).coerceAtLeast(1f)), padding)?.let { latestDrag?.invoke(id, it) }
+                        draggedPin = null; dragPoint = null
+                    }) { change, amount -> if (draggedPin != null) { change.consume(); dragPoint = (dragPoint ?: change.position) + amount } }
+                }).then(if (pins.isEmpty() && onMapClick == null) Modifier else
                     Modifier.pointerInput(pins, projection, top, bottom, onPinClick, onMapClick) {
                     detectTapGestures { tap ->
                         val area = Size(size.width.toFloat(), size.height.toFloat())
@@ -142,7 +167,7 @@ internal fun WalkRouteMap(
                     )
                 }
                 val lineWidth = if (mini) WalkMapDimensions.miniatureRouteWidth.toPx() else WalkMapDimensions.routeWidth.toPx()
-                for ((segment, remaining) in lines) {
+                for ((segment, remaining) in shownLines) {
                     val offsets = segment.map { project(it, size) }
                     val start = offsets.firstOrNull() ?: continue
                     if (offsets.size > 1) {
@@ -160,8 +185,13 @@ internal fun WalkRouteMap(
                     }
                 }
                 for (pin in pins) {
-                    val at = project(pin.position, size)
-                    val radius = if (pin.selected) WalkMapDimensions.selectedPinRadius.toPx() else markerRadius
+                    val fraction = geometry.project(pin.position)?.distanceAlongRouteMeters?.div(geometry.distanceMeters.coerceAtLeast(1.0)) ?: 0.0
+                    if (fraction > revealFraction) continue
+                    val at = if (pin.id == draggedPin) dragPoint ?: project(pin.position, size) else project(pin.position, size)
+                    val passed = completionPhase - (.12f + 1.1f * fraction.toFloat())
+                    val pulse = if (completionPhase > 0 && passed in 0f.. .2f) 1f + .15f * kotlin.math.sin(passed / .2f * Math.PI).toFloat() else 1f
+                    val radius = (if (pin.selected) WalkMapDimensions.selectedPinRadius.toPx() else markerRadius) * pulse
+                    if (completionPhase > 0 && passed in 0f.. .5f) drawCircle(colors.tomato.copy(alpha = 1f - passed / .5f), radius * (1f + 1.3f * passed / .5f), at, style = Stroke(spacing.s2.toPx()))
                     drawCircle(if (pin.selected) colors.ink else colors.surface, radius, at)
                     drawCircle(markerColor, radius - spacing.s2.toPx(), at)
                     pin.photo?.let { photo ->
@@ -185,6 +215,19 @@ internal fun WalkRouteMap(
                     val at = project(it, size)
                     drawCircle(colors.onDark, spacing.s8.toPx(), at)
                     drawCircle(colors.ink, spacing.s6.toPx(), at)
+                }
+                if (completionPhase >= 1.22f && completionPhase <= 1.82f) {
+                    segments.lastOrNull()?.lastOrNull()?.let { end ->
+                        val at = project(end, size)
+                        val t = ((completionPhase - 1.22f) / .6f).coerceIn(0f, 1f)
+                        drawCircle(colors.tomato.copy(alpha = 1 - t), markerRadius * (1 + 3 * t), at, style = Stroke(spacing.s2.toPx()))
+                        repeat(20) { i ->
+                            val angle = i * Math.PI * 2 / 20
+                            val distance = markerRadius * t * if (i < 12) 4f else 2.5f
+                            val point = at + Offset((kotlin.math.cos(angle) * distance).toFloat(), (kotlin.math.sin(angle) * distance).toFloat())
+                            drawCircle((if (i % 3 == 0) colors.ink else if (i % 3 == 1) colors.tomato else colors.lemon).copy(alpha = 1 - t), spacing.s2.toPx(), point)
+                        }
+                    }
                 }
             }
             if (showEmpty && points.isEmpty()) {

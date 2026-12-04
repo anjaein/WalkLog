@@ -56,6 +56,8 @@ fun WalkLog.toFirestore(): Map<String, Any?> = mapOf(
     "photos" to photos.map { it.toFirestore() },
     "createdAt" to createdAt,
     "updatedAt" to updatedAt,
+    "selectedStartedAt" to selectedStartedAt,
+    "selectedEndedAt" to selectedEndedAt,
 )
 
 fun walkLogFromFirestore(id: String, data: Map<String, Any?>): WalkLog? {
@@ -78,6 +80,8 @@ fun walkLogFromFirestore(id: String, data: Map<String, Any?>): WalkLog? {
         photos = data.mapList("photos").mapNotNull(::logPhotoFromFirestore),
         createdAt = data.long("createdAt"),
         updatedAt = data.long("updatedAt"),
+        selectedStartedAt = (data["selectedStartedAt"] as? Number)?.toLong(),
+        selectedEndedAt = (data["selectedEndedAt"] as? Number)?.toLong(),
     )
 }
 
@@ -104,6 +108,9 @@ fun LogPhoto.toFirestore(): Map<String, Any?> = buildMap {
     put("takenAt", takenAt)
     put("note", note)
     title?.let { put("title", it) }
+    placedLat?.let { put("placedLat", it) }
+    placedLng?.let { put("placedLng", it) }
+    placedAt?.let { put("placedAt", it) }
 }
 
 fun logPhotoFromFirestore(data: Map<String, Any?>): LogPhoto? {
@@ -115,6 +122,9 @@ fun logPhotoFromFirestore(data: Map<String, Any?>): LogPhoto? {
         takenAt = (data["takenAt"] as? Number)?.toLong(),
         note = data["note"] as? String,
         title = data["title"] as? String,
+        placedLat = (data["placedLat"] as? Number)?.toDouble(),
+        placedLng = (data["placedLng"] as? Number)?.toDouble(),
+        placedAt = (data["placedAt"] as? Number)?.toLong(),
     )
 }
 

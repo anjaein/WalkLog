@@ -38,6 +38,9 @@ class PreparedPhoto(
 data class PhotoMetadata(val lat: Double?, val lng: Double?, val takenAt: Long?)
 
 class PhotoProcessor(context: Context) {
+    fun retainAccess(uri: Uri) {
+        runCatching { contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+    }
 
     private val appContext = context.applicationContext
     private val contentResolver = appContext.contentResolver

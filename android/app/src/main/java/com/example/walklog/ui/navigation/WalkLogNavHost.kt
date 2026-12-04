@@ -7,6 +7,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -69,6 +71,8 @@ fun WalkLogNavHost(
     val back: () -> Unit = { navController.popBackStack() }
     val motion = WalkLogTheme.motion
     val go: (String) -> Unit = { route -> navController.navigate(route) }
+    val recording by container.recordingRepository.state.collectAsStateWithLifecycle()
+    val following by container.courseFollowRepository.state.collectAsStateWithLifecycle()
     val viewLog: (MapCourse) -> Unit = { course ->
         val isMine = course.log.authorId == container.authRepository.currentUserIdNow()
         go(if (isMine) WalkLogRoutes.log(course.log.id) else WalkLogRoutes.post(course.log.id))
@@ -107,11 +111,13 @@ fun WalkLogNavHost(
             HomeRoute(
                 onOpenProfileEdit = { go(WalkLogRoutes.PROFILE_EDIT) },
                 onOpenSettings = { go(WalkLogRoutes.SETTINGS) },
-                onRecord = { go(WalkLogRoutes.RECORD_TIME) },
+                onRecord = { go(if (following.courseId != null && !recording.isRecording && (following.tracking || recording.sessionId == null))
+                    WalkLogRoutes.follow(checkNotNull(following.courseId)) else WalkLogRoutes.RECORD_TIME) },
                 onOpenMyLogs = { go(WalkLogRoutes.MY_LOGS) },
                 onOpenArchive = { go(WalkLogRoutes.ARCHIVE) },
                 onOpenLog = { go(WalkLogRoutes.log(it)) },
                 onSignIn = { navController.restartOnboarding() },
+                recording = recording, following = following,
             )
         }
         composable(WalkLogRoutes.MY_LOGS) {
@@ -189,6 +195,7 @@ fun WalkLogNavHost(
             RecordCourseScreen(
                 viewModel = viewModel(viewModelStoreOwner = owner) { RecordViewModel(container, editLogId) },
                 editing = editLogId != null,
+                onSignIn = { go(WalkLogRoutes.onboarding(WalkLogRoutes.ONBOARDING_FIRST_STEP)) },
                 onBack = back,
                 onSaved = { id ->
                     if (editLogId != null) back()
@@ -206,7 +213,7 @@ fun WalkLogNavHost(
             }
             RecordDoneScreen(
                 viewModel = owner?.let { viewModel(viewModelStoreOwner = it) { RecordViewModel(container) } },
-                onClose = { navController.finishRecord(null) },
+                onClose = { navController.finishRecord(WalkLogRoutes.MAP) },
                 onViewLog = logId?.let { id -> { navController.finishRecord(WalkLogRoutes.log(id)) } },
             )
         }

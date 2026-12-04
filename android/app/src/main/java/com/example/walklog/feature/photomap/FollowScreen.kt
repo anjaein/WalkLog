@@ -12,8 +12,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import com.example.walklog.ui.theme.WalkMapDimensions
 import androidx.core.net.toUri
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.walklog.R
 import com.example.walklog.ui.components.*
@@ -28,7 +26,6 @@ internal fun FollowScreen(viewModel: FollowViewModel, onBack: () -> Unit) {
     val type = WalkLogTheme.typography
     val spacing = WalkLogTheme.spacing
     val requestLocation = rememberLocationPermissionRequest(onGranted = viewModel::start, onDenied = viewModel::locationDenied)
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.pause() }
     var expanded by rememberSaveable { mutableStateOf(false) }
     var selectedPin by rememberSaveable { mutableStateOf<Int?>(null) }
     val course = state.course
@@ -57,7 +54,7 @@ internal fun FollowScreen(viewModel: FollowViewModel, onBack: () -> Unit) {
         Box(Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = spacing.s12, end = spacing.gutter)) {
             MapViewToggle(true) { if (!it) onBack() }
         }
-        MapBottomSheet(Modifier.align(Alignment.BottomCenter), onHandle = { expanded = !expanded }) {
+        MapBottomSheet(Modifier.align(Alignment.BottomCenter), onHandle = { expanded = !expanded }, onExpand = { expanded = it }) {
             Column(Modifier.fillMaxWidth().padding(horizontal = spacing.gutter), verticalArrangement = Arrangement.spacedBy(spacing.s8)) {
                 if (state.loading) CircularProgressIndicator()
                 state.message?.let { Text(stringResource(it), color = colors.danger, style = type.label) }
@@ -75,7 +72,7 @@ internal fun FollowScreen(viewModel: FollowViewModel, onBack: () -> Unit) {
                                 style = type.labelBold, color = colors.ink)
                         }
                         if (state.tracking) {
-                            PillButton(stringResource(R.string.link_stop_walking), onBack, size = PillSize.MEDIUM, style = PillStyle.MUTED)
+                            PillButton(stringResource(R.string.link_stop_walking), { viewModel.pause(); onBack() }, size = PillSize.MEDIUM, style = PillStyle.MUTED)
                         } else {
                             PillButton(stringResource(R.string.link_start), requestLocation, size = PillSize.MEDIUM)
                         }
@@ -88,10 +85,16 @@ internal fun FollowScreen(viewModel: FollowViewModel, onBack: () -> Unit) {
                             fraction >= 1 -> stringResource(R.string.walk_follow_arrived)
                             nextPhoto != null -> stringResource(R.string.walk_follow_next_photo, (nextPhoto.second - covered).roundToInt())
                             state.tracking && progress == null -> stringResource(R.string.walk_follow_waiting)
+                            !state.tracking && progress == null -> stringResource(R.string.walk_follow_ready)
+                            !state.tracking -> stringResource(R.string.walk_follow_paused)
                             else -> stringResource(R.string.walk_follow_percentage, (fraction * 100).roundToInt())
                         }
                         Text(status, style = type.caption, color = if (progress?.isOffCourse == true) colors.danger else colors.inkSecondary)
                     }
+                    if (progress != null) Text(
+                        stringResource(R.string.walk_follow_progress, (fraction * 100).roundToInt(), progress.remainingDistanceMeters.roundToInt()),
+                        style = type.caption, color = colors.inkSecondary,
+                    )
                     if (expanded && photo != null) {
                         WalkPhotoThumbnail(photo.url.toUri(), photo.title.orEmpty(), Modifier.fillMaxWidth().height(WalkMapDimensions.followPhotoHeight))
                         photo.title?.let { Text(it, style = type.subhead) }

@@ -1,4 +1,7 @@
 package com.example.walklog.feature.photomap
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
@@ -167,7 +170,7 @@ internal fun MapScreen(
             else Spacer(Modifier.size(WalkLogTheme.sizes.iconButton))
             MapViewToggle(true) { if (!fixedLog || it) onToggleMap(it) else onBack?.invoke() }
         }
-        MapBottomSheet(Modifier.align(Alignment.BottomCenter), onHandle = { expanded = !expanded }) {
+        MapBottomSheet(Modifier.align(Alignment.BottomCenter), onHandle = { expanded = !expanded }, onExpand = { expanded = it }) {
             Row(Modifier.fillMaxWidth().padding(horizontal = spacing.gutter), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.s4)) {
                     Text(stringResource(R.string.walk_map_today), style = type.subhead)
@@ -364,17 +367,22 @@ internal fun MapViewToggle(map: Boolean, onToggle: (Boolean) -> Unit) {
 }
 
 @Composable
-internal fun MapBottomSheet(modifier: Modifier = Modifier, onHandle: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+internal fun MapBottomSheet(modifier: Modifier = Modifier, onHandle: (() -> Unit)? = null, onExpand: ((Boolean) -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     val colors = WalkLogTheme.colors
     val spacing = WalkLogTheme.spacing
     Column(
-        modifier.fillMaxWidth().shadow(WalkLogTheme.elevation.sheet, WalkLogTheme.shapes.sheet)
+        modifier.fillMaxWidth().animateContentSize().shadow(WalkLogTheme.elevation.sheet, WalkLogTheme.shapes.sheet)
             .clip(WalkLogTheme.shapes.sheet).background(colors.surface)
             .navigationBarsPadding().padding(bottom = mapNavClearance()),
         verticalArrangement = Arrangement.spacedBy(spacing.s12),
     ) {
         Box(
-            Modifier.fillMaxWidth().height(spacing.s20).then(
+            Modifier.fillMaxWidth().height(spacing.s20).pointerInput(onExpand) {
+                var dragged = 0f
+                detectVerticalDragGestures(onDragStart = { dragged = 0f }, onDragEnd = {
+                    if (kotlin.math.abs(dragged) > viewConfiguration.touchSlop) onExpand?.invoke(dragged < 0)
+                }) { change, amount -> change.consume(); dragged += amount }
+            }.then(
                 if (onHandle == null) Modifier else Modifier.clickable(
                     onClickLabel = stringResource(R.string.walk_map_toggle_sheet), onClick = onHandle,
                 ),

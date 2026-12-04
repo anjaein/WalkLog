@@ -11,9 +11,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.graphics.createBitmap
+import androidx.core.graphics.withClip
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.example.walklog.domain.GeoPoint
 import com.example.walklog.domain.splitWalkLine
@@ -52,11 +58,12 @@ internal fun KakaoWalkMap(
     lineWidth: Float,
     pinSize: Int,
     padding: Int,
+    modifier: Modifier = Modifier,
     coveredMeters: Double? = null,
     onPinClick: (Int) -> Unit,
     onError: () -> Unit,
-    modifier: Modifier = Modifier,
     onMapClick: ((GeoPoint) -> Unit)? = null,
+    onPinDrag: ((Int, GeoPoint) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val latestPinClick = rememberUpdatedState(onPinClick)
@@ -69,9 +76,21 @@ internal fun KakaoWalkMap(
         renderer.view.resume()
         onPauseOrDispose { renderer.view.pause() }
     }
+    val latestDrag = rememberUpdatedState(onPinDrag)
+    Box(modifier.then(if (onPinDrag == null) Modifier else Modifier.pointerInput(renderer) {
+        var id: Int? = null
+        var at = Offset.Zero
+        detectDragGesturesAfterLongPress(onDragStart = { point ->
+            at = point; id = renderer.pinAt(point, pinSize * 1.5f)
+        }, onDragCancel = { id = null }, onDragEnd = {
+            val pin = id
+            if (pin != null) renderer.positionAt(at)?.let { latestDrag.value?.invoke(pin, it) }
+            id = null
+        }) { change, amount -> if (id != null) { change.consume(); at += amount } }
+    })) {
     AndroidView(
         factory = { renderer.view.also { renderer.start() } },
-        modifier = modifier,
+        modifier = Modifier.fillMaxSize(),
         onRelease = { renderer.release() },
         update = {
             renderer.render(
@@ -80,6 +99,7 @@ internal fun KakaoWalkMap(
             )
         },
     )
+    }
 }
 
 private data class WalkMapContent(
@@ -112,6 +132,15 @@ private class WalkMapRenderer(
     private var drawnStyle: WalkMapStyle? = null
     private var currentMarker: Label? = null
     private var released = false
+
+    fun pinAt(at: Offset, radius: Float): Int? {
+        val map = map ?: return null
+        return drawn?.pins?.mapNotNull { pin -> map.toScreenPoint(pin.position.toLatLng())?.let { p ->
+            pin.id to (Offset(p.x.toFloat(), p.y.toFloat()) - at).getDistance()
+        } }?.filter { it.second <= radius }?.minByOrNull { it.second }?.first
+    }
+
+    fun positionAt(at: Offset): GeoPoint? = map?.fromScreenPoint(at.x.toInt(), at.y.toInt())?.let { GeoPoint(it.latitude, it.longitude) }
 
     fun start() {
         view.start(
@@ -237,11 +266,10 @@ private fun drawMarker(style: WalkMapStyle, pin: WalkMapPin? = null): Bitmap {
         val side = minOf(photo.width, photo.height)
         val left = (photo.width - side) / 2
         val top = (photo.height - side) / 2
-        canvas.save()
-        canvas.clipPath(Path().apply { addCircle(center, center, inside, Path.Direction.CW) })
-        canvas.drawBitmap(photo, Rect(left, top, left + side, top + side),
-            RectF(center - inside, center - inside, center + inside, center + inside), paint)
-        canvas.restore()
+        canvas.withClip(Path().apply { addCircle(center, center, inside, Path.Direction.CW) }) {
+            drawBitmap(photo, Rect(left, top, left + side, top + side),
+                RectF(center - inside, center - inside, center + inside, center + inside), paint)
+        }
     }
     if (pin != null && (pin.photo == null || pin.count > 1)) {
         val x = if (pin.photo == null) center else center + inside * .7f
