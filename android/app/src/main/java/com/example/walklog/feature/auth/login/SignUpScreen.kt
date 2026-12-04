@@ -93,10 +93,7 @@ fun SignUpScreen(
             visible = uiState.passwordVisible,
             onToggleVisible = onTogglePasswordVisible,
             placeholder = stringResource(R.string.onboarding_password_new_placeholder),
-            onDone = {
-                focus.clearFocus()
-                onSubmit()
-            },
+            onDone = { focus.clearFocus() },
             isNew = true,
             enabled = !uiState.busy,
         )

@@ -8,6 +8,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -45,9 +46,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -148,6 +151,7 @@ internal fun OnboardingScaffold(
  * 키보드를 쓰는 온보딩 화면(② 이메일 로그인 · 가입 · ③ 프로필) 뼈대.
  * 아래 버튼은 키보드를 따라 오르지 않고 화면 아래에 고정되며, 키보드가 오르면 그 뒤에 가려진다.
  * [content]는 버튼 위와 키보드 위 중 더 높은 곳까지만 차지해서, 입력 중인 칸은 스크롤로 키보드 위에 남는다.
+ * 칸 · 버튼이 아닌 빈 곳을 누르면 입력을 끝내 키보드를 닫는다.
  */
 @Composable
 internal fun FixedActionsLayout(
@@ -157,7 +161,10 @@ internal fun FixedActionsLayout(
 ) {
     var actionsHeight by remember { mutableIntStateOf(0) }
     val contentInsets = WindowInsets.ime.union(WindowInsets.navigationBars.add(WindowInsets(bottom = actionsHeight)))
-    Box(modifier) {
+    val focus = LocalFocusManager.current
+    // 부모의 Main 단계는 자식보다 늦게 돈다. 버튼 · 칸 · 눈 아이콘이 누름을, 스크롤이 끌기를 먼저 소비하면
+    // detectTapGestures 는 탭으로 치지 않아서, 아무도 안 받은 빈 곳 탭에만 포커스를 푼다.
+    Box(modifier.pointerInput(focus) { detectTapGestures(onTap = { focus.clearFocus() }) }) {
         Column(
             modifier = Modifier
                 .fillMaxSize()

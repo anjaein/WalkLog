@@ -129,10 +129,7 @@ fun EmailLoginScreen(
             visible = uiState.passwordVisible,
             onToggleVisible = onTogglePasswordVisible,
             placeholder = stringResource(R.string.onboarding_password_placeholder),
-            onDone = {
-                focus.clearFocus()
-                onSubmit()
-            },
+            onDone = { focus.clearFocus() },
             enabled = !uiState.busy,
         )
         if (uiState.formError != null) FieldNote(stringResource(uiState.formError), isError = true)
