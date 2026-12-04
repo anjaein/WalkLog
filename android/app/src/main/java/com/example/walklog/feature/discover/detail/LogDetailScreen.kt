@@ -108,7 +108,6 @@ import coil3.compose.AsyncImage
 import com.example.walklog.R
 import com.example.walklog.data.model.LogPhoto
 import com.example.walklog.data.model.Visibility
-import com.example.walklog.feature.discover.ExploreError
 import com.example.walklog.ui.components.CircleIconButton
 import com.example.walklog.ui.components.CircleIconButtonStyle
 import com.example.walklog.ui.components.PillButton
@@ -345,7 +344,8 @@ private fun LogDetailContent(
             )
         }
         is LogDetailContent.Failed -> LogDetailMessage(onBack = onBack, toast = toast) {
-            MessageText(title = stringResource(content.error.messageRes), body = null)
+            val title = if (content.isNetwork) R.string.log_detail_toast_network else R.string.log_detail_error_title
+            MessageText(title = stringResource(title), body = null)
             Spacer(Modifier.height(WalkLogTheme.spacing.s16))
             PillButton(
                 text = stringResource(R.string.action_retry),
@@ -1076,7 +1076,7 @@ private fun LogDetailOthersPreview() {
 private fun LogDetailFailedPreview() {
     WalkLogTheme {
         LogDetailContent(
-            state = LogDetailUiState(content = LogDetailContent.Failed(ExploreError.NETWORK)),
+            state = LogDetailUiState(content = LogDetailContent.Failed(isNetwork = true)),
             toast = rememberWalkLogToastState(),
             onBack = {},
             onRetry = {},

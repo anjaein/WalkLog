@@ -4,7 +4,6 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import com.example.walklog.data.model.LogPhoto
 import com.example.walklog.data.model.Visibility
-import com.example.walklog.feature.discover.ExploreError
 
 /**
  * 로그 상세 한 화면에 그릴 값. 좋아요 · 저장 수와 공개 범위는 아직 서버에 반영 중인 내 누름까지 얹은 값이다.
@@ -35,10 +34,11 @@ data class LogDetailUi(
 sealed interface LogDetailContent {
     data object Loading : LogDetailContent
 
-    /** 지워졌거나, 남의 나만 보기 로그라 볼 수 없다. */
+    /** 지워졌거나, 남의 나만 보기 로그라 볼 수 없다. 읽기 권한이 막혔거나 없다는 오류로 끝난 것도 여기로 온다. */
     data object NotFound : LogDetailContent
 
-    data class Failed(val error: ExploreError) : LogDetailContent
+    /** 권한 말고 다른 이유로 못 불러왔다. 다시 시도할 수 있다. isNetwork 면 인터넷 연결 안내를 띄운다. */
+    data class Failed(val isNetwork: Boolean) : LogDetailContent
 
     data class Loaded(val detail: LogDetailUi) : LogDetailContent
 }

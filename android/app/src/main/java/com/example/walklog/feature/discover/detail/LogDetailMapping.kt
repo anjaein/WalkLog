@@ -1,6 +1,9 @@
 package com.example.walklog.feature.discover.detail
 
 import androidx.compose.ui.unit.Dp
+import com.example.walklog.data.NetworkException
+import com.example.walklog.data.NotFoundException
+import com.example.walklog.data.PermissionDeniedException
 import com.example.walklog.data.model.LogPhoto
 import com.example.walklog.data.model.RoutePoint
 import com.example.walklog.data.model.User
@@ -28,6 +31,15 @@ private const val RADIANS_PER_DEGREE = Math.PI / 180.0
 /** 로그인한 사용자가 쓴 로그면 내 로그. 경로(log · post)가 아니라 작성자로 가려서 어느 주소로 열어도 같은 화면이 된다. */
 fun isMyLog(authorId: String, currentUid: String?): Boolean =
     currentUid != null && currentUid.isNotBlank() && authorId == currentUid
+
+/**
+ * 로그 구독이 이 오류로 끝나면 실패가 아니라 없는 로그로 본다.
+ * 보안 규칙이 남의 나만 보기 로그 읽기를 막으면 권한 오류가 오는데, 사용자에게는 없는 로그와 구분하지 않는다.
+ */
+fun readsAsMissingLog(error: Throwable): Boolean =
+    error is PermissionDeniedException || error is NotFoundException
+
+fun isNetworkLoadError(error: Throwable): Boolean = error is NetworkException
 
 /** dayOfWeekIndex 는 월요일 0 ~ 일요일 6. */
 data class LogDateParts(val dateText: String, val dayOfWeekIndex: Int)

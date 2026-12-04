@@ -18,8 +18,6 @@ import com.example.walklog.data.model.Visibility
 import com.example.walklog.data.model.WalkLog
 import com.example.walklog.data.save.SaveRepository
 import com.example.walklog.data.user.UserRepository
-import com.example.walklog.feature.discover.ExploreError
-import com.example.walklog.feature.discover.exploreErrorFor
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -77,7 +75,7 @@ class LogDetailViewModel(
                 .onStart { if (n > 0) emit(LogLoad.Loading) }
                 .catch { e ->
                     if (e !is Exception) throw e
-                    emit(LogLoad.Failed(exploreErrorFor(e)))
+                    emit(if (readsAsMissingLog(e)) LogLoad.Loaded(null) else LogLoad.Failed(isNetworkLoadError(e)))
                 }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), LogLoad.Loading)
@@ -123,7 +121,7 @@ class LogDetailViewModel(
         val save = displayReaction(saved, (load as? LogLoad.Loaded)?.log?.saveCount ?: 0, state.save.pending)
         val content = when (load) {
             LogLoad.Loading -> LogDetailContent.Loading
-            is LogLoad.Failed -> LogDetailContent.Failed(load.error)
+            is LogLoad.Failed -> LogDetailContent.Failed(load.isNetwork)
             is LogLoad.Loaded -> {
                 val log = load.log
                 when {
@@ -335,7 +333,7 @@ class LogDetailViewModel(
     private sealed interface LogLoad {
         data object Loading : LogLoad
         data class Loaded(val log: WalkLog?) : LogLoad
-        data class Failed(val error: ExploreError) : LogLoad
+        data class Failed(val isNetwork: Boolean) : LogLoad
     }
 
     companion object {

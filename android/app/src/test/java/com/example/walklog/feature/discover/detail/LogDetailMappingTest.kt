@@ -1,6 +1,12 @@
 package com.example.walklog.feature.discover.detail
 
 import androidx.compose.ui.unit.dp
+import com.example.walklog.data.InvalidHandleException
+import com.example.walklog.data.NetworkException
+import com.example.walklog.data.NotFoundException
+import com.example.walklog.data.PermissionDeniedException
+import com.example.walklog.data.TooManyRequestsException
+import com.example.walklog.data.UnknownDataException
 import com.example.walklog.data.model.LogPhoto
 import com.example.walklog.data.model.RoutePoint
 import com.example.walklog.data.model.User
@@ -366,6 +372,25 @@ class LogDetailMappingTest {
         assertFalse(flingBlockedAtDock(startValue = 500f, value = 500f, dock = 500f, pixels = 0.4f))
         assertFalse(flingBlockedAtDock(startValue = 0f, value = 480f, dock = 500f, pixels = 0.4f))
         assertFalse(flingBlockedAtDock(startValue = Float.NaN, value = 500f, dock = 500f, pixels = 0.4f))
+    }
+
+    @Test
+    fun `권한 오류와 없다는 오류만 없는 로그로 보고 나머지는 실패로 둔다`() {
+        assertTrue(readsAsMissingLog(PermissionDeniedException()))
+        assertTrue(readsAsMissingLog(NotFoundException()))
+        assertFalse(readsAsMissingLog(NetworkException(null)))
+        assertFalse(readsAsMissingLog(TooManyRequestsException()))
+        assertFalse(readsAsMissingLog(InvalidHandleException("x")))
+        assertFalse(readsAsMissingLog(UnknownDataException(IllegalStateException())))
+        assertFalse(readsAsMissingLog(IllegalStateException()))
+    }
+
+    @Test
+    fun `네트워크 오류만 인터넷 연결 안내로 가른다`() {
+        assertTrue(isNetworkLoadError(NetworkException(null)))
+        assertFalse(isNetworkLoadError(TooManyRequestsException()))
+        assertFalse(isNetworkLoadError(UnknownDataException(IllegalStateException())))
+        assertFalse(isNetworkLoadError(IllegalStateException()))
     }
 
     @Test
