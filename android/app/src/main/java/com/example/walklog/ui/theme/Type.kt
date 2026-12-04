@@ -54,6 +54,8 @@ data class WalkLogTypography(
     val dotHandle: TextStyle,
     // 화면에 쓸 때 대문자로 바꿔서 넣는다 (예: "AUTO TRACKING")
     val eyebrow: TextStyle,
+    // 좋아요 버튼 옆 숫자처럼 버튼 안에 들어가는 숫자
+    val numberAction: TextStyle,
 )
 
 val DefaultWalkLogTypography = WalkLogTypography(
@@ -174,6 +176,13 @@ val DefaultWalkLogTypography = WalkLogTypography(
         fontSize = 13.sp,
         lineHeight = 18.sp,
         letterSpacing = 0.18.em,
+    ),
+    numberAction = TextStyle(
+        fontFamily = BricolageGrotesque,
+        fontWeight = FontWeight.Bold,
+        fontSize = 15.sp,
+        lineHeight = 20.sp,
+        letterSpacing = (-0.02).em,
     ),
 )
 

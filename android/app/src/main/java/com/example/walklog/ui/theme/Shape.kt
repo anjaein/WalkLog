@@ -21,6 +21,13 @@ data class WalkLogShapes(
     val print: CornerBasedShape = RoundedCornerShape(2.dp),
     // 프로필 머리 판: 아래 두 모서리만 둥글다
     val plate: CornerBasedShape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp),
+    // 오른쪽(끝)에 붙는 사이드바는 시작 쪽 두 모서리만 둥글다
+    val sideSheet: CornerBasedShape = RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp),
+    val dialog: CornerBasedShape = RoundedCornerShape(24.dp),
+    val dialogButton: CornerBasedShape = RoundedCornerShape(12.dp),
+    // 로그 상세처럼 사진 위로 올라오는 큰 시트
+    val sheetLarge: CornerBasedShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+    val photo: CornerBasedShape = RoundedCornerShape(12.dp),
 )
 
 internal fun WalkLogShapes.toMaterialShapes() = Shapes(

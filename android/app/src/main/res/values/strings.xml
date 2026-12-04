@@ -119,7 +119,6 @@
     <string name="link_register">등록</string>
     <string name="link_save">저장</string>
     <string name="link_view_log">로그 보기</string>
-    <string name="link_view_on_map">지도에서 보기</string>
     <string name="link_follow">따라 걷기</string>
     <string name="link_stop_walking">그만 걷기</string>
     <string name="link_logout">로그아웃</string>
@@ -296,6 +295,83 @@
     <string name="walk_record_add_place">장소 추가</string>
     <string name="walk_record_add">추가</string>
     <string name="walk_record_visibility">공개 범위</string>
+
+    <!-- 로그 메뉴 -->
+    <string name="log_menu_label">로그 메뉴</string>
+    <string name="log_menu_close">닫기</string>
+    <string name="log_menu_back">뒤로</string>
+    <string name="log_menu_edit">수정</string>
+    <string name="log_menu_visibility">공개 범위</string>
+    <string name="log_menu_share">공유</string>
+    <string name="log_menu_delete">삭제</string>
+    <string name="log_menu_visibility_public">공개</string>
+    <string name="log_menu_visibility_private">나만 보기</string>
+    <string name="log_menu_cancel">취소</string>
+    <string name="log_menu_private_title">나만 보기로 바꿀까요?</string>
+    <string name="log_menu_private_body">이 로그를 저장한 사람도\n더 이상 볼 수 없어요.</string>
+    <string name="log_menu_private_confirm">바꾸기</string>
+    <string name="log_menu_delete_title">로그를 삭제할까요?</string>
+    <string name="log_menu_delete_body">삭제하면 되돌릴 수 없어요</string>
+    <string name="log_menu_delete_confirm">삭제</string>
+
+    <!-- 로그 사진 보기 -->
+    <string name="log_photo_viewer_close">닫기</string>
+    <string name="log_photo_viewer_open_grid">사진 모두 보기</string>
+    <string name="log_photo_viewer_back_to_viewer">사진 보기로 돌아가기</string>
+    <string name="log_photo_viewer_grid_title">사진</string>
+    <string name="log_photo_viewer_photo">%1$s 사진 %2$d</string>
+    <string name="log_photo_viewer_thumb">사진 %1$d</string>
+
+    <!-- 로그 상세 -->
+    <string name="log_detail_loading">로그를 불러오는 중</string>
+    <string name="log_detail_not_found_title">로그를 찾을 수 없어요</string>
+    <string name="log_detail_not_found_body">지워졌거나 볼 수 없는 로그예요</string>
+    <string name="log_detail_error_title">로그를 불러오지 못했어요</string>
+    <string name="log_detail_menu">메뉴</string>
+    <string name="log_detail_save">보관함에 담기</string>
+    <string name="log_detail_unsave">보관함에서 빼기</string>
+    <string name="log_detail_like">좋아요</string>
+    <string name="log_detail_unlike">좋아요 취소</string>
+    <string name="log_detail_follow">따라 걷기</string>
+    <string name="log_detail_view_on_map">지도에서 보기</string>
+    <string name="log_detail_course_map">코스 지도</string>
+    <string name="log_detail_date">%1$s · %2$s</string>
+    <string-array name="log_detail_weekdays">
+        <item>월</item>
+        <item>화</item>
+        <item>수</item>
+        <item>목</item>
+        <item>금</item>
+        <item>토</item>
+        <item>일</item>
+    </string-array>
+    <string name="log_detail_minutes_unit">분</string>
+    <string name="log_detail_km_unit">km</string>
+    <string name="log_detail_photos_label">사진</string>
+    <string name="log_detail_separator">·</string>
+    <string name="log_detail_visibility_public">공개</string>
+    <string name="log_detail_visibility_private">나만 보기</string>
+    <string name="log_detail_like_count">좋아요 %1$d</string>
+    <string name="log_detail_save_count">저장 %1$d</string>
+    <string name="log_detail_photo">사진 %1$d 크게 보기</string>
+    <string name="log_detail_photo_more">사진 %1$d장 더 있음</string>
+    <string name="log_detail_more_count">+%1$d</string>
+    <string name="log_detail_share_stats">%1$d분 · %2$skm</string>
+    <string name="log_detail_share_footer">WalkLog에서 이 산책길을 봤어요</string>
+    <string name="log_detail_toast_saved">보관함에 저장했어요</string>
+    <string name="log_detail_toast_unsaved">보관함에서 뺐어요</string>
+    <string name="log_detail_toast_private">나만 보기로 바꿨어요</string>
+    <string name="log_detail_toast_public">공개로 바꿨어요</string>
+    <string name="log_detail_toast_like_failed">좋아요를 반영하지 못했어요</string>
+    <string name="log_detail_toast_save_failed">보관함에 반영하지 못했어요</string>
+    <string name="log_detail_toast_visibility_failed">공개 범위를 바꾸지 못했어요</string>
+    <string name="log_detail_toast_delete_failed">로그를 삭제하지 못했어요</string>
+    <string name="log_detail_toast_network">인터넷 연결을 확인해 주세요</string>
+    <string name="log_detail_deleting">로그를 삭제하는 중</string>
+    <string name="log_detail_login_title">로그인이 필요해요</string>
+    <string name="log_detail_login_body">로그인하면 좋아요와 저장을 할 수 있어요.</string>
+    <string name="log_detail_login_later">나중에</string>
+    <string name="log_detail_login_confirm">로그인</string>
 
     <!-- 온보딩: 프로필 · 권한 -->
     <string name="onboarding_profile_eyebrow" translatable="false">YOUR PROFILE</string>

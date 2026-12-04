@@ -109,6 +109,29 @@ object WalkLogIcons {
     val User: ImageVector by lazy {
         lineIcon("User", circle(12f, 8f, 4f), "M4.5 20c1.2-3.5 4-5 7.5-5s6.3 1.5 7.5 5")
     }
+    val Heart: ImageVector by lazy {
+        lineIcon("Heart", HEART_PATH)
+    }
+    val HeartFill: ImageVector by lazy {
+        lineIcon("HeartFill", HEART_PATH, filled = true)
+    }
+    val Nav: ImageVector by lazy {
+        lineIcon("Nav", "M20 4 4 11l7 2 2 7z")
+    }
+    val Edit: ImageVector by lazy {
+        lineIcon("Edit", "M4 20h4L19 9l-4-4L4 16z", "m13.5 6.5 4 4")
+    }
+    val Grid: ImageVector by lazy {
+        lineIcon("Grid", "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z")
+    }
+    val Trash: ImageVector by lazy {
+        lineIcon("Trash", "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3")
+    }
+
+    // 채운 삼각형에 느낌표를 구멍으로 뺀 것 (삭제 확인창). tint 한 색으로 그리려고 느낌표를 비웠다
+    val Warning: ImageVector by lazy {
+        filledIcon("Warning", "M12 2.5 1.5 21h21z" + "M11 9h2v6h-2z" + "M11 16.5h2v2h-2z")
+    }
 
     // 비밀번호 보기 · 숨기기 (피그마 icon/eye, 프로토타입 eyeOff)
     val Eye: ImageVector by lazy {
@@ -146,6 +169,8 @@ object WalkLogIcons {
         )
     }
 }
+
+private const val HEART_PATH = "M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"
 
 private const val VIEWPORT = 24f
 private const val STROKE_WIDTH = 2f
