@@ -3,6 +3,7 @@ package com.example.walklog.feature.discover
 import androidx.annotation.StringRes
 import com.example.walklog.R
 import com.example.walklog.data.NetworkException
+import com.example.walklog.data.NotFoundException
 import com.example.walklog.data.PermissionDeniedException
 import com.example.walklog.data.TooManyRequestsException
 import com.example.walklog.data.model.FeedSort
@@ -82,7 +83,7 @@ fun formatDistanceKm(km: Double): String {
 
 fun exploreErrorFor(error: Throwable): ExploreError = when (error) {
     is NetworkException -> ExploreError.NETWORK
-    is PermissionDeniedException -> ExploreError.PERMISSION
+    is PermissionDeniedException, is NotFoundException -> ExploreError.NOT_FOUND
     is TooManyRequestsException -> ExploreError.TOO_MANY_REQUESTS
     else -> ExploreError.UNKNOWN
 }
