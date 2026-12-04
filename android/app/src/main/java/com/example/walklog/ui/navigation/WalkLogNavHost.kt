@@ -379,7 +379,11 @@ fun WalkLogNavHost(
             route = WalkLogRoutes.USER,
             arguments = listOf(navArgument(ARG_USER_ID) { type = NavType.StringType }),
         ) {
-            UserProfileRoute(onBack = back, onOpenPost = { go(WalkLogRoutes.post(it)) })
+            UserProfileRoute(
+                onBack = back,
+                onOpenPost = { go(WalkLogRoutes.post(it)) },
+                onEditProfile = { go(WalkLogRoutes.PROFILE_EDIT) },
+            )
         }
 
         composable(WalkLogRoutes.NOT_FOUND) {
