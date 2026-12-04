@@ -2,6 +2,7 @@ package com.example.walklog.data.log
 
 import com.example.walklog.data.NotFoundException
 import com.example.walklog.data.PermissionDeniedException
+import com.example.walklog.data.cancellationCause
 import com.example.walklog.data.firebase.FirestorePaths
 import com.example.walklog.data.firebase.toFirestore
 import com.example.walklog.data.firebase.walkLogFromFirestore
@@ -13,13 +14,16 @@ import com.example.walklog.data.photo.PhotoRepository
 import com.example.walklog.data.suspendRunCatching
 import com.example.walklog.data.user.UserIds
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.snapshots
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
@@ -41,6 +45,9 @@ class FirebaseLogRepository(
         return logs.document(logId).snapshots().map { snapshot ->
             snapshot.data?.let { walkLogFromFirestore(snapshot.id, it) }
                 ?.takeIf { isVisibleTo(it.visibility, it.authorId, currentUid()) }
+        }.catch { e ->
+            // 보던 로그를 작성자가 나만 보기로 돌리면 보안 규칙이 막는다. 없는 로그와 같게 다뤄 상세는 404, 보관함은 조용히 뺀다
+            if (e.isFirestorePermissionDenied()) emit(null) else throw e
         }.mapDataErrors()
     }
 
@@ -172,6 +179,12 @@ class FirebaseLogRepository(
         // 좋아요 · 저장 수는 트랜잭션으로만 바뀌고, 작성자 · 작성 시각은 처음 값을 지킨다
         val IMMUTABLE_FIELDS = setOf("likeCount", "saveCount", "authorId", "createdAt")
     }
+}
+
+// snapshots() 는 리스너 오류를 cancel(cause = 진짜 오류)로 알려서, 원인 사슬까지 본다
+private fun Throwable.isFirestorePermissionDenied(): Boolean {
+    val cause = if (this is CancellationException) cancellationCause() else this
+    return cause is FirebaseFirestoreException && cause.code == FirebaseFirestoreException.Code.PERMISSION_DENIED
 }
 
 /**
