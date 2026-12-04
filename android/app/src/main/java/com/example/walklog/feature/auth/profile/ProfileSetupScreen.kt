@@ -65,8 +65,8 @@ import com.example.walklog.ui.theme.OnboardingDimensions
 import com.example.walklog.ui.theme.WalkLogTheme
 
 /**
- * ③ 처음 프로필 만들기. 프로필을 만들면 onDone.
- * 뒤로 버튼은 없고, 시스템 뒤로 가기는 로그아웃한 뒤 onExit(시작 화면으로).
+ * ③ 처음 프로필 만들기. 프로필을 만들면 onDone. ④에서 뒤로 돌아왔으면 입력은 잠긴 채 '다음'이 onDone 만 한다.
+ * 뒤로 버튼은 없고, 시스템 뒤로 가기는 로그아웃한 뒤 onExit(시작 화면으로). 프로필을 만든 뒤에는 뒤로 가기를 먹기만 한다.
  */
 @Composable
 fun ProfileSetupRoute(
@@ -87,7 +87,7 @@ fun ProfileSetupRoute(
             }
         }
     }
-    // 저장 중이거나 만든 뒤에는 exit()가 false 라 뒤로 가기를 먹기만 한다
+    // 프로필을 읽는 중 · 저장 중이거나 만든 뒤에는 exit()가 false 라 뒤로 가기를 먹기만 한다
     BackHandler {
         if (viewModel.exit()) onExit()
     }
@@ -247,9 +247,9 @@ private fun SetupArch(uiState: ProfileSetupUiState, plate: Color) {
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        val photo = uiState.pickedPhoto
+        val photo = uiState.pickedPhoto?.toString() ?: uiState.savedPhotoUrl
         when {
-            photo != null -> WalkLogPhoto(photo.toString(), contentDescription = null, modifier = Modifier.fillMaxSize())
+            photo != null -> WalkLogPhoto(photo, contentDescription = null, modifier = Modifier.fillMaxSize())
             else -> Box(Modifier.fillMaxSize().background(colors.background), contentAlignment = Alignment.Center) {
                 val initial = uiState.initial
                 if (initial != null) {

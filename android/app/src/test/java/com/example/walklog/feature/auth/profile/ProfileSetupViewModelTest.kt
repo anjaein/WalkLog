@@ -18,9 +18,10 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -225,12 +226,79 @@ class ProfileSetupViewModelTest {
         assertFalse(state.saving)
         assertTrue(state.created)
         assertFalse(state.canEdit)
-        assertFalse(state.canSubmit)
 
         viewModel.onNameChange("다른 이름")
-        viewModel.submit()
         assertEquals("석두", viewModel.uiState.value.name)
+    }
+
+    @Test
+    fun nextAfterComingBackFromLocationStepOnlyMovesOn() = runBlocking {
+        fillValidForm()
+        viewModel.submit()
+        assertEquals(ProfileSetupEvent.Done, withTimeout(1_000) { viewModel.events.first() })
+
+        // ④에서 뒤로 돌아와 '다음'을 다시 누르면 프로필은 그대로 두고 ④로만 간다
+        assertTrue(viewModel.uiState.value.canSubmit)
+        viewModel.submit()
+        assertEquals(ProfileSetupEvent.Done, withTimeout(1_000) { viewModel.events.first() })
         assertEquals(1, users.created.size)
+    }
+
+    @Test
+    fun existingProfileIsFilledAndNextOnlyMovesOn() = runBlocking {
+        // 앱을 ④부터 열고 뒤로 와서 ③을 새로 그렸다: 이미 있는 프로필을 채우고, '다음'은 다시 만들지 않고 ④로 간다
+        users.existing = User(uid = "u1", name = "석두", handle = "seokdu.walks", photoUrl = null, headerColor = HeaderColor.COBALT)
+        val reopened = ProfileSetupViewModel(auth, users, photos, scope, handleCheckDelayMs = 0L)
+
+        val state = reopened.uiState.value
+        assertEquals("석두", state.name)
+        assertEquals("seokdu.walks", state.handle)
+        assertTrue(state.created)
+        assertTrue(state.canSubmit)
+        reopened.submit()
+        assertEquals(ProfileSetupEvent.Done, withTimeout(1_000) { reopened.events.first() })
+        assertEquals(0, users.created.size)
+    }
+
+    @Test
+    fun backAndNextAreIgnoredWhileLoadingProfile() = runBlocking {
+        val answer = CompletableDeferred<User?>()
+        users.pendingUser = answer
+        val reopened = ProfileSetupViewModel(auth, users, photos, scope, handleCheckDelayMs = 0L)
+
+        val loading = reopened.uiState.value
+        assertTrue(loading.loadingProfile)
+        assertFalse(loading.canEdit)
+        assertFalse(loading.canSubmit)
+        // 읽는 중에 시스템 뒤로 가기를 눌러도 로그아웃하지 않는다
+        assertFalse(reopened.exit())
+        assertEquals(0, auth.signOutCount)
+        reopened.submit()
+        assertNull(withTimeoutOrNull(100) { reopened.events.first() })
+
+        answer.complete(User(uid = "u1", name = "석두", handle = "seokdu.walks", photoUrl = null, headerColor = HeaderColor.COBALT))
+        val loaded = reopened.uiState.value
+        assertFalse(loaded.loadingProfile)
+        assertTrue(loaded.created)
+        assertTrue(loaded.canSubmit)
+        assertEquals(0, users.created.size)
+    }
+
+    @Test
+    fun newAccountUnlocksAfterLoadingFindsNoProfile() {
+        val answer = CompletableDeferred<User?>()
+        users.pendingUser = answer
+        val fresh = ProfileSetupViewModel(auth, users, photos, scope, handleCheckDelayMs = 0L)
+        fresh.onNameChange("석두")
+        assertEquals("", fresh.uiState.value.name)
+
+        answer.complete(null)
+        val state = fresh.uiState.value
+        assertFalse(state.loadingProfile)
+        assertFalse(state.created)
+        assertTrue(state.canEdit)
+        assertTrue(fresh.exit())
+        assertEquals(1, auth.signOutCount)
     }
 
     @Test
@@ -322,7 +390,12 @@ private class FakeUserRepository : UserRepository {
     var pendingAnswer: CompletableDeferred<Boolean>? = null
     var pendingCreate: CompletableDeferred<Unit>? = null
 
-    override fun observeUser(uid: String): Flow<User?> = flowOf(null)
+    var existing: User? = null
+
+    // 있으면 프로필 읽기가 이것이 끝날 때까지 멈춘다
+    var pendingUser: CompletableDeferred<User?>? = null
+
+    override fun observeUser(uid: String): Flow<User?> = flow { emit(pendingUser?.await() ?: existing) }
 
     override suspend fun isHandleAvailable(handle: String): Result<Boolean> {
         checkedHandles += handle

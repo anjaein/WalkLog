@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -50,8 +51,12 @@ data class ProfileSetupUiState(
     val handle: String = "",
     val headerColor: HeaderColor = HeaderColor.COBALT,
     val pickedPhoto: Uri? = null,
+    // 이미 만든 프로필의 사진. 고른 사진이 없을 때 아치에 보인다
+    val savedPhotoUrl: String? = null,
     val handleCheck: HandleCheck = HandleCheck.Idle,
     val saving: Boolean = false,
+    // 이미 만든 프로필이 있는지 읽는 중. 그동안은 새로 만들거나 로그아웃하고 나가지 않는다
+    val loadingProfile: Boolean = false,
     // 프로필을 만들었음. ④로 넘어가는 사이에는 더 고치거나 다시 만들지 않는다
     val created: Boolean = false,
 ) {
@@ -61,11 +66,14 @@ data class ProfileSetupUiState(
     val initial: String?
         get() = trimmedName.takeIf { it.isNotEmpty() }?.let { String(Character.toChars(it.codePointAt(0))) }
 
-    /** 저장 중이거나 이미 만들었으면 이름 · 아이디 · 색 · 사진을 고칠 수 없다. */
-    val canEdit: Boolean get() = !saving && !created
+    /** 프로필을 읽는 중 · 저장 중이거나 이미 만들었으면 이름 · 아이디 · 색 · 사진을 고칠 수 없다. */
+    val canEdit: Boolean get() = !loadingProfile && !saving && !created
 
-    /** '다음'은 이름이 있고 아이디 중복 확인을 통과했을 때만 켜진다. */
-    val canSubmit: Boolean get() = canEdit && trimmedName.isNotEmpty() && handleCheck == HandleCheck.Available
+    /**
+     * '다음'은 이름이 있고 아이디 중복 확인을 통과했을 때만 켜진다.
+     * 이미 만들었으면 ④에서 뒤로 돌아온 것이라, 다시 만들지 않고 ④로만 보내도록 켜 둔다.
+     */
+    val canSubmit: Boolean get() = !loadingProfile && (created || (canEdit && trimmedName.isNotEmpty() && handleCheck == HandleCheck.Available))
 }
 
 sealed interface ProfileSetupEvent {
@@ -88,6 +96,32 @@ class ProfileSetupViewModel(
 ) : ViewModel(scope) {
     private val state = MutableStateFlow(ProfileSetupUiState())
     val uiState: StateFlow<ProfileSetupUiState> = state.asStateFlow()
+
+    init {
+        // ④에서 뒤로 왔는데 아래에 ③이 없었으면(앱을 ④부터 열었거나 기존 계정 로그인) ③을 새로 그린 것이다.
+        // 이미 만든 프로필을 채워 두고, '다음'은 다시 만들지 않고 ④로만 보낸다
+        // 다 읽기 전에 '다음'이나 뒤로 가기를 받으면 있는 프로필을 다시 만들려 하거나 로그아웃해 버린다
+        authRepository.currentUserIdNow()?.let { uid ->
+            state.update { it.copy(loadingProfile = true) }
+            viewModelScope.launch {
+                val user = runCatching { userRepository.observeUser(uid).first() }.getOrNull()
+                state.update {
+                    when {
+                        user == null || it.saving || it.created -> it.copy(loadingProfile = false)
+                        else -> it.copy(
+                            name = user.name,
+                            handle = user.handle,
+                            headerColor = user.headerColor,
+                            savedPhotoUrl = user.photoUrl,
+                            handleCheck = HandleCheck.Idle,
+                            loadingProfile = false,
+                            created = true,
+                        )
+                    }
+                }
+            }
+        }
+    }
 
     private val eventChannel = Channel<ProfileSetupEvent>(Channel.BUFFERED)
     val events: Flow<ProfileSetupEvent> = eventChannel.receiveAsFlow()
@@ -134,6 +168,11 @@ class ProfileSetupViewModel(
 
     fun submit() {
         val current = state.value
+        if (current.loadingProfile) return
+        if (current.created) {
+            eventChannel.trySend(ProfileSetupEvent.Done)
+            return
+        }
         if (!current.canSubmit) return
         state.update { it.copy(saving = true) }
         viewModelScope.launch {
@@ -182,13 +221,13 @@ class ProfileSetupViewModel(
 
     /**
      * 시스템 뒤로 가기: ③에는 뒤로 버튼이 없고, 뒤로 가면 로그인을 풀고 시작 화면으로 돌아간다. 나갔으면 true.
-     * 저장 중이거나 이미 만들었으면 아무것도 하지 않고 false.
+     * 프로필을 읽는 중 · 저장 중이거나 이미 만들었으면 아무것도 하지 않고 false.
      * 저장 중에 막는 까닭: 기다리기를 취소해도 Firestore 트랜잭션은 서버에서 커밋될 수 있어,
      * 나가면 '프로필은 있는데 사진은 지워지고 로그아웃된' 상태가 된다.
      */
     fun exit(): Boolean {
         val current = state.value
-        if (current.saving || current.created) return false
+        if (current.loadingProfile || current.saving || current.created) return false
         checkJob?.cancel()
         discardUploaded()
         authRepository.signOut()
