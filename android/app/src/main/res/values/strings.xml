@@ -186,7 +186,11 @@
     <string name="settings_about_message">WalkLog %1$s</string>
     <string name="settings_logout_title">로그아웃할까요?</string>
     <string name="settings_logout_body">다시 로그인하면 기록을 그대로 볼 수 있어요.</string>
-    <string name="settings_delete_not_ready">계정 삭제는 아직 준비 중이에요</string>
+    <string name="settings_delete_title">계정을 삭제할까요?</string>
+    <string name="settings_delete_body">삭제하면 되돌릴 수 없어요.\n로그와 기록은 모두 지워져요. 올린 사진 파일은 남을 수 있어요. 사진까지 지우려면 탈퇴하기 전에 GitHub 이슈로 요청해 주세요.</string>
+    <string name="settings_delete_confirm">삭제</string>
+    <string name="settings_relogin_title">보안을 위해 다시 로그인한 뒤 삭제해 주세요</string>
+    <string name="settings_relogin_confirm">확인</string>
 
     <!-- 프로필 -->
     <string name="profile_missing">프로필을 아직 만들지 않았어요</string>
