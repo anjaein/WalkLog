@@ -157,7 +157,6 @@ fun SettingsScreen(
     var showVisibilitySheet by remember { mutableStateOf(false) }
     var showSignOutDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
-    val languageMessage = stringResource(R.string.settings_language_only_korean)
     val aboutMessage = stringResource(R.string.settings_about_message, BuildConfig.VERSION_NAME)
     fun show(message: String) = scope.launch { snackbar.showSnackbar(message) }
 
@@ -198,8 +197,6 @@ fun SettingsScreen(
                             value = uiState.user?.let { stringResource(it.defaultVisibility.labelRes()) },
                             onClick = { if (uiState.user != null) showVisibilitySheet = true },
                         )
-                        RowDivider()
-                        SettingsRow(stringResource(R.string.settings_language), stringResource(R.string.settings_language_korean), onClick = { show(languageMessage) })
                         RowDivider()
                         SettingsRow(stringResource(R.string.screen_terms), null, onClick = onOpenTerms)
                         RowDivider()
