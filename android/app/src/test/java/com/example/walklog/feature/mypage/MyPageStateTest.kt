@@ -155,7 +155,8 @@ class MyPageStateTest {
     fun frequentRoutesStartFromTheMostWalkedPlaceAndCountTheRest() {
         fun log(id: String, place: String, startedAt: Long) = LogItem(
             id = id, authorId = "u1", title = id, startedAt = startedAt, minutes = 10, coverUrl = null,
-            route = listOf(GeoPoint(37.55, 126.90), GeoPoint(37.56, 126.91 + startedAt / 1000.0)), isPrivate = false, place = place,
+            routeSegments = listOf(listOf(GeoPoint(37.55, 126.90), GeoPoint(37.56, 126.91 + startedAt / 1000.0))), isPrivate = false,
+            distanceText = "1.0", likeCount = 0, isMine = false, place = place,
         )
         val logs = listOf(
             log("a1", "망원", 1), log("a2", "망원", 5), log("b1", "연남", 2),
@@ -165,7 +166,7 @@ class MyPageStateTest {
         val result = frequentRoutes(logs, limit = 3)
 
         // 망원 두 번(최근 것부터) → 나머지는 최근 순
-        assertEquals(listOf(logs[1].route, logs[0].route, logs[5].route), result.routes)
+        assertEquals(listOf(logs[1].routeSegments, logs[0].routeSegments, logs[5].routeSegments), result.routes)
         assertEquals(3, result.more)
     }
 }
