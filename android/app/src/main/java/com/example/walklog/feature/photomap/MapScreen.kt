@@ -1,18 +1,10 @@
 package com.example.walklog.feature.photomap
 
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.PageSize
-import androidx.compose.foundation.pager.PagerDefaults
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -22,18 +14,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import com.example.walklog.ui.theme.WalkMapDimensions
@@ -45,10 +30,6 @@ import com.example.walklog.data.model.LogPhoto
 import com.example.walklog.domain.SharedCourse
 import com.example.walklog.ui.components.*
 import com.example.walklog.ui.theme.WalkLogTheme
-import kotlinx.coroutines.launch
-import kotlin.math.abs
-import androidx.compose.ui.graphics.lerp as lerpColor
-import androidx.compose.ui.unit.lerp as lerpDp
 
 @Composable
 internal fun MapScreen(
@@ -67,7 +48,6 @@ internal fun MapScreen(
     val colors = WalkLogTheme.colors
     val spacing = WalkLogTheme.spacing
     val type = WalkLogTheme.typography
-    val motion = WalkLogTheme.motion
     val groups = MapCourseGroup.entries.filter { state.groups[it].orEmpty().isNotEmpty() ||
         (state.signedIn && it != MapCourseGroup.PUBLIC) }.sortedBy { it != MapCourseGroup.SAVED }
     val candidates = groups.flatMap { group -> state.groups[group].orEmpty().map { group to it } }
@@ -90,62 +70,9 @@ internal fun MapScreen(
         else -> null
     }
     if (!showMap) {
-        Column(
-            Modifier.fillMaxSize().background(colors.mapBackground).statusBarsPadding().navigationBarsPadding()
-                .padding(horizontal = spacing.gutter).padding(top = spacing.s12, bottom = mapNavClearance() + spacing.s4),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.screen_map), style = type.display, color = colors.mapInk)
-                MapViewToggle(false, onToggleMap)
-            }
-            Spacer(Modifier.height(spacing.s12))
-            Crossfade(
-                targetState = selected?.course,
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                animationSpec = tween(motion.duration, easing = motion.easeOut),
-                label = "coursePreview",
-            ) { course ->
-                WalkRouteMap(
-                    course?.routeSegments.orEmpty(), Modifier.fillMaxSize(),
-                    preview = true, dark = true, rounded = false, showEmpty = false,
-                )
-            }
-            if (state.loading) CircularProgressIndicator(color = colors.mapInk)
-            error?.let { Text(stringResource(it), style = type.label, color = colors.mapInkSecondary) }
-            if (state.loadFailed) PillButton(stringResource(R.string.walk_retry), viewModel::retry, size = PillSize.SMALL)
-            selected?.let { course ->
-                val members = state.groups[candidateGroup].orEmpty()
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(spacing.s4)) {
-                    Text(
-                        stringResource(R.string.walk_map_group_position, stringResource(candidateGroup.label),
-                            (members.indexOf(course) + 1).coerceAtLeast(1), members.size),
-                        modifier = Modifier.clickable {
-                            if (groups.isNotEmpty()) viewModel.selectGroup(groups[(groups.indexOf(candidateGroup) + 1) % groups.size])
-                        },
-                        style = type.caption, color = colors.mapInkSecondary,
-                    )
-                    Crossfade(
-                        targetState = course,
-                        animationSpec = tween(motion.duration, easing = motion.easeOut),
-                        label = "courseDetails",
-                    ) { item ->
-                        Column(horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(spacing.s4)) {
-                            Text(item.log.title, style = type.title, color = colors.mapInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(item.metadata(), style = type.caption, color = colors.mapInkSecondary)
-                        }
-                    }
-                }
-            }
-            CourseDial(candidates, index) { next -> viewModel.selectCourse(next.first, next.second.log.id) }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing.s12)) {
-                PillButton(stringResource(R.string.walk_map_today_log), onStartRecord, Modifier.weight(.9f),
-                    style = PillStyle.TOMATO, trailingIcon = WalkLogIcons.ChevronRight)
-                DirectionButton(stringResource(R.string.walk_map_follow_course), { selected?.let { onFollow(it.log.id) } },
-                    Modifier.weight(1.1f), enabled = selected != null)
-            }
-        }
+        MapDialScreen(
+            state, candidates, index, error, onToggleMap, viewModel::selectCourse, viewModel::retry, onStartRecord, onFollow,
+        )
         return
     }
 
@@ -241,97 +168,10 @@ internal fun MapScreen(
     }
 }
 
-private val MapCourseGroup.label: Int
-    get() = when (this) {
-        MapCourseGroup.PUBLIC -> R.string.walk_map_public
-        MapCourseGroup.SAVED -> R.string.walk_map_saved
-        MapCourseGroup.MINE -> R.string.walk_map_mine
-    }
-
 @Composable
 private fun MapCourse.metadata(): String {
     val summary = stringResource(R.string.walk_course_summary, course.distanceMeters / 1000, log.minutes)
     return listOf(log.place, summary).filter(String::isNotBlank).joinToString(" · ")
-}
-
-@Composable
-private fun CourseDial(courses: List<Pair<MapCourseGroup, MapCourse>>, index: Int, select: (Pair<MapCourseGroup, MapCourse>) -> Unit) {
-    val colors = WalkLogTheme.colors
-    val spacing = WalkLogTheme.spacing
-    val hairline = WalkLogTheme.sizes.hairline
-    val motion = WalkLogTheme.motion
-    val onSelect by rememberUpdatedState(select)
-    val currentCourses by rememberUpdatedState(courses)
-    val selectedIndex by rememberUpdatedState(index)
-    if (index !in courses.indices) return
-    val pager = rememberPagerState(initialPage = index) { courses.size }
-    val scope = rememberCoroutineScope()
-    val snapAnimation = tween<Float>(motion.duration, easing = motion.easeOut)
-    val courseKeys = courses.map { "${it.first}:${it.second.log.id}" }
-    LaunchedEffect(index, courseKeys) {
-        if (pager.settledPage != index) pager.animateScrollToPage(index, animationSpec = snapAnimation)
-    }
-    LaunchedEffect(pager) {
-        snapshotFlow { pager.isScrollInProgress to pager.settledPage }.collect { (scrolling, page) ->
-            if (!scrolling && page != selectedIndex) currentCourses.getOrNull(page)?.let(onSelect)
-        }
-    }
-    BoxWithConstraints(Modifier.fillMaxWidth().height(WalkMapDimensions.dialHeight)) {
-        val centerPadding = ((maxWidth - WalkMapDimensions.dialSpacing) / 2).coerceAtLeast(Dp.Hairline)
-        Canvas(Modifier.fillMaxSize()) {
-            drawArc(colors.mapHairline, 204f, 132f, false, Offset(-size.width * .15f, size.height * .4f),
-                Size(size.width * 1.3f, size.height * 3f), style = androidx.compose.ui.graphics.drawscope.Stroke(hairline.toPx()))
-        }
-        HorizontalPager(
-            state = pager,
-            modifier = Modifier.fillMaxSize(),
-            pageSize = PageSize.Fixed(WalkMapDimensions.dialSpacing),
-            contentPadding = PaddingValues(horizontal = centerPadding),
-            beyondViewportPageCount = 2,
-            key = { courseKeys[it] },
-            verticalAlignment = Alignment.Top,
-            flingBehavior = PagerDefaults.flingBehavior(state = pager, snapAnimationSpec = snapAnimation),
-        ) { page ->
-            val candidate = courses[page]
-            val distance = { abs(pager.currentPage - page + pager.currentPageOffsetFraction).coerceAtMost(2f) }
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                Box(
-                    Modifier.size(WalkMapDimensions.dialCenterSize).graphicsLayer {
-                        val offset = distance()
-                        val diameter = courseDialDiameter(offset)
-                        scaleX = diameter / WalkMapDimensions.dialCenterSize
-                        scaleY = scaleX
-                        translationY = (WalkMapDimensions.dialTop + WalkMapDimensions.dialDrop * offset +
-                            (diameter - WalkMapDimensions.dialCenterSize) / 2).toPx()
-                    }
-                    .clip(WalkLogTheme.shapes.pill).background(colors.mapBackground)
-                    .drawWithContent {
-                        drawContent()
-                        val offset = distance()
-                        val scale = courseDialDiameter(offset) / WalkMapDimensions.dialCenterSize
-                        val width = lerpDp(spacing.s2, hairline, offset.coerceAtMost(1f)).toPx() / scale
-                        drawCircle(lerpColor(colors.mapInk, colors.mapHairline, offset.coerceAtMost(1f)),
-                            radius = (size.minDimension - width) / 2, style = Stroke(width))
-                    }
-                    .semantics { contentDescription = candidate.second.log.title }
-                    .selectable(page == pager.currentPage, role = Role.RadioButton) {
-                        scope.launch { pager.animateScrollToPage(page, animationSpec = snapAnimation) }
-                    },
-                ) {
-                    WalkRouteMap(
-                        candidate.second.course.routeSegments, Modifier.fillMaxSize(),
-                        preview = true, dark = true, rounded = false, mini = true, showEmpty = false,
-                    )
-                }
-            }
-        }
-    }
-}
-
-private fun courseDialDiameter(distance: Float): Dp = if (distance <= 1f) {
-    lerpDp(WalkMapDimensions.dialCenterSize, WalkMapDimensions.dialNeighborSize, distance)
-} else {
-    lerpDp(WalkMapDimensions.dialNeighborSize, WalkMapDimensions.dialOuterSize, distance - 1f)
 }
 
 @Composable
@@ -388,7 +228,7 @@ internal fun MapBottomSheet(modifier: Modifier = Modifier, onHandle: (() -> Unit
 }
 
 @Composable
-private fun mapNavClearance() = WalkLogTheme.sizes.run { navBarItemHeight + navBarPadding * 2 + navBarBottom }
+internal fun mapNavClearance() = WalkLogTheme.sizes.run { navBarItemHeight + navBarPadding * 2 + navBarBottom }
 
 @Composable
 private fun DirectionButton(text: String, onClick: () -> Unit, modifier: Modifier, size: PillSize = PillSize.LARGE, enabled: Boolean = true) {

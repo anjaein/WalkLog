@@ -278,7 +278,10 @@
     <string name="walk_map_simulated">모의 지도</string>
     <string name="walk_map_today_log">오늘의 로그</string>
     <string name="walk_map_today_summary">%1$d분 걸음 · 사진 %2$d</string>
-    <string name="walk_map_group_position">%1$s · %2$d/%3$d</string>
+    <string name="walk_map_group_position">%1$s · %2$s</string>
+    <string name="walk_map_group_count">%1$d / %2$d</string>
+    <string name="walk_map_course_meta">%1$.1fkm · %2$d분</string>
+    <string name="walk_map_course_dial">코스 고르기</string>
     <string name="walk_map_follow_course">이 코스 따라 걷기</string>
     <string name="walk_map_toggle_sheet">코스 시트 올리기 또는 내리기</string>
     <string name="walk_follow_km">%1$.1f</string>

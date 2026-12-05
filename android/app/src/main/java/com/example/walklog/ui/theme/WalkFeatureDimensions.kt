@@ -17,13 +17,29 @@ internal object WalkMapDimensions {
     val pinCardWidth = 144.dp
     val pinCardPhotoHeight = 82.dp
     val courseCardWidth = 300.dp
+    // 지도 탭 첫 화면(코스 다이얼). 프로토타입 screens-map.css .mp-card 값
+    val dialHeaderTop = 14.dp
+    val dialCourseMinHeight = 180.dp
     val dialHeight = 106.dp
-    val dialCenterSize = 64.dp
+    // 원들은 반지름 300 원 위에 15도 간격으로 놓이고, 고른 원의 중심이 다이얼 위에서 40 아래에 온다
+    val dialRadius = 300.dp
+    val dialCenterTop = 40.dp
+    val dialItemSize = 64.dp
     val dialNeighborSize = 48.dp
     val dialOuterSize = 36.dp
-    val dialSpacing = 74.dp
-    val dialTop = 8.dp
-    val dialDrop = 17.dp
+    val dialRing = 1.5.dp
+    val dialRouteWidth = 1.5.dp
+    val dialTickWidth = 1.5.dp
+    val dialSwipeThreshold = 40.dp
+    val dialCourseStartDot = 14.dp
+    val dialCourseStartRing = 2.5.dp
+    val dialCourseEndDot = 16.dp
+    val dialCoursePhotoDot = 10.dp
+    const val dialStepDegrees = 15f
+    const val dialArcLimitDegrees = 52f
+    // 큰 코스 칸은 가로가 세로의 1.05배를 넘지 않고, 선은 안쪽 4% 여백 안에 그린다
+    const val dialCourseMaxAspect = 1.05f
+    const val dialCoursePadding = .04f
     val toggleItemWidth = 48.dp
     val toggleItemHeight = 40.dp
     val photoPinSize = 40.dp
