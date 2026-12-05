@@ -75,6 +75,8 @@ fun SettingsRoute(
     onOpenProfileEdit: () -> Unit,
     onSignedOut: () -> Unit,
     onSignIn: () -> Unit,
+    onOpenTerms: () -> Unit,
+    onOpenPrivacy: () -> Unit,
     viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -114,6 +116,8 @@ fun SettingsRoute(
             onSignedOut()
         },
         onSignIn = onSignIn,
+        onOpenTerms = onOpenTerms,
+        onOpenPrivacy = onOpenPrivacy,
         onDeleteAccount = viewModel::deleteAccount,
         onRelogin = {
             if (showReloginDialog) {
@@ -140,6 +144,8 @@ fun SettingsScreen(
     onSetVisibility: (Visibility) -> Unit,
     onSignOut: () -> Unit,
     onSignIn: () -> Unit,
+    onOpenTerms: () -> Unit,
+    onOpenPrivacy: () -> Unit,
     onDeleteAccount: () -> Unit,
     onRelogin: () -> Unit,
     onDismissRelogin: () -> Unit,
@@ -194,6 +200,10 @@ fun SettingsScreen(
                         )
                         RowDivider()
                         SettingsRow(stringResource(R.string.settings_language), stringResource(R.string.settings_language_korean), onClick = { show(languageMessage) })
+                        RowDivider()
+                        SettingsRow(stringResource(R.string.screen_terms), null, onClick = onOpenTerms)
+                        RowDivider()
+                        SettingsRow(stringResource(R.string.screen_privacy), null, onClick = onOpenPrivacy)
                         RowDivider()
                         SettingsRow(stringResource(R.string.settings_about), BuildConfig.VERSION_NAME, onClick = { show(aboutMessage) })
                     }
@@ -438,7 +448,7 @@ private fun SettingsScreenPreview() {
             SettingsUiState.Ready(PreviewMe), LocationAccess.PRECISE, remember { SnackbarHostState() },
             isDeletingAccount = false, showReloginDialog = false,
             onBack = {}, onOpenProfileEdit = {}, onOpenAppSettings = {}, onSetVisibility = {}, onSignOut = {}, onSignIn = {},
-            onDeleteAccount = {}, onRelogin = {}, onDismissRelogin = {},
+            onOpenTerms = {}, onOpenPrivacy = {}, onDeleteAccount = {}, onRelogin = {}, onDismissRelogin = {},
         )
     }
 }

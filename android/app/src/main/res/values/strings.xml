@@ -6,7 +6,6 @@
     <string name="onboarding_terms_line">계속하면 %1$s과 %2$s에 동의하게 돼요</string>
     <string name="onboarding_terms_link">이용약관</string>
     <string name="onboarding_privacy_link">개인정보 처리방침</string>
-    <string name="onboarding_terms_soon">약관은 앱에서 볼 수 있어요</string>
     <string name="onboarding_google_failed">Google 로그인에 실패했어요. 다시 해 주세요</string>
     <string name="onboarding_google_email_in_use">이 이메일은 이미 이메일 로그인으로 가입돼 있어요</string>
     <string name="onboarding_deck_year">\'26</string>
@@ -59,6 +58,8 @@
     <string name="screen_archive">보관함</string>
     <string name="screen_settings">설정</string>
     <string name="screen_profile_edit">프로필 편집</string>
+    <string name="screen_terms">이용약관</string>
+    <string name="screen_privacy">개인정보 처리방침</string>
     <string name="screen_log">로그 상세</string>
     <string name="screen_record_time">로그 남기기</string>
     <string name="screen_record_course">코스와 사진 · 글쓰기</string>
@@ -182,7 +183,7 @@
     <string name="settings_language">언어</string>
     <string name="settings_language_korean">한국어</string>
     <string name="settings_language_only_korean">지금은 한국어만 쓸 수 있어요</string>
-    <string name="settings_about">앱 정보 · 약관</string>
+    <string name="settings_about">앱 정보</string>
     <string name="settings_about_message">WalkLog %1$s</string>
     <string name="settings_logout_title">로그아웃할까요?</string>
     <string name="settings_logout_body">다시 로그인하면 기록을 그대로 볼 수 있어요.</string>

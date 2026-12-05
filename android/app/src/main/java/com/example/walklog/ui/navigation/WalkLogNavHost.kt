@@ -27,6 +27,8 @@ import com.example.walklog.feature.auth.permission.LocationPermissionRoute
 import com.example.walklog.feature.auth.permission.OtherPermissionsRoute
 import com.example.walklog.feature.auth.permission.ReadyRoute
 import com.example.walklog.feature.auth.profile.ProfileSetupRoute
+import com.example.walklog.feature.auth.terms.TermsDocument
+import com.example.walklog.feature.auth.terms.TermsScreen
 import com.example.walklog.feature.discover.ExploreScreen
 import com.example.walklog.feature.discover.SearchScreen
 import com.example.walklog.feature.discover.detail.LogDetailScreen
@@ -118,6 +120,8 @@ fun WalkLogNavHost(
                 WalkLogRoutes.ONBOARDING_FIRST_STEP -> StartRoute(
                     onEmail = { move { openOnboardingStep(WalkLogRoutes.ONBOARDING_EMAIL_STEP) } },
                     onSignedIn = onSignedIn,
+                    onOpenTerms = { move { openTermsDocument(WalkLogRoutes.TERMS) } },
+                    onOpenPrivacy = { move { openTermsDocument(WalkLogRoutes.PRIVACY) } },
                 )
                 WalkLogRoutes.ONBOARDING_EMAIL_STEP -> EmailLoginRoute(
                     onBack = onBack,
@@ -173,6 +177,13 @@ fun WalkLogNavHost(
                 onSignedIn = { next -> onboarding.fromTop(entry.id) { signedIn(next) } },
             )
         }
+        // 뒤로 버튼을 빠르게 두 번 눌러도 약관 화면만 빠지게, 맨 앞일 때만 뺀다(시작 화면 · 설정 어디서 열었든)
+        composable(WalkLogRoutes.TERMS) { entry ->
+            TermsScreen(TermsDocument.TERMS_OF_SERVICE, onBack = { onboarding.fromTop(entry.id) { pop() } })
+        }
+        composable(WalkLogRoutes.PRIVACY) { entry ->
+            TermsScreen(TermsDocument.PRIVACY_POLICY, onBack = { onboarding.fromTop(entry.id) { pop() } })
+        }
 
         // ── 홈 탭 (feature/mypage) ─────────────────────────
         composable(WalkLogRoutes.HOME) {
@@ -207,6 +218,8 @@ fun WalkLogNavHost(
                 onOpenProfileEdit = { go(WalkLogRoutes.PROFILE_EDIT) },
                 onSignedOut = { navController.restartOnboarding() },
                 onSignIn = { navController.restartOnboarding() },
+                onOpenTerms = { go(WalkLogRoutes.TERMS) },
+                onOpenPrivacy = { go(WalkLogRoutes.PRIVACY) },
             )
         }
         composable(WalkLogRoutes.PROFILE_EDIT) {
