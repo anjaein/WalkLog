@@ -15,6 +15,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
@@ -28,10 +29,31 @@ class SettingsViewModelTest {
     // Unconfined 라 launch 가 바로 돌고, 가짜 저장소가 멈추지 않으면 함수가 끝날 때 결과까지 나와 있다
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
     private val auth = FakeAuthRepository()
-    private val viewModel = SettingsViewModel(auth, FakeUserRepository(), FakeLanguageRepository(), scope)
+    private val language = FakeLanguageRepository()
+    private val viewModel = SettingsViewModel(auth, FakeUserRepository(), language, scope)
 
     @After
     fun tearDown() = scope.cancel()
+
+    @Test
+    fun setLanguageSavesAndShowsChoice() {
+        scope.launch { viewModel.uiState.collect {} }
+
+        viewModel.setLanguage(AppLanguage.ENGLISH)
+
+        assertEquals(AppLanguage.ENGLISH, language.current())
+        assertEquals(AppLanguage.ENGLISH, (viewModel.uiState.value as SettingsUiState.Ready).language)
+    }
+
+    @Test
+    fun refreshLanguageReadsChangeMadeOutsideApp() {
+        scope.launch { viewModel.uiState.collect {} }
+
+        language.set(AppLanguage.KOREAN)
+        viewModel.refreshLanguage()
+
+        assertEquals(AppLanguage.KOREAN, (viewModel.uiState.value as SettingsUiState.Ready).language)
+    }
 
     @Test
     fun repeatCallsWhileDeletingAreIgnored() {
