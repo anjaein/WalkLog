@@ -70,10 +70,12 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
@@ -605,11 +607,18 @@ private fun ResultCount(count: Int) {
         modifier = Modifier.padding(top = spacing.s4),
         horizontalArrangement = Arrangement.spacedBy(spacing.s4),
     ) {
-        Text(stringResource(R.string.search_count_label), style = typography.label, color = colors.inkTertiary, modifier = Modifier.alignByBaseline())
-        Row(modifier = Modifier.alignByBaseline()) {
-            Text(count.toString(), style = typography.numberMeta, color = colors.inkTertiary, modifier = Modifier.alignByBaseline())
-            Text(stringResource(R.string.search_count_unit), style = typography.label, color = colors.inkTertiary, modifier = Modifier.alignByBaseline())
+        // 영어는 "1 log" / "12 logs" 처럼 숫자 자리가 언어마다 달라서, 문구 하나로 받고 숫자에만 숫자 글꼴을 입힌다
+        val label = pluralStringResource(R.plurals.search_count, count, count)
+        val number = count.toString()
+        val numberStart = label.indexOf(number)
+        val numberStyle = typography.numberMeta.toSpanStyle()
+        val text = remember(label, numberStyle) {
+            buildAnnotatedString {
+                append(label)
+                if (numberStart >= 0) addStyle(numberStyle, numberStart, numberStart + number.length)
+            }
         }
+        Text(text, style = typography.label, color = colors.inkTertiary, modifier = Modifier.alignByBaseline())
         Text(stringResource(R.string.explore_meta_separator), style = typography.label, color = colors.inkTertiary, modifier = Modifier.alignByBaseline())
         Text(stringResource(R.string.search_sort_recent), style = typography.label, color = colors.inkTertiary, modifier = Modifier.alignByBaseline())
     }

@@ -41,6 +41,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -197,7 +198,7 @@ private fun MyLogsWidget(logs: List<LogItem>, onClick: () -> Unit, modifier: Mod
     MiniWidget(
         title = stringResource(R.string.screen_my_logs),
         count = logs.size,
-        unit = stringResource(R.string.home_logs_unit),
+        unit = pluralStringResource(R.plurals.home_logs_unit, logs.size),
         background = colors.surface,
         onClick = onClick,
         modifier = modifier,
