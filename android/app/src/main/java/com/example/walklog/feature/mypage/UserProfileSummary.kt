@@ -43,9 +43,9 @@ fun usualWalkTime(startTimes: List<Long>, zone: TimeZone = TimeZone.getDefault()
     return times.first { counts.getValue(it) == most }
 }
 
-/** 자주 걷는 길: 많이 걸은 동네 순으로 길 모양 몇 개와, 보여 주지 못한 나머지 동네 수. */
+/** 자주 걷는 길: 많이 걸은 동네 순으로 길 모양(GPS 구간 묶음) 몇 개와, 보여 주지 못한 나머지 로그 수. */
 @Immutable
-data class FrequentRoutes(val routes: List<List<GeoPoint>>, val more: Int) {
+data class FrequentRoutes(val routes: List<List<List<GeoPoint>>>, val more: Int) {
     companion object {
         val Empty = FrequentRoutes(emptyList(), 0)
     }
@@ -56,12 +56,12 @@ data class FrequentRoutes(val routes: List<List<GeoPoint>>, val more: Int) {
  * 동네가 비어 있는 로그는 한 번 걸은 동네로 센다. [FrequentRoutes.more]는 보여 주지 못한 나머지 로그 수다.
  */
 fun frequentRoutes(logs: List<LogItem>, limit: Int = FREQUENT_ROUTE_LIMIT): FrequentRoutes {
-    val drawable = logs.filter { it.route.size >= 2 }
+    val drawable = logs.filter { log -> log.routeSegments.sumOf { it.size } >= 2 }
     val placeCounts = drawable.groupingBy { it.place.trim().ifEmpty { it.id } }.eachCount()
     val ordered = drawable.sortedWith(
         compareByDescending<LogItem> { placeCounts.getValue(it.place.trim().ifEmpty { it.id }) }.thenByDescending { it.startedAt },
     )
-    return FrequentRoutes(ordered.take(limit).map { it.route }, (ordered.size - limit).coerceAtLeast(0))
+    return FrequentRoutes(ordered.take(limit).map { it.routeSegments }, (ordered.size - limit).coerceAtLeast(0))
 }
 
 /** 따라 걸은 사람. 따라 걷기 기록을 아직 저장하지 않아서 지금은 늘 비어 있다. */
