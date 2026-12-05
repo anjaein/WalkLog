@@ -1,5 +1,7 @@
 package com.example.walklog.feature.discover.detail
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.dp
 import com.example.walklog.data.InvalidHandleException
 import com.example.walklog.data.NetworkException
@@ -407,5 +409,37 @@ class LogDetailMappingTest {
     fun `작성자 줄은 시트가 늘 펼쳐진 화면이면 다 보이고 높이가 0이면 칸도 0이다`() {
         assertEquals(120, sheetAuthorVisibleHeight(value = Float.POSITIVE_INFINITY, fullHeight = 120))
         assertEquals(0, sheetAuthorVisibleHeight(value = 50f, fullHeight = 0))
+    }
+
+    @Test
+    fun `사진 위 작성자 박스는 시트가 덜 드러났을 때만 누르기를 맡는다`() {
+        assertTrue(heroAuthorActive(collapsed = false, revealed = false))
+        assertFalse(heroAuthorActive(collapsed = false, revealed = true))
+        assertFalse(heroAuthorActive(collapsed = true, revealed = false))
+        assertFalse(heroAuthorActive(collapsed = true, revealed = true))
+    }
+
+    private val authorBox = Rect(left = 20f, top = 300f, right = 160f, bottom = 330f)
+
+    @Test
+    fun `박스 안을 누르고 떼면 탭을 넘긴다`() {
+        assertTrue(isHeroAuthorTap(true, authorBox, down = Offset(30f, 310f), up = Offset(32f, 312f)))
+        // 사진 쪽 왼끝과 아이디 쪽 오른끝 모두 한 박스다
+        assertTrue(isHeroAuthorTap(true, authorBox, down = Offset(20f, 300f), up = Offset(20f, 300f)))
+        assertTrue(isHeroAuthorTap(true, authorBox, down = Offset(159f, 329f), up = Offset(159f, 329f)))
+    }
+
+    @Test
+    fun `박스 밖이거나 밖에서 떼면 넘기지 않는다`() {
+        assertFalse(isHeroAuthorTap(true, authorBox, down = Offset(200f, 310f), up = Offset(200f, 310f)))
+        assertFalse(isHeroAuthorTap(true, authorBox, down = Offset(30f, 290f), up = Offset(30f, 290f)))
+        assertFalse(isHeroAuthorTap(true, authorBox, down = Offset(30f, 310f), up = Offset(170f, 310f)))
+        assertFalse(isHeroAuthorTap(true, authorBox, down = Offset(170f, 310f), up = Offset(30f, 310f)))
+    }
+
+    @Test
+    fun `박스가 꺼졌거나 자리를 모르면 넘기지 않는다`() {
+        assertFalse(isHeroAuthorTap(false, authorBox, down = Offset(30f, 310f), up = Offset(30f, 310f)))
+        assertFalse(isHeroAuthorTap(true, null, down = Offset(30f, 310f), up = Offset(30f, 310f)))
     }
 }

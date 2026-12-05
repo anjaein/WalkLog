@@ -25,8 +25,10 @@ import androidx.compose.foundation.gestures.ScrollScope
 import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -71,6 +73,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -82,6 +85,8 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -474,6 +479,11 @@ private fun LoadedLogDetail(
             { (scroll.value / travelPx).coerceIn(0f, 1f) }
         }
         val revealed by remember(revealPx) { derivedStateOf { scroll.value > revealPx } }
+        val heroAuthorOn = heroAuthorActive(layout.collapsed, revealed)
+        val currentHeroAuthorOn by rememberUpdatedState(heroAuthorOn)
+        val currentOnAuthorClick by rememberUpdatedState(onAuthorClick)
+        val heroAuthor = remember { HeroAuthorAnchor() }
+        val heroAuthorInteraction = remember { MutableInteractionSource() }
         val authorRevealScroll: () -> Float = if (layout.collapsed) {
             { Float.POSITIVE_INFINITY }
         } else {
@@ -569,6 +579,9 @@ private fun LoadedLogDetail(
             detail = detail,
             hidden = layout.collapsed,
             onContentHeight = { bigTitleHeightPx = it },
+            onAuthorClick = if (heroAuthorOn) onAuthorClick else null,
+            authorInteraction = heroAuthorInteraction,
+            onAuthorPlaced = { heroAuthor.chip = it },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(peekTop - spacing.s32)
@@ -606,7 +619,20 @@ private fun LoadedLogDetail(
                 .nestedScroll(dockStop)
                 .verticalScroll(scroll, flingBehavior = dockFling),
         ) {
-            Spacer(Modifier.height(peekTop - dockTop))
+            // 폭을 안 주면 Column 안 Spacer 는 폭 0이라 탭이 닿지 않는다
+            Spacer(
+                Modifier
+                    .fillMaxWidth()
+                    .height(peekTop - dockTop)
+                    .onPlaced { heroAuthor.cover = it }
+                    .forwardHeroAuthorTap(
+                        anchor = heroAuthor,
+                        active = { currentHeroAuthorOn },
+                        isScrolling = { scroll.isScrollInProgress },
+                        interaction = heroAuthorInteraction,
+                        onClick = { currentOnAuthorClick() },
+                    ),
+            )
             LogDetailSheet(
                 detail = detail,
                 onAuthorClick = onAuthorClick,
@@ -688,6 +714,45 @@ private fun LoadedLogDetail(
     }
 }
 
+/** 사진 위 작성자 박스와 그 위를 덮은 빈 칸의 자리. 탭할 때만 읽으므로 상태로 두지 않는다. */
+private class HeroAuthorAnchor {
+    var chip: LayoutCoordinates? = null
+    var cover: LayoutCoordinates? = null
+
+    /** 빈 칸 기준 박스 자리. 제목의 graphicsLayer 이동과 스크롤 위치가 그 순간 값으로 들어간다. */
+    fun chipBoundsInCover(): Rect? {
+        val chip = chip?.takeIf { it.isAttached } ?: return null
+        val cover = cover?.takeIf { it.isAttached } ?: return null
+        return cover.localBoundingBoxOf(chip, clipBounds = false)
+    }
+}
+
+/**
+ * 사진 위 작성자 박스는 시트 스크롤 영역 아래에 깔려 직접 눌리지 않아, 덮은 빈 칸에서 박스 자리의 탭만 골라 넘긴다.
+ * 누름은 먹지 않으므로 끌면 그대로 시트 스크롤이 되고, 스크롤이 움직임을 먹으면 탭은 취소된다.
+ */
+private fun Modifier.forwardHeroAuthorTap(
+    anchor: HeroAuthorAnchor,
+    active: () -> Boolean,
+    isScrolling: () -> Boolean,
+    interaction: MutableInteractionSource,
+    onClick: () -> Unit,
+): Modifier = pointerInput(anchor, interaction) {
+    awaitEachGesture {
+        val down = awaitFirstDown()
+        // 시트가 움직이는 중의 탭은 멈춤으로 먹힌다
+        if (isScrolling()) return@awaitEachGesture
+        val up = waitForUpOrCancellation() ?: return@awaitEachGesture
+        val box = anchor.chipBoundsInCover()
+        if (box == null || !isHeroAuthorTap(active(), box, down.position, up.position)) return@awaitEachGesture
+        up.consume()
+        val press = PressInteraction.Press(up.position - box.topLeft)
+        interaction.tryEmit(press)
+        interaction.tryEmit(PressInteraction.Release(press))
+        onClick()
+    }
+}
+
 @Composable
 private fun LogHero(url: String?, height: Dp, statusTop: Dp, progress: () -> Float) {
     val colors = WalkLogTheme.colors
@@ -735,6 +800,9 @@ private fun BigTitle(
     detail: LogDetailUi,
     hidden: Boolean,
     onContentHeight: (Int) -> Unit,
+    onAuthorClick: (() -> Unit)?,
+    authorInteraction: MutableInteractionSource,
+    onAuthorPlaced: (LayoutCoordinates) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = WalkLogTheme.colors
@@ -750,13 +818,15 @@ private fun BigTitle(
                 .padding(horizontal = spacing.gutter),
         ) {
             if (detail.authorHandle != null) {
-                // 스크롤 영역 아래에 깔려 눌리지 않으므로 누르기는 시트의 작성자 줄이 맡는다
+                // 스크롤 영역 아래에 깔려 터치는 덮은 빈 칸이 넘겨준다(forwardHeroAuthorTap). 여기 onClick 은 접근성과 덮이지 않은 자리용
                 AuthorChip(
                     handle = detail.authorHandle,
                     photoUrl = detail.authorPhotoUrl,
                     avatarSize = WalkLogTheme.sizes.logAuthorAvatar,
                     color = colors.onDark,
-                    onClick = null,
+                    onClick = onAuthorClick,
+                    modifier = Modifier.onPlaced(onAuthorPlaced),
+                    interactionSource = authorInteraction,
                 )
                 Spacer(Modifier.height(spacing.s12))
             }

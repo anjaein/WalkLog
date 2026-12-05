@@ -39,6 +39,9 @@ import com.example.walklog.data.model.User
 import com.example.walklog.ui.components.CircleIconButton
 import com.example.walklog.ui.components.CircleIconButtonStyle
 import com.example.walklog.ui.components.LogCard
+import com.example.walklog.ui.components.PillButton
+import com.example.walklog.ui.components.PillSize
+import com.example.walklog.ui.components.PillStyle
 import com.example.walklog.ui.components.WalkLogIcons
 import com.example.walklog.ui.theme.WalkLogTheme
 import java.util.Calendar
@@ -47,6 +50,7 @@ import java.util.Calendar
 fun UserProfileRoute(
     onBack: () -> Unit,
     onOpenPost: (String) -> Unit,
+    onEditProfile: () -> Unit,
     viewModel: UserProfileViewModel = viewModel(factory = UserProfileViewModel.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -55,7 +59,7 @@ fun UserProfileRoute(
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { snackbar.showSnackbar(resources.getString(it)) }
     }
-    UserProfileScreen(uiState, snackbar, onBack, onOpenPost, viewModel::toggleSave)
+    UserProfileScreen(uiState, snackbar, onBack, onOpenPost, viewModel::toggleSave, onEditProfile)
 }
 
 @Composable
@@ -65,6 +69,7 @@ fun UserProfileScreen(
     onBack: () -> Unit,
     onOpenPost: (String) -> Unit,
     onToggleSave: (String) -> Unit,
+    onEditProfile: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = WalkLogTheme.spacing
@@ -79,7 +84,7 @@ fun UserProfileScreen(
                 contentPadding = PaddingValues(bottom = spacing.s32),
                 verticalArrangement = Arrangement.spacedBy(spacing.s12),
             ) {
-                item { ProfileHead(uiState.user, uiState.logs.size) }
+                item { ProfileHead(uiState.user, uiState.logs.size, onEditProfile.takeIf { uiState.isMe }) }
                 if (uiState.logs.isEmpty()) {
                     item { MessageState(title = stringResource(R.string.user_profile_no_logs)) }
                 }
@@ -128,7 +133,7 @@ fun UserProfileScreen(
 }
 
 @Composable
-private fun ProfileHead(user: User, logCount: Int) {
+private fun ProfileHead(user: User, logCount: Int, onEditProfile: (() -> Unit)?) {
     val colors = WalkLogTheme.colors
     val spacing = WalkLogTheme.spacing
     val onPlate = user.headerColor.onPlate(colors)
@@ -159,6 +164,15 @@ private fun ProfileHead(user: User, logCount: Int) {
             style = WalkLogTheme.typography.labelBold,
             color = onPlate,
         )
+        if (onEditProfile != null) {
+            Spacer(Modifier.height(spacing.s16))
+            PillButton(
+                text = stringResource(R.string.screen_profile_edit),
+                onClick = onEditProfile,
+                size = PillSize.SMALL,
+                style = PillStyle.LINE,
+            )
+        }
     }
     Spacer(Modifier.height(spacing.s4))
 }
@@ -199,7 +213,7 @@ private fun UserProfileScreenPreview() {
                 savedIds = setOf(PreviewLogs.first().id),
                 isMe = false,
             ),
-            remember { SnackbarHostState() }, {}, {}, {},
+            remember { SnackbarHostState() }, {}, {}, {}, {},
         )
     }
 }
