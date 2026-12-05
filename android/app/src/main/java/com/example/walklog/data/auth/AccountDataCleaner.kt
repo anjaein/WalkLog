@@ -1,6 +1,7 @@
 package com.example.walklog.data.auth
 
 import com.example.walklog.data.DataException
+import com.example.walklog.data.NetworkException
 import com.example.walklog.data.PermissionDeniedException
 import com.example.walklog.data.firebase.FirestorePaths
 import com.example.walklog.data.like.LikeRepository
@@ -10,6 +11,7 @@ import com.example.walklog.data.photo.PhotoRepository
 import com.example.walklog.data.save.SaveRepository
 import com.example.walklog.data.search.SearchHistoryRepository
 import com.example.walklog.data.user.HandleRules
+import com.google.android.gms.tasks.Task
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
@@ -58,13 +60,18 @@ class AccountDataCleaner(
                     .delete(mark.reference)
                     .update(logRef, countField, FieldValue.increment(-1L))
                     .commit()
-                    .await()
+                    .awaitWrite()
             } catch (e: FirebaseFirestoreException) {
                 // 그사이 로그가 지워졌으면 줄일 수가 없다. 보안 규칙은 로그가 없을 때 표시만 지우는 것을 허용한다
                 if (e.code != FirebaseFirestoreException.Code.NOT_FOUND) throw e
-                mark.reference.delete().await()
+                mark.reference.delete().awaitWrite()
             }
         }
+    }
+
+    // 일반 쓰기는 오프라인이면 서버 응답을 끝없이 기다려, 뒤로 가기도 막힌 삭제 화면에 갇힌다. 정해진 시간이 지나면 연결 실패로 돌린다
+    private suspend fun Task<Void>.awaitWrite() {
+        withTimeoutOrNull(WRITE_TIMEOUT_MS) { await(); Unit } ?: throw NetworkException(null)
     }
 
     /** 프로필 사진 → 아이디(handles 문서, 내 것일 때만) · 프로필 문서 순으로 지운다. */
@@ -88,5 +95,6 @@ class AccountDataCleaner(
         const val LIKE_COUNT = "likeCount"
         const val SAVE_COUNT = "saveCount"
         const val PHOTO_CLEANUP_TIMEOUT_MS = 10_000L
+        const val WRITE_TIMEOUT_MS = 15_000L
     }
 }
