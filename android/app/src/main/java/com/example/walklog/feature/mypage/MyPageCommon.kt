@@ -51,8 +51,8 @@ import com.example.walklog.data.TooManyRequestsException
 import com.example.walklog.data.model.HeaderColor
 import com.example.walklog.data.model.Visibility
 import com.example.walklog.data.model.WalkLog
+import com.example.walklog.data.model.isMyLog
 import com.example.walklog.domain.GeoPoint
-import com.example.walklog.feature.discover.detail.isMyLog
 import com.example.walklog.ui.components.PillButton
 import com.example.walklog.ui.components.PillSize
 import com.example.walklog.ui.components.PillStyle

@@ -192,7 +192,16 @@ private fun LogCardMeta(
             )
             Text(separator, style = typography.caption, color = color, modifier = Modifier.alignByBaseline())
         } else if (stampAt != null) {
-            Text(walkStamp(stampAt), style = typography.dotStamp, color = color, maxLines = 1, modifier = Modifier.alignByBaseline())
+            Text(
+                walkStamp(stampAt),
+                style = typography.dotStamp,
+                color = color,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .alignByBaseline()
+                    .weight(1f, fill = false),
+            )
             Text(separator, style = typography.caption, color = color, modifier = Modifier.alignByBaseline())
         }
         MetaNumber(minutes.toString(), stringResource(R.string.log_minutes_unit), color, Modifier.alignByBaseline())

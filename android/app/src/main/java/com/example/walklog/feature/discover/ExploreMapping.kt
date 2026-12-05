@@ -10,8 +10,8 @@ import com.example.walklog.data.model.FeedSort
 import com.example.walklog.data.model.RoutePoint
 import com.example.walklog.data.model.User
 import com.example.walklog.data.model.WalkLog
+import com.example.walklog.data.model.isMyLog
 import com.example.walklog.data.model.toGeoPoint
-import com.example.walklog.feature.discover.detail.isMyLog
 import com.example.walklog.ui.components.formatDistanceKm
 import com.example.walklog.ui.components.formatHandle
 

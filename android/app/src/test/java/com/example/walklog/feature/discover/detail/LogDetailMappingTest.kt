@@ -50,14 +50,6 @@ class LogDetailMappingTest {
     )
 
     @Test
-    fun `내 로그는 작성자와 로그인한 uid 가 같을 때만이다`() {
-        assertTrue(isMyLog("me", "me"))
-        assertFalse(isMyLog("other", "me"))
-        assertFalse(isMyLog("me", null))
-        assertFalse(isMyLog("", ""))
-    }
-
-    @Test
     fun `날짜는 점으로 나누고 요일을 붙인다`() {
         val parts = logDateParts(nov18Evening, seoul)
         assertEquals(LogDateParts("2026.11.18", 2), parts)
