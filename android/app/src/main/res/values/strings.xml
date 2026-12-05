@@ -180,9 +180,6 @@
     <string name="settings_default_visibility">기본 공개 범위</string>
     <string name="settings_visibility_hint">새로 남기는 로그에 먼저 적용돼요</string>
     <string name="settings_visibility_saved">기본 공개 범위를 바꿨어요</string>
-    <string name="settings_language">언어</string>
-    <string name="settings_language_korean">한국어</string>
-    <string name="settings_language_only_korean">지금은 한국어만 쓸 수 있어요</string>
     <string name="settings_about">앱 정보</string>
     <string name="settings_about_message">WalkLog %1$s</string>
     <string name="settings_logout_title">로그아웃할까요?</string>
