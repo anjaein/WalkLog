@@ -115,6 +115,7 @@ import com.example.walklog.data.model.LogPhoto
 import com.example.walklog.data.model.Visibility
 import com.example.walklog.ui.components.CircleIconButton
 import com.example.walklog.ui.components.CircleIconButtonStyle
+import com.example.walklog.ui.components.NotFoundScreen
 import com.example.walklog.ui.components.PillButton
 import com.example.walklog.ui.components.PillSize
 import com.example.walklog.ui.components.PillStyle
@@ -151,6 +152,7 @@ fun LogDetailScreen(
     onEdit: (logId: String) -> Unit,
     onDeleted: () -> Unit,
     onLoginClick: () -> Unit,
+    onGoHome: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: LogDetailViewModel = viewModel(factory = LogDetailViewModel.factory(logId, initialPhotoIndex)),
 ) {
@@ -219,6 +221,7 @@ fun LogDetailScreen(
             onViewOnMap = { detail -> onViewOnMap(detail.logId, detail.isMine) },
             onFollow = { detail -> onFollow(detail.logId) },
             onAuthorClick = { detail -> onAuthorClick(detail.authorId) },
+            onGoHome = onGoHome,
         )
 
         val detail = state.detail
@@ -318,6 +321,7 @@ private fun LogDetailContent(
     onViewOnMap: (LogDetailUi) -> Unit,
     onFollow: (LogDetailUi) -> Unit,
     onAuthorClick: (LogDetailUi) -> Unit,
+    onGoHome: () -> Unit,
 ) {
     when (val content = state.content) {
         is LogDetailContent.Loaded -> LoadedLogDetail(
@@ -342,15 +346,15 @@ private fun LogDetailContent(
                 modifier = Modifier.semantics { contentDescription = loadingLabel },
             )
         }
-        LogDetailContent.NotFound -> LogDetailMessage(onBack = onBack, toast = toast) {
-            MessageText(
-                title = stringResource(R.string.log_detail_not_found_title),
-                body = stringResource(R.string.log_detail_not_found_body),
-            )
-        }
+        LogDetailContent.NotFound -> NotFoundScreen(onGoHome = onGoHome)
         is LogDetailContent.Failed -> LogDetailMessage(onBack = onBack, toast = toast) {
             val title = if (content.isNetwork) R.string.log_detail_toast_network else R.string.log_detail_error_title
-            MessageText(title = stringResource(title), body = null)
+            Text(
+                text = stringResource(title),
+                style = WalkLogTheme.typography.subhead,
+                color = WalkLogTheme.colors.ink,
+                textAlign = TextAlign.Center,
+            )
             Spacer(Modifier.height(WalkLogTheme.spacing.s16))
             PillButton(
                 text = stringResource(R.string.action_retry),
@@ -362,7 +366,7 @@ private fun LogDetailContent(
     }
 }
 
-/** 불러오는 중 · 없는 로그 · 오류. 크림 바탕 가운데에 내용을 두고, 왼쪽 위에 뒤로 가기만 있다. */
+/** 불러오는 중 · 오류. 크림 바탕 가운데에 내용을 두고, 왼쪽 위에 뒤로 가기만 있다. */
 @Composable
 private fun LogDetailMessage(
     onBack: () -> Unit,
@@ -399,17 +403,6 @@ private fun LogDetailMessage(
                 .navigationBarsPadding()
                 .padding(bottom = spacing.s24),
         )
-    }
-}
-
-@Composable
-private fun MessageText(title: String, body: String?) {
-    val typography = WalkLogTheme.typography
-    val colors = WalkLogTheme.colors
-    Text(text = title, style = typography.subhead, color = colors.ink, textAlign = TextAlign.Center)
-    if (body != null) {
-        Spacer(Modifier.height(WalkLogTheme.spacing.s4))
-        Text(text = body, style = typography.label, color = colors.inkTertiary, textAlign = TextAlign.Center)
     }
 }
 
@@ -1139,6 +1132,7 @@ private fun LogDetailOthersPreview() {
             onViewOnMap = {},
             onFollow = {},
             onAuthorClick = {},
+            onGoHome = {},
         )
     }
 }
@@ -1160,6 +1154,7 @@ private fun LogDetailFailedPreview() {
             onViewOnMap = {},
             onFollow = {},
             onAuthorClick = {},
+            onGoHome = {},
         )
     }
 }
