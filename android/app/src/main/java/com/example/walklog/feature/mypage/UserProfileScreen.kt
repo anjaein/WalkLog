@@ -39,6 +39,7 @@ import com.example.walklog.data.model.User
 import com.example.walklog.ui.components.CircleIconButton
 import com.example.walklog.ui.components.CircleIconButtonStyle
 import com.example.walklog.ui.components.LogCard
+import com.example.walklog.ui.components.NotFoundScreen
 import com.example.walklog.ui.components.PillButton
 import com.example.walklog.ui.components.PillSize
 import com.example.walklog.ui.components.PillStyle
@@ -51,6 +52,7 @@ fun UserProfileRoute(
     onBack: () -> Unit,
     onOpenPost: (String) -> Unit,
     onEditProfile: () -> Unit,
+    onGoHome: () -> Unit,
     viewModel: UserProfileViewModel = viewModel(factory = UserProfileViewModel.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -59,7 +61,7 @@ fun UserProfileRoute(
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { snackbar.showSnackbar(resources.getString(it)) }
     }
-    UserProfileScreen(uiState, snackbar, onBack, onOpenPost, onEditProfile)
+    UserProfileScreen(uiState, snackbar, onBack, onOpenPost, onEditProfile, onGoHome)
 }
 
 @Composable
@@ -69,8 +71,13 @@ fun UserProfileScreen(
     onBack: () -> Unit,
     onOpenPost: (String) -> Unit,
     onEditProfile: () -> Unit,
+    onGoHome: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (uiState == UserProfileUiState.NotFound) {
+        NotFoundScreen(onGoHome = onGoHome, modifier = modifier)
+        return
+    }
     val spacing = WalkLogTheme.spacing
     val colors = WalkLogTheme.colors
     Box(
@@ -84,7 +91,9 @@ fun UserProfileScreen(
                 verticalArrangement = Arrangement.spacedBy(spacing.s12),
             ) {
                 item { ProfileHead(uiState.user, uiState.logs.size, onEditProfile.takeIf { uiState.isMe }) }
-                if (uiState.logs.isEmpty()) {
+                if (uiState.logsFailed) {
+                    item { MessageState(title = stringResource(R.string.user_profile_logs_error)) }
+                } else if (uiState.logs.isEmpty()) {
                     item { MessageState(title = stringResource(R.string.user_profile_no_logs)) }
                 }
                 items(uiState.logs, key = { it.id }) { log ->
@@ -109,10 +118,6 @@ fun UserProfileScreen(
                     .padding(top = spacing.s32 * 2),
             ) {
                 when (uiState) {
-                    UserProfileUiState.NotFound -> MessageState(
-                        title = stringResource(R.string.user_profile_not_found),
-                        body = stringResource(R.string.user_profile_not_found_body),
-                    )
                     is UserProfileUiState.Error -> ErrorState(uiState.messageRes)
                     else -> LoadingState()
                 }
@@ -212,7 +217,7 @@ private fun UserProfileScreenPreview() {
                 savedIds = setOf(PreviewLogs.first().id),
                 isMe = false,
             ),
-            remember { SnackbarHostState() }, {}, {}, {},
+            remember { SnackbarHostState() }, {}, {}, {}, {},
         )
     }
 }
