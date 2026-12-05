@@ -9,9 +9,10 @@ import com.example.walklog.data.auth.AuthRepository
 import com.example.walklog.data.model.User
 import com.example.walklog.data.model.Visibility
 import com.example.walklog.data.user.UserRepository
-import com.example.walklog.feature.auth.login.mainViewModelScope
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,7 +47,8 @@ sealed interface SettingsEvent {
 class SettingsViewModel(
     private val authRepository: AuthRepository,
     private val userRepository: UserRepository,
-    scope: CoroutineScope = mainViewModelScope(),
+    // 테스트는 Dispatchers.Main 이 없어서 바로 실행되는 scope 를 넘긴다. 앱에서는 viewModelScope 와 같은 구성이다
+    scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
 ) : ViewModel(scope) {
     private val messageChannel = Channel<Int>(Channel.BUFFERED)
     val messages: Flow<Int> = messageChannel.receiveAsFlow()
