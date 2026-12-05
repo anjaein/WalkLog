@@ -8,6 +8,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
@@ -46,9 +48,6 @@ import kotlin.math.abs
 @Composable
 internal fun RecordTimeScreen(viewModel: RecordViewModel, onBack: () -> Unit, onNext: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val colors = WalkLogTheme.colors
-    val spacing = WalkLogTheme.spacing
-    val type = WalkLogTheme.typography
     val context = LocalContext.current
     val notification = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { viewModel.startRecording() }
     val start = rememberLocationPermissionRequest(onGranted = {
@@ -56,12 +55,24 @@ internal fun RecordTimeScreen(viewModel: RecordViewModel, onBack: () -> Unit, on
             notification.launch(Manifest.permission.POST_NOTIFICATIONS)
         else viewModel.startRecording()
     }, onDenied = viewModel::locationDenied)
-    val selecting = !state.recording && !state.recordingStarting && state.route.distanceMeters > 0
+    RecordTimeContent(state, onBack, onNext, start, viewModel::stopRecording) { from, to -> viewModel.selectHours(from, to) }
+}
+
+@Composable
+internal fun RecordTimeContent(state: RecordUiState, onBack: () -> Unit, onNext: () -> Unit,
+    onStart: () -> Unit, onStop: () -> Unit, onSelectHours: (Long, Long) -> Unit) {
+    val colors = WalkLogTheme.colors
+    val spacing = WalkLogTheme.spacing
+    val type = WalkLogTheme.typography
+    val selecting = !state.recording && !state.recordingStarting
+    val hasRoute = state.route.elapsedMillis > 0
+    val now = remember(state.recordingSessionId) { System.currentTimeMillis() }
     var expanded by rememberSaveable { mutableStateOf(false) }
     var drag by remember { mutableFloatStateOf(0f) }
     val threshold = with(LocalDensity.current) { WalkRecordDimensions.dismissDrag.toPx() }
     BackHandler(onBack = onBack)
-    Box(Modifier.fillMaxSize().background(colors.mapLand)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(colors.mapLand)) {
+        val maxSheetHeight = maxHeight * WalkRecordDimensions.timeSheetMaxFraction
         WalkRouteMap(state.route.segments.map { it.map(RoutePoint::position) }, Modifier.fillMaxSize()
             .padding(bottom = if (selecting) WalkRecordDimensions.timeSheetSpace else WalkRecordDimensions.recordingSheetSpace),
             rounded = false, showEmpty = false)
@@ -70,10 +81,11 @@ internal fun RecordTimeScreen(viewModel: RecordViewModel, onBack: () -> Unit, on
             Icon(WalkLogIcons.Back, stringResource(R.string.action_back), tint = colors.ink)
         }
         Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().graphicsLayer { translationY = drag }
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(max = maxSheetHeight).graphicsLayer { translationY = drag }
                 .shadow(WalkLogTheme.elevation.sheet, WalkLogTheme.shapes.sheet)
                 .clip(WalkLogTheme.shapes.sheet).background(colors.surface)
                 .pointerInput(Unit) { detectTapGestures(onTap = {}) }
+                .verticalScroll(rememberScrollState())
                 .navigationBarsPadding().padding(horizontal = spacing.gutter).padding(bottom = spacing.s24),
             verticalArrangement = Arrangement.spacedBy(spacing.s12),
         ) {
@@ -92,23 +104,26 @@ internal fun RecordTimeScreen(viewModel: RecordViewModel, onBack: () -> Unit, on
                     Text(stringResource(R.string.walk_record_when), style = type.title)
                     RecordStep(1)
                 }
-                val startHour = state.selectedStartedAt ?: hourFloor(checkNotNull(state.route.startMillis))
-                val endHour = state.selectedEndedAt ?: hourCeiling(checkNotNull(state.route.endMillis))
+                val from = state.route.startMillis ?: now
+                val to = state.route.endMillis ?: now
+                val startHour = state.selectedStartedAt ?: hourFloor(from)
+                val endHour = state.selectedEndedAt ?: hourCeiling(maxOf(to, from + 1))
                 Row(horizontalArrangement = Arrangement.spacedBy(spacing.s12)) {
-                    HourWheel(R.string.walk_time_start, state.route, startHour, { it < endHour && it < checkNotNull(state.route.endMillis) }, Modifier.weight(1f)) {
-                        viewModel.selectHours(it, endHour)
+                    HourWheel(R.string.walk_time_start, state.route, startHour, { hasRoute && it < endHour && it < to }, Modifier.weight(1f)) {
+                        onSelectHours(it, endHour)
                     }
-                    HourWheel(R.string.walk_time_end, state.route, endHour, { it > startHour && it > checkNotNull(state.route.startMillis) }, Modifier.weight(1f)) {
-                        viewModel.selectHours(startHour, it)
+                    HourWheel(R.string.walk_time_end, state.route, endHour, { hasRoute && it > startHour && it > from }, Modifier.weight(1f)) {
+                        onSelectHours(startHour, it)
                     }
                 }
-                Text(stringResource(R.string.walk_record_hour_hint), Modifier.fillMaxWidth().clip(WalkLogTheme.shapes.chip)
+                Text(stringResource(if (hasRoute) R.string.walk_record_hour_hint else R.string.walk_record_no_route_hint), Modifier.fillMaxWidth().clip(WalkLogTheme.shapes.chip)
                     .background(colors.background).padding(spacing.s12), style = type.caption, color = colors.inkSecondary)
                 state.message?.let { Text(stringResource(it), style = type.caption, color = colors.danger) }
                 PillButton(stringResource(R.string.link_next), {
-                    viewModel.selectHours(startHour, endHour); onNext()
-                }, Modifier.fillMaxWidth())
-                PillButton(stringResource(R.string.walk_record_resume), start, Modifier.fillMaxWidth(), size = PillSize.SMALL, style = PillStyle.GHOST)
+                    onSelectHours(startHour, endHour); onNext()
+                }, Modifier.fillMaxWidth(), enabled = hasRoute)
+                PillButton(stringResource(if (hasRoute) R.string.walk_record_resume else R.string.walk_record_start), onStart,
+                    Modifier.fillMaxWidth(), size = PillSize.SMALL, style = PillStyle.GHOST)
             } else {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column(verticalArrangement = Arrangement.spacedBy(spacing.s4)) {
@@ -118,7 +133,7 @@ internal fun RecordTimeScreen(viewModel: RecordViewModel, onBack: () -> Unit, on
                     }
                     if (state.recordingStarting) CircularProgressIndicator()
                     else PillButton(stringResource(if (state.recording) R.string.walk_record_stop else R.string.walk_record_start),
-                        if (state.recording) viewModel::stopRecording else start, size = PillSize.SMALL)
+                        if (state.recording) onStop else onStart, size = PillSize.SMALL)
                 }
                 if (expanded) Text(stringResource(R.string.recording_background_hint), style = type.caption, color = colors.inkSecondary)
                 state.message?.let { Text(stringResource(it), style = type.caption, color = colors.danger) }
@@ -134,13 +149,13 @@ private fun HourWheel(label: Int, route: WalkRoute, selected: Long, enabled: (Lo
     val spacing = WalkLogTheme.spacing
     val colors = WalkLogTheme.colors
     val type = WalkLogTheme.typography
-    val hours = remember(route.startMillis, route.endMillis) {
+    val hours = remember(route.startMillis, route.endMillis, if (route.startMillis == null) selected else null) {
         val from = java.util.Calendar.getInstance().apply {
-            timeInMillis = checkNotNull(route.startMillis); set(java.util.Calendar.HOUR_OF_DAY, 0)
+            timeInMillis = route.startMillis ?: selected; set(java.util.Calendar.HOUR_OF_DAY, 0)
             set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
         }.timeInMillis
         val to = java.util.Calendar.getInstance().apply {
-            timeInMillis = checkNotNull(route.endMillis); set(java.util.Calendar.HOUR_OF_DAY, 0)
+            timeInMillis = route.endMillis ?: selected; set(java.util.Calendar.HOUR_OF_DAY, 0)
             set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
             add(java.util.Calendar.DAY_OF_YEAR, 1)
         }.timeInMillis

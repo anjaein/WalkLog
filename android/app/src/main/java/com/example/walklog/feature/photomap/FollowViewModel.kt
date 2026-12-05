@@ -43,7 +43,7 @@ internal class FollowViewModel(private val container: AppContainer, private val 
                     rejoined = tracking.rejoined,
                     message = if (tracking.failed) R.string.walk_location_unavailable else current.message,
                 ) }
-                else mutableState.update { it.copy(tracking = false) }
+                else mutableState.update { it.copy(tracking = false, position = null, progress = null, rejoined = false) }
             }
         }
     }

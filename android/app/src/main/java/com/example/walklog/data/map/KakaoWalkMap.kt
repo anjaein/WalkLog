@@ -158,6 +158,8 @@ private class WalkMapRenderer(
                     view.post {
                         if (released) return@post
                         map = kakaoMap
+                        kakaoMap.setGestureEnable(com.kakao.vectormap.GestureType.Zoom, true)
+                        kakaoMap.setGestureEnable(com.kakao.vectormap.GestureType.Pan, true)
                         kakaoMap.setOnMapClickListener { _, position, _, _ ->
                             onMapClick(GeoPoint(position.latitude, position.longitude))
                         }

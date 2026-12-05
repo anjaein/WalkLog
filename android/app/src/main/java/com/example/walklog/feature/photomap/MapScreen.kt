@@ -1,6 +1,10 @@
 package com.example.walklog.feature.photomap
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.stopScroll
 import androidx.compose.ui.input.pointer.pointerInput
 
 import androidx.compose.animation.Crossfade
@@ -14,6 +18,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PageSize
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.selection.selectable
@@ -25,11 +30,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
@@ -50,6 +57,7 @@ import com.example.walklog.ui.components.*
 import com.example.walklog.ui.theme.WalkLogTheme
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.lerp as lerpColor
 import androidx.compose.ui.unit.lerp as lerpDp
 
@@ -93,6 +101,24 @@ internal fun MapScreen(
         else -> null
     }
     if (!showMap) {
+        val pager = rememberPagerState(initialPage = index.coerceAtLeast(0)) { candidates.size }
+        val scope = rememberCoroutineScope()
+        val snapAnimation = tween<Float>(motion.duration, easing = motion.easeOut)
+        var upperDragging by remember { mutableStateOf(false) }
+        val currentCourses by rememberUpdatedState(candidates)
+        val selectedIndex by rememberUpdatedState(index)
+        val courseKeys = candidates.map { "${it.first}:${it.second.log.id}" }
+        LaunchedEffect(index, courseKeys) {
+            if (index in candidates.indices && pager.settledPage != index)
+                pager.animateScrollToPage(index, animationSpec = snapAnimation)
+        }
+        LaunchedEffect(pager) {
+            snapshotFlow { (pager.isScrollInProgress || upperDragging) to pager.settledPage }.collect { (scrolling, page) ->
+                if (!scrolling && page != selectedIndex) currentCourses.getOrNull(page)?.let {
+                    viewModel.selectCourse(it.first, it.second.log.id)
+                }
+            }
+        }
         Column(
             Modifier.fillMaxSize().background(colors.mapBackground).statusBarsPadding().navigationBarsPadding()
                 .padding(horizontal = spacing.gutter).padding(top = spacing.s12, bottom = mapNavClearance() + spacing.s4),
@@ -105,7 +131,21 @@ internal fun MapScreen(
             Spacer(Modifier.height(spacing.s12))
             Crossfade(
                 targetState = selected?.course,
-                modifier = Modifier.fillMaxWidth().weight(1f),
+                modifier = Modifier.fillMaxWidth().weight(1f).draggable(
+                    state = rememberDraggableState { pager.dispatchRawDelta(-it) },
+                    orientation = Orientation.Horizontal,
+                    enabled = candidates.size > 1,
+                    onDragStarted = { upperDragging = true; pager.stopScroll() },
+                    onDragStopped = { velocity ->
+                        val projected = pager.currentPage + pager.currentPageOffsetFraction -
+                            velocity / (pager.layoutInfo.pageSize.coerceAtLeast(1) * 4f)
+                        val target = projected.roundToInt().coerceIn(0, candidates.lastIndex)
+                        scope.launch {
+                            try { pager.animateScrollToPage(target, animationSpec = snapAnimation) }
+                            finally { upperDragging = false }
+                        }
+                    },
+                ),
                 animationSpec = tween(motion.duration, easing = motion.easeOut),
                 label = "coursePreview",
             ) { course ->
@@ -141,10 +181,10 @@ internal fun MapScreen(
                     }
                 }
             }
-            CourseDial(candidates, index) { next -> viewModel.selectCourse(next.first, next.second.log.id) }
+            CourseDial(candidates, pager)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing.s12)) {
                 PillButton(stringResource(R.string.walk_map_today_log), onStartRecord, Modifier.weight(.9f),
-                    style = PillStyle.TOMATO, trailingIcon = WalkLogIcons.ChevronRight)
+                    style = PillStyle.TODAY_LOG, trailingIcon = WalkLogIcons.ChevronRight)
                 DirectionButton(stringResource(R.string.walk_map_follow_course), { selected?.let { onFollow(it.log.id) } },
                     Modifier.weight(1.1f), enabled = selected != null)
             }
@@ -178,7 +218,7 @@ internal fun MapScreen(
                         style = type.caption, color = colors.inkSecondary)
                 }
                 PillButton(stringResource(R.string.walk_map_today_log), onStartRecord, size = PillSize.SMALL,
-                    style = PillStyle.TOMATO, trailingIcon = WalkLogIcons.ChevronRight)
+                    style = PillStyle.TODAY_LOG, trailingIcon = WalkLogIcons.ChevronRight)
             }
             val pinPhotos = selected?.course?.pins?.getOrNull(activePin ?: -1)?.photos.orEmpty()
             if (expanded) {
@@ -258,32 +298,32 @@ private fun MapCourse.metadata(): String {
 }
 
 @Composable
-private fun CourseDial(courses: List<Pair<MapCourseGroup, MapCourse>>, index: Int, select: (Pair<MapCourseGroup, MapCourse>) -> Unit) {
+private fun CourseDial(courses: List<Pair<MapCourseGroup, MapCourse>>, pager: PagerState) {
     val colors = WalkLogTheme.colors
     val spacing = WalkLogTheme.spacing
     val hairline = WalkLogTheme.sizes.hairline
     val motion = WalkLogTheme.motion
-    val onSelect by rememberUpdatedState(select)
-    val currentCourses by rememberUpdatedState(courses)
-    val selectedIndex by rememberUpdatedState(index)
-    if (index !in courses.indices) return
-    val pager = rememberPagerState(initialPage = index) { courses.size }
+    if (courses.isEmpty()) return
     val scope = rememberCoroutineScope()
     val snapAnimation = tween<Float>(motion.duration, easing = motion.easeOut)
     val courseKeys = courses.map { "${it.first}:${it.second.log.id}" }
-    LaunchedEffect(index, courseKeys) {
-        if (pager.settledPage != index) pager.animateScrollToPage(index, animationSpec = snapAnimation)
-    }
-    LaunchedEffect(pager) {
-        snapshotFlow { pager.isScrollInProgress to pager.settledPage }.collect { (scrolling, page) ->
-            if (!scrolling && page != selectedIndex) currentCourses.getOrNull(page)?.let(onSelect)
-        }
-    }
     BoxWithConstraints(Modifier.fillMaxWidth().height(WalkMapDimensions.dialHeight)) {
         val centerPadding = ((maxWidth - WalkMapDimensions.dialSpacing) / 2).coerceAtLeast(Dp.Hairline)
-        Canvas(Modifier.fillMaxSize()) {
-            drawArc(colors.mapHairline, 204f, 132f, false, Offset(-size.width * .15f, size.height * .4f),
-                Size(size.width * 1.3f, size.height * 3f), style = androidx.compose.ui.graphics.drawscope.Stroke(hairline.toPx()))
+        Canvas(Modifier.fillMaxSize().clipToBounds()) {
+            val pagePosition = pager.currentPage + pager.currentPageOffsetFraction
+            val centers = courses.indices.mapNotNull { page ->
+                val x = size.width / 2 + (page - pagePosition) * WalkMapDimensions.dialSpacing.toPx()
+                if (x !in 0f..size.width) return@mapNotNull null
+                val distance = abs(page - pagePosition).coerceAtMost(2f)
+                Offset(x, (WalkMapDimensions.dialTop + WalkMapDimensions.dialDrop * distance + courseDialDiameter(distance) / 2).toPx())
+            }
+            centers.zipWithNext { from, to ->
+                val connection = Path().apply {
+                    moveTo(from.x, from.y)
+                    quadraticTo((from.x + to.x) / 2, minOf(from.y, to.y), to.x, to.y)
+                }
+                drawPath(connection, colors.mapHairline, style = Stroke(hairline.toPx()))
+            }
         }
         HorizontalPager(
             state = pager,

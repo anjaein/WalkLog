@@ -9,11 +9,14 @@ internal object WalkMapDimensions {
     val collapsedSheetSpace = 126.dp
     val expandedRouteInset = 80.dp
     val collapsedRouteInset = 34.dp
-    val followExpandedSheetSpace = 374.dp
+    val followExpandedSheetSpace = 460.dp
     val followCollapsedSheetSpace = 164.dp
     val followRouteInset = 64.dp
     val followPhotoThumbnail = 32.dp
-    val followPhotoHeight = 172.dp
+    val followPhotoHeight = 230.dp
+    const val followPhotoResolution = 1080
+    const val followSheetMaxFraction = .78f
+    const val maximumMapZoom = 8f
     val pinCardWidth = 144.dp
     val pinCardPhotoHeight = 82.dp
     val courseCardWidth = 300.dp
@@ -43,6 +46,7 @@ internal object WalkMapDimensions {
 }
 
 internal object WalkRecordDimensions {
+    const val timeSheetMaxFraction = .86f
     val recordingSheetSpace = 164.dp
     val dismissDrag = 48.dp
     val hourRowHeight = 36.dp

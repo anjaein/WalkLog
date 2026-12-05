@@ -30,10 +30,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import com.example.walklog.ui.theme.WalkLogTheme
+import com.example.walklog.ui.theme.TodayLogCoral
 
 enum class PillSize { LARGE, MEDIUM, SMALL }
 
-enum class PillStyle { INK, TOMATO, COBALT, LINE, GHOST, MUTED }
+enum class PillStyle { INK, TOMATO, TODAY_LOG, COBALT, LINE, GHOST, MUTED }
 
 /**
  * 알약 모양 버튼. 높이 L 56 · M 48 · S 40.
@@ -60,6 +61,7 @@ fun PillButton(
     val container = when (style) {
         PillStyle.INK -> colors.ink
         PillStyle.TOMATO -> colors.tomato
+        PillStyle.TODAY_LOG -> TodayLogCoral
         PillStyle.COBALT -> colors.cobalt
         PillStyle.LINE -> colors.surface
         PillStyle.GHOST -> Color.Transparent
@@ -68,6 +70,7 @@ fun PillButton(
     val content = when (style) {
         PillStyle.INK -> colors.background
         PillStyle.TOMATO -> colors.ink
+        PillStyle.TODAY_LOG -> colors.ink
         PillStyle.COBALT -> colors.onDark
         PillStyle.LINE -> colors.ink
         PillStyle.GHOST -> colors.inkSecondary

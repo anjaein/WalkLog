@@ -22,6 +22,7 @@ val ScrimWeak = Color(0x2E000000)
 
 // 포인트 4색: 토마토 = 내 로그, 코발트 = 남의 로그
 val Tomato = Color(0xFFFF5A36)
+val TodayLogCoral = Color(0xFFF58068)
 val Cobalt = Color(0xFF2F5BFF)
 val Lemon = Color(0xFFFFD43B)
 val Mint = Color(0xFF2BD9A0)

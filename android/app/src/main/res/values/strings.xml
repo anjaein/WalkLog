@@ -281,4 +281,12 @@
     <string name="walk_record_pause_to_edit">기록 멈추고 편집하기</string>
     <string name="walk_record_position_map">사진 위치를 정하는 지도</string>
     <string name="walk_record_draft_owner">이 초안을 작성한 계정으로 로그인해 주세요.</string>
+    <string name="walk_follow_photo_page">사진 %1$d / %2$d · 좌우로 넘겨 보세요</string>
+    <string name="walk_follow_map">따라 걷기 지도</string>
+    <string name="walk_follow_photo_description">사진 %1$d / %2$d: %3$s</string>
+    <string name="walk_map_open_pin">사진 핀 %1$d: %2$d장 보기</string>
+    <string name="walk_map_zoom_level">지도 확대 %1$d%%</string>
+    <string name="walk_map_zoom_in">지도 확대</string>
+    <string name="walk_map_zoom_out">지도 축소</string>
+    <string name="walk_record_no_route_hint">아직 기록한 경로가 없어요. 걷기를 시작하고 기록을 멈추면 남길 시간대를 고를 수 있어요.</string>
 </resources>

@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,11 +30,17 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntOffset
@@ -117,9 +124,31 @@ internal fun WalkRouteMap(
             val markerRadius = with(density) { WalkMapDimensions.photoPinSize.toPx() / 2 }
             val top = with(density) { topInset.toPx() }
             val bottom = with(density) { bottomInset.toPx() }
+            var zoom by remember(segments.firstOrNull()?.firstOrNull()) { mutableStateOf(1f) }
+            var pan by remember(segments.firstOrNull()?.firstOrNull()) { mutableStateOf(Offset.Zero) }
+            var viewportSize by remember { mutableStateOf(Size.Zero) }
+            val zoomDescription = stringResource(R.string.walk_map_zoom_level, (zoom * 100).toInt())
+            val zoomIn = stringResource(R.string.walk_map_zoom_in)
+            val zoomOut = stringResource(R.string.walk_map_zoom_out)
+            val pinActions = pins.map { pin ->
+                CustomAccessibilityAction(stringResource(R.string.walk_map_open_pin, pin.id + 1, pin.count)) {
+                    onPinClick(pin.id); true
+                }
+            }
             fun project(point: GeoPoint, area: Size): Offset = projection.project(
                 point, Size(area.width, (area.height - top - bottom).coerceAtLeast(1f)), padding,
-            ) + Offset(0f, top)
+            ).let { (it + Offset(0f, top)) * zoom + pan }
+            fun unproject(point: Offset, area: Size): GeoPoint? = projection.unproject(
+                (point - pan) / zoom - Offset(0f, top),
+                Size(area.width, (area.height - top - bottom).coerceAtLeast(1f)), padding,
+            )
+            fun changeZoom(target: Float, anchor: Offset = Offset(viewportSize.width / 2, viewportSize.height / 2), movement: Offset = Offset.Zero) {
+                val next = target.coerceIn(1f, WalkMapDimensions.maximumMapZoom)
+                val moved = anchor - (anchor - pan) * (next / zoom) + movement
+                pan = Offset(moved.x.coerceIn(viewportSize.width * (1 - next), 0f),
+                    moved.y.coerceIn(viewportSize.height * (1 - next), 0f))
+                zoom = next
+            }
             val lines = remember(segments, coveredMeters) { splitWalkLine(segments, coveredMeters) }
             val geometry = remember(segments) { com.example.walklog.domain.RouteGeometry(segments) }
             val shownLines = if (revealFraction >= 1f) lines else splitWalkLine(segments, geometry.distanceMeters * revealFraction)
@@ -128,7 +157,18 @@ internal fun WalkRouteMap(
             var dragPoint by remember { mutableStateOf<Offset?>(null) }
             val latestDrag by rememberUpdatedState(onPinDrag)
             Canvas(
-                Modifier.fillMaxSize().then(if (onPinDrag == null) Modifier else Modifier.pointerInput(projection, top, bottom) {
+                Modifier.fillMaxSize().onSizeChanged { viewportSize = Size(it.width.toFloat(), it.height.toFloat()) }
+                .then(if (preview) Modifier else Modifier.semantics {
+                    stateDescription = zoomDescription
+                    customActions = listOf(
+                        CustomAccessibilityAction(zoomIn) { changeZoom(zoom * 1.5f); true },
+                        CustomAccessibilityAction(zoomOut) { changeZoom(zoom / 1.5f); true },
+                    ) + pinActions
+                }.pointerInput(segments.firstOrNull()?.firstOrNull()) {
+                    detectTransformGestures { centroid, movement, scale, _ ->
+                        changeZoom(zoom * scale, centroid, movement)
+                    }
+                }).then(if (onPinDrag == null) Modifier else Modifier.pointerInput(projection, top, bottom) {
                     detectDragGesturesAfterLongPress(onDragStart = { at ->
                         val area = Size(size.width.toFloat(), size.height.toFloat())
                         draggedPin = pins.minByOrNull { (project(it.position, area) - at).getDistance() }
@@ -137,8 +177,8 @@ internal fun WalkRouteMap(
                     }, onDragCancel = { draggedPin = null; dragPoint = null }, onDragEnd = {
                         val id = draggedPin
                         val at = dragPoint
-                        if (id != null && at != null) projection.unproject(at - Offset(0f, top),
-                            Size(size.width.toFloat(), (size.height - top - bottom).coerceAtLeast(1f)), padding)?.let { latestDrag?.invoke(id, it) }
+                        if (id != null && at != null) unproject(at,
+                            Size(size.width.toFloat(), size.height.toFloat()))?.let { latestDrag?.invoke(id, it) }
                         draggedPin = null; dragPoint = null
                     }) { change, amount -> if (draggedPin != null) { change.consume(); dragPoint = (dragPoint ?: change.position) + amount } }
                 }).then(if (pins.isEmpty() && onMapClick == null) Modifier else
@@ -150,21 +190,21 @@ internal fun WalkRouteMap(
                         if (pin != null) {
                             onPinClick(pin.id)
                         } else if (onMapClick != null) {
-                            projection.unproject(tap - Offset(0f, top),
-                                Size(area.width, (area.height - top - bottom).coerceAtLeast(1f)), padding)
-                                ?.let(onMapClick)
+                            unproject(tap, area)?.let(onMapClick)
                         }
                     }
                     }),
             ) {
                 mapArtwork?.let { artwork ->
-                    val scale = size.width / WalkMapDimensions.previewFrameWidth
-                    drawImage(
-                        artwork,
-                        dstOffset = IntOffset((WalkMapDimensions.previewArtworkLeft * scale).toInt(), (previewMapOffset * scale).toInt()),
-                        dstSize = IntSize((artwork.width * scale).toInt().coerceAtLeast(1),
-                            (artwork.height * scale).toInt().coerceAtLeast(1)),
-                    )
+                    withTransform({ translate(pan.x, pan.y); scale(zoom, zoom, pivot = Offset.Zero) }) {
+                        val scale = size.width / WalkMapDimensions.previewFrameWidth
+                        drawImage(
+                            artwork,
+                            dstOffset = IntOffset((WalkMapDimensions.previewArtworkLeft * scale).toInt(), (previewMapOffset * scale).toInt()),
+                            dstSize = IntSize((artwork.width * scale).toInt().coerceAtLeast(1),
+                                (artwork.height * scale).toInt().coerceAtLeast(1)),
+                        )
+                    }
                 }
                 val lineWidth = if (mini) WalkMapDimensions.miniatureRouteWidth.toPx() else WalkMapDimensions.routeWidth.toPx()
                 for ((segment, remaining) in shownLines) {
