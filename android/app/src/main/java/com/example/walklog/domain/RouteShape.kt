@@ -13,16 +13,35 @@ data class ShapePoint(val x: Float, val y: Float)
  * 모양이 찌그러지지 않게 가로 · 세로를 같은 비율로 줄이고 가운데에 둔다. 북쪽이 위다.
  * 점이 [maxPoints]보다 많으면 고르게 골라 줄인다(처음 · 마지막 점은 남긴다). 점이 2개보다 적으면 빈 목록을 준다.
  */
-fun fitRouteToBox(points: List<GeoPoint>, boxAspect: Float, maxPoints: Int = 160): List<ShapePoint> {
+fun fitRouteToBox(points: List<GeoPoint>, boxAspect: Float, maxPoints: Int = 160): List<ShapePoint> =
+    fitRouteSegmentsToBox(listOf(points), boxAspect, maxPoints).firstOrNull().orEmpty()
+
+/**
+ * GPS가 끊긴 곳마다 나뉜 구간들을 [fitRouteToBox]처럼 상자 안 좌표로 바꾼다.
+ * 모든 구간의 점을 합친 범위 하나로 맞춰서 구간끼리 위치가 어긋나지 않는다. 빈 구간은 빼고, 점 1개짜리 구간은 그대로 둔다.
+ * 점이 [maxPoints]보다 많으면 구간마다 점 수에 비례해 줄이되 구간마다 처음 · 마지막 점은 남긴다.
+ * 모든 점이 2개보다 적거나 한곳에 모여 있으면 빈 목록을 준다.
+ */
+fun fitRouteSegmentsToBox(
+    segments: List<List<GeoPoint>>,
+    boxAspect: Float,
+    maxPoints: Int = 160,
+): List<List<ShapePoint>> {
     require(boxAspect > 0f) { "boxAspect must be positive" }
     require(maxPoints >= 2) { "maxPoints must be at least 2" }
-    if (points.size < 2) return emptyList()
+    val nonEmpty = segments.filter { it.isNotEmpty() }
+    val total = nonEmpty.sumOf { it.size }
+    if (total < 2) return emptyList()
 
-    val sampled = if (points.size <= maxPoints) points else List(maxPoints) { i ->
-        points[(i.toLong() * (points.size - 1) / (maxPoints - 1)).toInt()]
+    val sampled = nonEmpty.map { segment ->
+        val budget = if (total <= maxPoints) segment.size
+        else (maxPoints.toLong() * segment.size / total).toInt().coerceAtLeast(2)
+        if (segment.size <= budget) segment else List(budget) { i ->
+            segment[(i.toLong() * (segment.size - 1) / (budget - 1)).toInt()]
+        }
     }
-    val fit = BoxFit.of(sampled, boxAspect) ?: return emptyList()
-    return sampled.map(fit::place)
+    val fit = BoxFit.of(sampled.flatten(), boxAspect) ?: return emptyList()
+    return sampled.map { segment -> segment.map(fit::place) }
 }
 
 /**
@@ -36,7 +55,7 @@ data class CourseShape(
 )
 
 /**
- * [fitRouteToBox]와 같은 방법으로 코스 선과 사진 지점을 한 상자에 맞춘다. 상자 크기는 선만 보고 정한다.
+ * [fitRouteSegmentsToBox]와 같은 방법으로 코스 선과 사진 지점을 한 상자에 맞춘다. 상자 크기는 선만 보고 정한다.
  * 선 점이 모두 합쳐 2개보다 적거나 한 점에 모여 있으면 null.
  */
 fun fitCourseToBox(segments: List<List<GeoPoint>>, marks: List<GeoPoint>, boxAspect: Float): CourseShape? {

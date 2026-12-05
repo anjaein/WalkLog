@@ -64,6 +64,8 @@ data class WalkLogSizes(
     val profileArchHeight: Dp = 156.dp,
     val printWidth: Dp = 56.dp,
     val printHeight: Dp = 45.dp,
+    // 로그 카드 오른쪽 아래 좋아요 하트 (프로토타입 .ex-card-likes 14px)
+    val cardLikeIcon: Dp = 14.dp,
     // 빈 화면 위에 그리는 작은 코스 그림의 너비 (프로토타입 .ex-empty-art)
     val emptyArtWidth: Dp = 180.dp,
     // 오른쪽에서 나오는 사이드바 (로그 메뉴)

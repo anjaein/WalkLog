@@ -5,6 +5,7 @@ import com.google.firebase.FirebaseTooManyRequestsException
 import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
+import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.firestore.FirebaseFirestoreException
@@ -72,6 +73,7 @@ internal fun authFailureFor(errorCode: String, cause: Throwable): DataException?
     -> EmailAlreadyInUseException(cause)
     "ERROR_WEAK_PASSWORD", "ERROR_PASSWORD_DOES_NOT_MEET_REQUIREMENTS" -> WeakPasswordException(cause)
     "ERROR_USER_TOKEN_EXPIRED", "ERROR_INVALID_USER_TOKEN" -> PermissionDeniedException("Sign-in expired", cause)
+    "ERROR_REQUIRES_RECENT_LOGIN" -> RecentLoginRequiredException(cause)
     "ERROR_TOO_MANY_REQUESTS" -> TooManyRequestsException(cause)
     else -> null
 }
@@ -83,6 +85,7 @@ private fun authFailureByType(e: FirebaseAuthException): DataException? = when (
     is FirebaseAuthInvalidCredentialsException -> InvalidCredentialsException(e)
     is FirebaseAuthInvalidUserException -> InvalidCredentialsException(e)
     is FirebaseAuthUserCollisionException -> EmailAlreadyInUseException(e)
+    is FirebaseAuthRecentLoginRequiredException -> RecentLoginRequiredException(e)
     else -> null
 }
 
