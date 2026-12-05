@@ -31,6 +31,10 @@ object WalkLogRoutes {
     // 이메일 가입. onboarding/{step}(숫자)과 헷갈리지 않게 따로 둔다
     const val SIGN_UP = "auth/signup"
 
+    // 이용약관 · 개인정보 처리방침 (feature/auth). 로그인 전 시작 화면과 설정에서 연다
+    const val TERMS = "terms"
+    const val PRIVACY = "privacy"
+
     // 홈 탭 (feature/mypage)
     const val HOME = "home"
     const val MY_LOGS = "mylogs"

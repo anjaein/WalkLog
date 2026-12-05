@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -36,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,9 +76,13 @@ fun SettingsRoute(
     onOpenProfileEdit: () -> Unit,
     onSignedOut: () -> Unit,
     onSignIn: () -> Unit,
+    onOpenTerms: () -> Unit,
+    onOpenPrivacy: () -> Unit,
     viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val isDeletingAccount by viewModel.isDeletingAccount.collectAsStateWithLifecycle()
+    var showReloginDialog by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val resources = LocalResources.current
     val snackbar = remember { SnackbarHostState() }
@@ -89,11 +95,23 @@ fun SettingsRoute(
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { snackbar.showSnackbar(resources.getString(it)) }
     }
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                SettingsEvent.AccountDeleted -> onSignedOut()
+                SettingsEvent.RecentLoginRequired -> showReloginDialog = true
+            }
+        }
+    }
+    // 지우는 중에 화면을 나가도 삭제는 끝까지 되지만, 결과를 받을 화면이 없어져 로그인 화면으로 넘어가지 못한다
+    BackHandler(enabled = isDeletingAccount) {}
     SettingsScreen(
         uiState = uiState,
         location = location,
         snackbar = snackbar,
-        onBack = onBack,
+        isDeletingAccount = isDeletingAccount,
+        showReloginDialog = showReloginDialog,
+        onBack = { if (!isDeletingAccount) onBack() },
         onOpenProfileEdit = onOpenProfileEdit,
         onOpenAppSettings = { context.openAppSettings() },
         onSetVisibility = viewModel::setDefaultVisibility,
@@ -103,6 +121,17 @@ fun SettingsRoute(
             onSignedOut()
         },
         onSignIn = onSignIn,
+        onOpenTerms = onOpenTerms,
+        onOpenPrivacy = onOpenPrivacy,
+        onDeleteAccount = viewModel::deleteAccount,
+        onRelogin = {
+            if (showReloginDialog) {
+                showReloginDialog = false
+                viewModel.signOut()
+                onSignedOut()
+            }
+        },
+        onDismissRelogin = { showReloginDialog = false },
     )
 }
 
@@ -112,6 +141,8 @@ fun SettingsScreen(
     uiState: SettingsUiState,
     location: LocationAccess,
     snackbar: SnackbarHostState,
+    isDeletingAccount: Boolean,
+    showReloginDialog: Boolean,
     onBack: () -> Unit,
     onOpenProfileEdit: () -> Unit,
     onOpenAppSettings: () -> Unit,
@@ -119,6 +150,11 @@ fun SettingsScreen(
     onSetLanguage: (AppLanguage) -> Unit,
     onSignOut: () -> Unit,
     onSignIn: () -> Unit,
+    onOpenTerms: () -> Unit,
+    onOpenPrivacy: () -> Unit,
+    onDeleteAccount: () -> Unit,
+    onRelogin: () -> Unit,
+    onDismissRelogin: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = WalkLogTheme.spacing
@@ -127,8 +163,8 @@ fun SettingsScreen(
     var showVisibilitySheet by remember { mutableStateOf(false) }
     var showLanguageSheet by remember { mutableStateOf(false) }
     var showSignOutDialog by remember { mutableStateOf(false) }
+    var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
     val aboutMessage = stringResource(R.string.settings_about_message, BuildConfig.VERSION_NAME)
-    val deleteMessage = stringResource(R.string.settings_delete_not_ready)
     fun show(message: String) = scope.launch { snackbar.showSnackbar(message) }
 
     Box(
@@ -139,11 +175,12 @@ fun SettingsScreen(
     ) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
             ListHeader(stringResource(R.string.screen_settings), null, onBack)
-            when (uiState) {
-                SettingsUiState.Loading -> LoadingState()
-                SettingsUiState.SignedOut -> SignedOutState(onSignIn)
-                is SettingsUiState.Error -> ErrorState(uiState.messageRes)
-                is SettingsUiState.Ready -> Column(
+            when {
+                isDeletingAccount -> LoadingState()
+                uiState == SettingsUiState.Loading -> LoadingState()
+                uiState == SettingsUiState.SignedOut -> SignedOutState(onSignIn)
+                uiState is SettingsUiState.Error -> ErrorState(uiState.messageRes)
+                uiState is SettingsUiState.Ready -> Column(
                     modifier = Modifier.padding(start = spacing.gutter, end = spacing.gutter, bottom = spacing.s32),
                     verticalArrangement = Arrangement.spacedBy(spacing.s16),
                 ) {
@@ -170,6 +207,10 @@ fun SettingsScreen(
                         RowDivider()
                         SettingsRow(stringResource(R.string.settings_language), stringResource(uiState.language.labelRes()), onClick = { showLanguageSheet = true })
                         RowDivider()
+                        SettingsRow(stringResource(R.string.screen_terms), null, onClick = onOpenTerms)
+                        RowDivider()
+                        SettingsRow(stringResource(R.string.screen_privacy), null, onClick = onOpenPrivacy)
+                        RowDivider()
                         SettingsRow(stringResource(R.string.settings_about), BuildConfig.VERSION_NAME, onClick = { show(aboutMessage) })
                     }
                     SettingsCard {
@@ -180,7 +221,7 @@ fun SettingsScreen(
                             null,
                             showChevron = false,
                             labelColor = colors.danger,
-                            onClick = { show(deleteMessage) },
+                            onClick = { showDeleteDialog = true },
                         )
                     }
                 }
@@ -230,12 +271,40 @@ fun SettingsScreen(
         }
     }
     if (showSignOutDialog) {
-        SignOutDialog(
+        SettingsDialog(
+            icon = WalkLogIcons.Logout,
+            title = stringResource(R.string.settings_logout_title),
+            body = stringResource(R.string.settings_logout_body),
+            confirmText = stringResource(R.string.link_logout),
             onConfirm = {
                 showSignOutDialog = false
                 onSignOut()
             },
             onDismiss = { showSignOutDialog = false },
+        )
+    }
+    if (showDeleteDialog) {
+        SettingsDialog(
+            icon = WalkLogIcons.Warning,
+            title = stringResource(R.string.settings_delete_title),
+            body = stringResource(R.string.settings_delete_body),
+            confirmText = stringResource(R.string.settings_delete_confirm),
+            danger = true,
+            onConfirm = {
+                if (showDeleteDialog) {
+                    showDeleteDialog = false
+                    onDeleteAccount()
+                }
+            },
+            onDismiss = { showDeleteDialog = false },
+        )
+    }
+    if (showReloginDialog) {
+        SettingsDialog(
+            title = stringResource(R.string.settings_relogin_title),
+            confirmText = stringResource(R.string.settings_relogin_confirm),
+            onConfirm = onRelogin,
+            onDismiss = onDismissRelogin,
         )
     }
 }
@@ -362,17 +431,26 @@ private fun <T> OptionSheet(
 }
 
 @Composable
-private fun SignOutDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+private fun SettingsDialog(
+    title: String,
+    confirmText: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    icon: ImageVector? = null,
+    body: String? = null,
+    danger: Boolean = false,
+) {
     val colors = WalkLogTheme.colors
+    val accent = if (danger) colors.danger else colors.ink
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = colors.surface,
         shape = WalkLogTheme.shapes.widget,
-        icon = { Icon(WalkLogIcons.Logout, contentDescription = null, tint = colors.ink, modifier = Modifier.size(WalkLogTheme.sizes.avatarMedium)) },
-        title = { Text(stringResource(R.string.settings_logout_title), style = WalkLogTheme.typography.title, color = colors.ink) },
-        text = { Text(stringResource(R.string.settings_logout_body), style = WalkLogTheme.typography.body, color = colors.inkSecondary) },
+        icon = icon?.let { { Icon(it, contentDescription = null, tint = accent, modifier = Modifier.size(WalkLogTheme.sizes.avatarMedium)) } },
+        title = { Text(title, style = WalkLogTheme.typography.title, color = colors.ink) },
+        text = body?.let { { Text(it, style = WalkLogTheme.typography.body, color = if (danger) colors.danger else colors.inkSecondary) } },
         confirmButton = {
-            PillButton(stringResource(R.string.link_logout), onClick = onConfirm, size = PillSize.SMALL, style = PillStyle.INK)
+            PillButton(confirmText, onClick = onConfirm, size = PillSize.SMALL, style = PillStyle.INK)
         },
         dismissButton = {
             PillButton(stringResource(R.string.action_cancel), onClick = onDismiss, size = PillSize.SMALL, style = PillStyle.GHOST)
@@ -419,7 +497,9 @@ private fun SettingsScreenPreview() {
     WalkLogTheme {
         SettingsScreen(
             SettingsUiState.Ready(PreviewMe, AppLanguage.SYSTEM), LocationAccess.PRECISE, remember { SnackbarHostState() },
-            {}, {}, {}, {}, {}, {}, {},
+            isDeletingAccount = false, showReloginDialog = false,
+            onBack = {}, onOpenProfileEdit = {}, onOpenAppSettings = {}, onSetVisibility = {}, onSetLanguage = {}, onSignOut = {}, onSignIn = {},
+            onOpenTerms = {}, onOpenPrivacy = {}, onDeleteAccount = {}, onRelogin = {}, onDismissRelogin = {},
         )
     }
 }

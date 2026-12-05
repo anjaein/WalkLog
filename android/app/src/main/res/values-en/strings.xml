@@ -5,7 +5,6 @@
     <string name="onboarding_terms_line">By continuing, you agree to the %1$s and %2$s</string>
     <string name="onboarding_terms_link">Terms of Service</string>
     <string name="onboarding_privacy_link">Privacy Policy</string>
-    <string name="onboarding_terms_soon">You can read the terms in the app</string>
     <string name="onboarding_google_failed">Couldn’t log in with Google. Please try again</string>
     <string name="onboarding_google_email_in_use">This email is already registered. Log in with email instead.</string>
     <string name="onboarding_deck_year">’26</string>
@@ -53,6 +52,9 @@
     <string name="screen_post">Someone’s log</string>
     <string name="screen_user">Someone’s profile</string>
     <string name="screen_not_found">Not found</string>
+    <string name="screen_terms">Terms of Service</string>
+    <string name="screen_privacy">Privacy Policy</string>
+    <string name="not_found_replay">Replay the course</string>
 
     <!-- 탐색 (feature/discover) -->
     <string name="explore_chip_popular">Popular this week</string>
@@ -61,10 +63,10 @@
     <string name="explore_chip_hangang">Han River</string>
     <string name="explore_chip_alley">Alleys</string>
     <string name="explore_chip_cafe">Cafes</string>
-    <string name="explore_minutes_unit">min</string>
-    <string name="explore_km_unit">km</string>
+    <string name="log_minutes_unit">min</string>
+    <string name="log_km_unit">km</string>
     <string name="explore_like_label">Likes</string>
-    <string name="explore_meta_separator">·</string>
+    <string name="meta_separator">·</string>
     <string name="explore_loading">Loading logs</string>
     <string name="explore_empty_topic">No logs on this topic yet</string>
     <string name="explore_empty_all">No public logs yet</string>
@@ -72,8 +74,6 @@
     <string name="explore_error_network">Check your internet connection</string>
     <string name="explore_error_too_many_requests">Too many requests. Please try again in a moment</string>
     <string name="explore_error_unknown">Couldn’t load logs</string>
-    <string name="explore_not_found_title">Can’t find this log</string>
-    <string name="explore_not_found_body">This log was deleted or isn’t visible to you</string>
 
     <!-- 검색 (feature/discover) -->
     <string name="search_field_hint">Places or log names</string>
@@ -102,8 +102,6 @@
     <!-- 공통 -->
     <string name="action_cancel">Cancel</string>
     <string name="handle_format">\@%1$s</string>
-    <string name="walked_minutes">%1$d min walk</string>
-    <string name="walked_hours">%1$d hr %2$d min walk</string>
     <string name="log_private">Only me</string>
     <string name="visibility_public">Public</string>
     <string name="visibility_private">Only me</string>
@@ -164,7 +162,11 @@
     <string name="settings_about_message">WalkLog %1$s</string>
     <string name="settings_logout_title">Log out?</string>
     <string name="settings_logout_body">Log back in anytime to see your logs.</string>
-    <string name="settings_delete_not_ready">Account deletion isn’t available yet</string>
+    <string name="settings_delete_title">Delete your account?</string>
+    <string name="settings_delete_body">This can’t be undone.\nAll your logs and walk history will be deleted. Photos you uploaded might not be removed. To have them removed too, open a GitHub issue first.</string>
+    <string name="settings_delete_confirm">Delete</string>
+    <string name="settings_relogin_title">For your security, please log in again before deleting your account</string>
+    <string name="settings_relogin_confirm">OK</string>
 
     <!-- 프로필 -->
     <string name="profile_missing">You haven’t made a profile yet</string>
@@ -190,9 +192,8 @@
         <item quantity="one">%1$d public log</item>
         <item quantity="other">%1$d public logs</item>
     </plurals>
+    <string name="user_profile_logs_error">Couldn’t load logs</string>
     <string name="user_profile_no_logs">No public logs yet</string>
-    <string name="user_profile_not_found">Can’t find this profile</string>
-    <string name="user_profile_not_found_body">The account was deleted or the link is wrong</string>
     <string name="walk_retry">Try again</string>
     <string name="walk_course_load_failed">Couldn’t load the course.</string>
     <string name="walk_photo">Photo</string>
@@ -253,8 +254,6 @@
 
     <!-- 로그 상세 -->
     <string name="log_detail_loading">Loading log</string>
-    <string name="log_detail_not_found_title">Can’t find this log</string>
-    <string name="log_detail_not_found_body">This log was deleted or isn’t visible to you</string>
     <string name="log_detail_error_title">Couldn’t load the log</string>
     <string name="log_detail_menu">Menu</string>
     <string name="log_detail_save">Save</string>

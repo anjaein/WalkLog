@@ -32,7 +32,7 @@ class MyLogsViewModel(
                 flowOf(MyLogsUiState.SignedOut)
             } else {
                 logRepository.observeLogsByUser(uid, includePrivate = true)
-                    .map<_, MyLogsUiState> { logs -> MyLogsUiState.Ready(logs.map { it.toLogItem() }) }
+                    .map<_, MyLogsUiState> { logs -> MyLogsUiState.Ready(logs.map { it.toLogItem(uid) }) }
                     .catch { emit(MyLogsUiState.Error(it.toMessageRes())) }
             }
         }

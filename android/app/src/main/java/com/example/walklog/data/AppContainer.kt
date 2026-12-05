@@ -3,6 +3,7 @@ package com.example.walklog.data
 import android.content.Context
 import com.example.walklog.BuildConfig
 import com.example.walklog.R
+import com.example.walklog.data.auth.AccountDataCleaner
 import com.example.walklog.data.auth.AuthRepository
 import com.example.walklog.data.auth.CredentialManagerGoogleIdTokenProvider
 import com.example.walklog.data.auth.FirebaseAuthRepository
@@ -57,7 +58,13 @@ interface AppContainer {
 class DefaultAppContainer(context: Context) : AppContainer {
     private val appContext = context.applicationContext
 
-    override val authRepository: AuthRepository by lazy { FirebaseAuthRepository(Firebase.auth) }
+    // 다른 Repository 는 로그인 uid 를 람다로만 읽어서, 계정 삭제용으로 여기서 함께 만들어도 서로를 만들다 순환하지 않는다
+    override val authRepository: AuthRepository by lazy {
+        FirebaseAuthRepository(
+            Firebase.auth,
+            AccountDataCleaner(Firebase.firestore, logRepository, likeRepository, saveRepository, photoRepository, searchHistoryRepository),
+        )
+    }
     override val googleIdTokenProvider: GoogleIdTokenProvider by lazy {
         CredentialManagerGoogleIdTokenProvider(appContext.getString(R.string.default_web_client_id))
     }

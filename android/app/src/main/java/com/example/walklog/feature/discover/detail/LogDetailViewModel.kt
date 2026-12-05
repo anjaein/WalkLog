@@ -16,6 +16,7 @@ import com.example.walklog.data.log.LogRepository
 import com.example.walklog.data.model.User
 import com.example.walklog.data.model.Visibility
 import com.example.walklog.data.model.WalkLog
+import com.example.walklog.data.model.isMyLog
 import com.example.walklog.data.save.SaveRepository
 import com.example.walklog.data.user.UserRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi

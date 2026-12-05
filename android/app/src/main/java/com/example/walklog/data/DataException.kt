@@ -11,6 +11,7 @@ package com.example.walklog.data
  *   - [WeakPasswordException]: 가입 때 비밀번호가 너무 약하거나 비어 있음
  *   - [SignInCancelledException]: 사용자가 Google 계정 고르기 창을 닫음. 실패가 아니라서 화면은 문구 없이 넘어간다
  * - [PermissionDeniedException]: 로그인 안 했거나 풀림, 본인이 아님(남의 uid · 남의 로그), 보안 규칙에 막힘
+ * - [RecentLoginRequiredException]: 계정 삭제처럼 민감한 일인데 로그인한 지 오래됨. 다시 로그인한 뒤 해야 한다
  * - [NotFoundException]: 고치거나 표시하려는 문서 · 파일이 없음(볼 수 없는 남의 나만 보기 로그 포함)
  * - [TooManyRequestsException]: 너무 자주 시도했거나 사용 한도를 넘음(로그인 시도 반복, Firestore RESOURCE_EXHAUSTED, Storage 한도 초과 등).
  *   잠깐 뒤 또는 한도가 풀린 뒤(무료 하루 한도면 몇 시간 뒤) 다시 시도해야 한다
@@ -50,6 +51,8 @@ class WeakPasswordException(cause: Throwable? = null) : AuthException("Password 
 class SignInCancelledException(cause: Throwable? = null) : AuthException("Sign-in cancelled", cause)
 
 class PermissionDeniedException(message: String = "Permission denied", cause: Throwable? = null) : DataException(message, cause)
+
+class RecentLoginRequiredException(cause: Throwable? = null) : DataException("Recent sign-in required", cause)
 
 class NotFoundException(message: String = "Not found", cause: Throwable? = null) : DataException(message, cause)
 

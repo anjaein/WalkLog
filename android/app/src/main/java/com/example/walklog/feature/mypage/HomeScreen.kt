@@ -355,13 +355,15 @@ private fun LogDeck(logs: List<LogItem>, onOpenLog: (String) -> Unit) {
                     ) {
                         LogCard(
                             title = log.title,
-                            startedAt = log.startedAt,
                             minutes = log.minutes,
+                            distanceText = log.distanceText,
+                            likeCount = log.likeCount,
                             coverUrl = log.coverUrl,
-                            route = log.route,
-                            isPrivate = log.isPrivate,
+                            routeSegments = log.routeSegments,
+                            isMine = log.isMine,
                             onClick = { if (isFront) onOpenLog(log.id) },
-                            modifier = if (isFront) Modifier.shadow(WalkLogTheme.elevation.card, WalkLogTheme.shapes.widget) else Modifier,
+                            stampAt = log.startedAt,
+                            isPrivate = log.isPrivate,
                         )
                         if (!isFront) {
                             // 뒤 카드는 어둡게 눌러 앞 카드가 돋보이게 한다
