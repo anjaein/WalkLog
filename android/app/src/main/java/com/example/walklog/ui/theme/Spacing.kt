@@ -64,6 +64,19 @@ data class WalkLogSizes(
     val profileArchHeight: Dp = 156.dp,
     val printWidth: Dp = 56.dp,
     val printHeight: Dp = 45.dp,
+    // 프로필 머리 판 뒤에 깔리는 길 모양 선 굵기 (프로토타입 st-plate-course)
+    val plateRouteStroke: Dp = 14.dp,
+    val plateRouteStrokeBold: Dp = 16.dp,
+    // 남의 프로필 (머리 판 스티커 · 인화 사진, 함께 걷기 카드, 로그 주머니)
+    val iconChip: Dp = 14.dp,
+    val infoChip: Dp = 32.dp,
+    val profileSticker: Dp = 52.dp,
+    val profilePrintWidth: Dp = 44.dp,
+    val profilePrintHeight: Dp = 46.dp,
+    val togetherCard: Dp = 96.dp,
+    val stackAvatar: Dp = 32.dp,
+    val routeDot: Dp = 32.dp,
+    val pocketPhotoBorder: Dp = 3.dp,
     // 빈 화면 위에 그리는 작은 코스 그림의 너비 (프로토타입 .ex-empty-art)
     val emptyArtWidth: Dp = 180.dp,
     // 오른쪽에서 나오는 사이드바 (로그 메뉴)
