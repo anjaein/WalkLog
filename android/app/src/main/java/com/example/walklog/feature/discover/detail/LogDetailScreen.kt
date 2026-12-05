@@ -619,8 +619,10 @@ private fun LoadedLogDetail(
                 .nestedScroll(dockStop)
                 .verticalScroll(scroll, flingBehavior = dockFling),
         ) {
+            // 폭을 안 주면 Column 안 Spacer 는 폭 0이라 탭이 닿지 않는다
             Spacer(
                 Modifier
+                    .fillMaxWidth()
                     .height(peekTop - dockTop)
                     .onPlaced { heroAuthor.cover = it }
                     .forwardHeroAuthorTap(
