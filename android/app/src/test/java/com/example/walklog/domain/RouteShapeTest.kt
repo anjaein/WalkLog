@@ -69,6 +69,58 @@ class RouteShapeTest {
         }
     }
 
+    @Test
+    fun courseMarksUseTheSameBoxAsTheLine() {
+        val line = listOf(GeoPoint(37.55, 126.90), GeoPoint(37.55, 126.91))
+
+        val shape = fitCourseToBox(listOf(line), listOf(GeoPoint(37.55, 126.905)), boxAspect = 2f)!!
+
+        assertEquals(fitRouteToBox(line, boxAspect = 2f), shape.segments.single())
+        assertEquals(0.5f, shape.marks.single().x, EPS)
+        assertEquals(0.5f, shape.marks.single().y, EPS)
+        assertEquals(0.5f, shape.markFractions.single(), EPS)
+    }
+
+    @Test
+    fun markFractionSkipsTheGapBetweenSegments() {
+        val first = listOf(GeoPoint(37.55, 126.90), GeoPoint(37.55, 126.91))
+        val second = listOf(GeoPoint(37.55, 126.93), GeoPoint(37.55, 126.94))
+
+        val shape = fitCourseToBox(listOf(first, second), listOf(GeoPoint(37.55, 126.93)), boxAspect = 1f)!!
+
+        assertEquals(2, shape.segments.size)
+        assertEquals(0.5f, shape.markFractions.single(), EPS)
+    }
+
+    @Test
+    fun markOutsideTheLineDoesNotChangeTheLine() {
+        val line = listOf(GeoPoint(37.55, 126.90), GeoPoint(37.55, 126.91))
+
+        val shape = fitCourseToBox(listOf(line), listOf(GeoPoint(37.56, 126.95)), boxAspect = 2f)!!
+
+        assertEquals(fitRouteToBox(line, boxAspect = 2f), shape.segments.single())
+        assertTrue(shape.marks.single().x > 1f)
+        assertEquals(1f, shape.markFractions.single(), EPS)
+    }
+
+    @Test
+    fun singlePointSegmentDoesNotShiftMarkFractions() {
+        val first = listOf(GeoPoint(37.55, 126.90), GeoPoint(37.55, 126.91))
+        val lone = listOf(GeoPoint(37.55, 126.92))
+        val last = listOf(GeoPoint(37.55, 126.93), GeoPoint(37.55, 126.94))
+
+        val shape = fitCourseToBox(listOf(first, lone, last), listOf(GeoPoint(37.55, 126.935)), boxAspect = 1f)!!
+
+        assertEquals(3, shape.segments.size)
+        assertEquals(0.75f, shape.markFractions.single(), EPS)
+    }
+
+    @Test
+    fun courseWithoutALineGivesNothingToDraw() {
+        assertEquals(null, fitCourseToBox(listOf(listOf(GeoPoint(37.55, 126.90))), emptyList(), 1f))
+        assertEquals(null, fitCourseToBox(emptyList(), listOf(GeoPoint(37.55, 126.90)), 1f))
+    }
+
     private companion object {
         const val EPS = 0.0001f
     }

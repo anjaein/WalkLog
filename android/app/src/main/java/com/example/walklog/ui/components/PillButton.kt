@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import com.example.walklog.ui.theme.WalkLogTheme
 
 enum class PillSize { LARGE, MEDIUM, SMALL }
@@ -39,6 +40,7 @@ enum class PillStyle { INK, TOMATO, COBALT, LINE, OUTLINE, GHOST, MUTED }
 /**
  * 알약 모양 버튼. 높이 L 56 · M 48 · S 40.
  * 꽉 채우려면 modifier에 fillMaxWidth()를 준다.
+ * 화면마다 안쪽 여백 · 아이콘 크기 · 아이콘과 글자 사이가 다르면 horizontalPadding · iconSize · iconGap 으로 바꾼다.
  * 색이 있는 로고처럼 글자 색으로 칠하면 안 되는 그림은 tintLeadingPainter = false 로 넘긴다.
  */
 @Composable
@@ -53,6 +55,9 @@ fun PillButton(
     trailingIcon: ImageVector? = null,
     leadingPainter: Painter? = null,
     tintLeadingPainter: Boolean = true,
+    horizontalPadding: Dp? = null,
+    iconSize: Dp? = null,
+    iconGap: Dp? = null,
 ) {
     val colors = WalkLogTheme.colors
     val sizes = WalkLogTheme.sizes
@@ -81,13 +86,13 @@ fun PillButton(
         PillSize.MEDIUM -> sizes.pillMedium
         PillSize.SMALL -> sizes.pillSmall
     }
-    val horizontalPadding = when (size) {
+    val padding = horizontalPadding ?: when (size) {
         PillSize.LARGE -> spacing.s24
         PillSize.MEDIUM -> spacing.s20
         PillSize.SMALL -> spacing.s16
     }
     val textStyle = if (size == PillSize.SMALL) WalkLogTheme.typography.buttonSmall else WalkLogTheme.typography.button
-    val iconSize = if (size == PillSize.SMALL) sizes.iconSmall else sizes.icon
+    val icon = iconSize ?: if (size == PillSize.SMALL) sizes.iconSmall else sizes.icon
 
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -121,8 +126,8 @@ fun PillButton(
                 role = Role.Button,
                 onClick = onClick,
             )
-            .padding(horizontal = horizontalPadding),
-        horizontalArrangement = Arrangement.spacedBy(spacing.s6, Alignment.CenterHorizontally),
+            .padding(horizontal = padding),
+        horizontalArrangement = Arrangement.spacedBy(iconGap ?: spacing.s6, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (leadingPainter != null) {
@@ -130,14 +135,14 @@ fun PillButton(
                 leadingPainter,
                 contentDescription = null,
                 tint = if (tintLeadingPainter) content else Color.Unspecified,
-                modifier = Modifier.size(iconSize),
+                modifier = Modifier.size(icon),
             )
         } else if (leadingIcon != null) {
-            Icon(leadingIcon, contentDescription = null, tint = content, modifier = Modifier.size(iconSize))
+            Icon(leadingIcon, contentDescription = null, tint = content, modifier = Modifier.size(icon))
         }
         Text(text = text, style = textStyle, color = content, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (trailingIcon != null) {
-            Icon(trailingIcon, contentDescription = null, tint = content, modifier = Modifier.size(iconSize))
+            Icon(trailingIcon, contentDescription = null, tint = content, modifier = Modifier.size(icon))
         }
     }
 }

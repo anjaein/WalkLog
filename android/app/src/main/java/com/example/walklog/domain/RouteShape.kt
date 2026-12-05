@@ -2,6 +2,7 @@ package com.example.walklog.domain
 
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.max
 
 /** 상자 안 위치. 0..1 이고 왼쪽 위가 (0, 0)이다. */
@@ -20,27 +21,91 @@ fun fitRouteToBox(points: List<GeoPoint>, boxAspect: Float, maxPoints: Int = 160
     val sampled = if (points.size <= maxPoints) points else List(maxPoints) { i ->
         points[(i.toLong() * (points.size - 1) / (maxPoints - 1)).toInt()]
     }
+    val fit = BoxFit.of(sampled, boxAspect) ?: return emptyList()
+    return sampled.map(fit::place)
+}
 
-    // 좁은 범위라 평면으로 펴도 된다. 경도 1도의 실제 길이는 위도에 따라 줄어서 cos(위도)를 곱한다
-    val meanLat = sampled.sumOf { it.latitude } / sampled.size
-    val lngScale = cos(meanLat * PI / 180.0)
-    val xs = sampled.map { it.longitude * lngScale }
-    val ys = sampled.map { -it.latitude }
+/**
+ * 코스 그림. [segments]는 GPS가 끊긴 곳마다 나뉜 선, [marks]는 사진 지점이다.
+ * [markFractions]는 사진 지점마다 선을 처음부터 따라가 닿는 길이 비율(0..1)이다. 끊긴 틈은 길이에 넣지 않는다.
+ */
+data class CourseShape(
+    val segments: List<List<ShapePoint>>,
+    val marks: List<ShapePoint>,
+    val markFractions: List<Float>,
+)
 
-    val minX = xs.min()
-    val minY = ys.min()
-    val width = xs.max() - minX
-    val height = ys.max() - minY
-    if (width == 0.0 && height == 0.0) return emptyList()
+/**
+ * [fitRouteToBox]와 같은 방법으로 코스 선과 사진 지점을 한 상자에 맞춘다. 상자 크기는 선만 보고 정한다.
+ * 선 점이 모두 합쳐 2개보다 적거나 한 점에 모여 있으면 null.
+ */
+fun fitCourseToBox(segments: List<List<GeoPoint>>, marks: List<GeoPoint>, boxAspect: Float): CourseShape? {
+    require(boxAspect > 0f) { "boxAspect must be positive" }
+    val points = segments.flatten()
+    if (points.size < 2) return null
+    val fit = BoxFit.of(points, boxAspect) ?: return null
+    val lines = segments.filter { it.isNotEmpty() }.map { it.map(fit::place) }
+    val placed = marks.map(fit::place)
+    return CourseShape(lines, placed, placed.map { fractionAlong(lines, it, boxAspect) })
+}
 
-    // 상자 가로를 boxAspect, 세로를 1로 두고 그 안에 맞춘 뒤 0..1 로 되돌린다
-    val scale = 1.0 / max(width / boxAspect, height)
-    val offsetX = (boxAspect - width * scale) / 2.0
-    val offsetY = (1.0 - height * scale) / 2.0
-    return sampled.indices.map { i ->
-        ShapePoint(
-            x = (((xs[i] - minX) * scale + offsetX) / boxAspect).toFloat(),
-            y = ((ys[i] - minY) * scale + offsetY).toFloat(),
-        )
+private fun fractionAlong(lines: List<List<ShapePoint>>, mark: ShapePoint, aspect: Float): Float {
+    var walked = 0f
+    var best = Float.MAX_VALUE
+    var bestAt = 0f
+    for (line in lines) {
+        for (i in 1 until line.size) {
+            val ax = line[i - 1].x * aspect
+            val ay = line[i - 1].y
+            val vx = line[i].x * aspect - ax
+            val vy = line[i].y - ay
+            val length = hypot(vx, vy)
+            val t = if (length == 0f) 0f else
+                (((mark.x * aspect - ax) * vx + (mark.y - ay) * vy) / (length * length)).coerceIn(0f, 1f)
+            val gap = hypot(ax + vx * t - mark.x * aspect, ay + vy * t - mark.y)
+            if (gap < best) {
+                best = gap
+                bestAt = walked + length * t
+            }
+            walked += length
+        }
+    }
+    return if (walked == 0f) 0f else bestAt / walked
+}
+
+private class BoxFit(
+    private val lngScale: Double,
+    private val minX: Double,
+    private val minY: Double,
+    private val scale: Double,
+    private val offsetX: Double,
+    private val offsetY: Double,
+    private val boxAspect: Float,
+) {
+    fun place(point: GeoPoint) = ShapePoint(
+        x = (((point.longitude * lngScale - minX) * scale + offsetX) / boxAspect).toFloat(),
+        y = ((-point.latitude - minY) * scale + offsetY).toFloat(),
+    )
+
+    companion object {
+        fun of(points: List<GeoPoint>, boxAspect: Float): BoxFit? {
+            // 좁은 범위라 평면으로 펴도 된다. 경도 1도의 실제 길이는 위도에 따라 줄어서 cos(위도)를 곱한다
+            val meanLat = points.sumOf { it.latitude } / points.size
+            val lngScale = cos(meanLat * PI / 180.0)
+            val xs = points.map { it.longitude * lngScale }
+            val ys = points.map { -it.latitude }
+
+            val minX = xs.min()
+            val minY = ys.min()
+            val width = xs.max() - minX
+            val height = ys.max() - minY
+            if (width == 0.0 && height == 0.0) return null
+
+            // 상자 가로를 boxAspect, 세로를 1로 두고 그 안에 맞춘 뒤 0..1 로 되돌린다
+            val scale = 1.0 / max(width / boxAspect, height)
+            val offsetX = (boxAspect - width * scale) / 2.0
+            val offsetY = (1.0 - height * scale) / 2.0
+            return BoxFit(lngScale, minX, minY, scale, offsetX, offsetY, boxAspect)
+        }
     }
 }
