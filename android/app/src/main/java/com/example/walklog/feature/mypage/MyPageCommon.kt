@@ -77,6 +77,9 @@ data class LogItem(
     val coverUrl: String?,
     val route: List<GeoPoint>,
     val isPrivate: Boolean,
+    val place: String = "",
+    val photoUrls: List<String> = emptyList(),
+    val saveCount: Int = 0,
 )
 
 internal fun WalkLog.toLogItem() = LogItem(
@@ -89,6 +92,9 @@ internal fun WalkLog.toLogItem() = LogItem(
     // 저장된 좌표가 범위를 벗어나면 그 점만 빼고 그린다
     route = route.mapNotNull { runCatching { GeoPoint(it.lat, it.lng) }.getOrNull() },
     isPrivate = visibility == Visibility.PRIVATE,
+    place = place,
+    photoUrls = photos.map { it.url },
+    saveCount = saveCount,
 )
 
 /** 실패 종류마다 화면 문구. 모르는 실패는 일반 오류 문구 하나로 보여 준다. */
