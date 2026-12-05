@@ -200,7 +200,7 @@
     <string name="profile_handle">아이디</string>
     <string name="profile_handle_rule">영어 소문자 · 숫자 · 점(.) · 밑줄(_), 3~20자</string>
     <string name="profile_area">동네</string>
-    <string name="profile_area_empty">아직 정해지지 않았어요</string>
+    <string name="profile_area_hint">예: 망원동</string>
     <string name="color_tomato">토마토</string>
     <string name="color_cobalt">코발트</string>
     <string name="color_lemon">레몬</string>
@@ -209,7 +209,17 @@
 
     <!-- 남의 프로필 -->
     <string name="user_profile_joined">%1$d년 %2$d월부터</string>
-    <string name="user_profile_log_count">공개한 로그 %1$d개</string>
+    <string name="user_profile_followers">따라 걸은 사람</string>
+    <string name="user_profile_followers_none">아직 없어요</string>
+    <string name="user_profile_routes">자주 걷는 길</string>
+    <string name="user_profile_more">+%1$d</string>
+    <string name="user_profile_photos">사진</string>
+    <string name="user_profile_saves">저장</string>
+    <string name="user_profile_walk_morning">아침 산책</string>
+    <string name="user_profile_walk_day">낮 산책</string>
+    <string name="user_profile_walk_afternoon">오후 산책</string>
+    <string name="user_profile_walk_evening">저녁 산책</string>
+    <string name="user_profile_walk_night">밤 산책</string>
     <string name="user_profile_no_logs">아직 공개한 로그가 없어요</string>
     <string name="user_profile_not_found">프로필을 찾을 수 없어요</string>
     <string name="user_profile_not_found_body">탈퇴했거나 주소가 잘못됐어요</string>
