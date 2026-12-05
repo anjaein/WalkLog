@@ -4,15 +4,20 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.walklog.R
+import com.example.walklog.data.RecentLoginRequiredException
 import com.example.walklog.data.auth.AuthRepository
 import com.example.walklog.data.model.User
 import com.example.walklog.data.model.Visibility
 import com.example.walklog.data.user.UserRepository
+import com.example.walklog.feature.auth.login.mainViewModelScope
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -30,13 +35,28 @@ sealed interface SettingsUiState {
     data class Ready(val user: User?) : SettingsUiState
 }
 
+sealed interface SettingsEvent {
+    data object AccountDeleted : SettingsEvent
+
+    /** 로그인한 지 오래돼 계정을 지우지 않았다. 다시 로그인하라고 알린다. */
+    data object RecentLoginRequired : SettingsEvent
+}
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class SettingsViewModel(
     private val authRepository: AuthRepository,
     private val userRepository: UserRepository,
-) : ViewModel() {
+    scope: CoroutineScope = mainViewModelScope(),
+) : ViewModel(scope) {
     private val messageChannel = Channel<Int>(Channel.BUFFERED)
     val messages: Flow<Int> = messageChannel.receiveAsFlow()
+
+    private val eventChannel = Channel<SettingsEvent>(Channel.BUFFERED)
+    val events: Flow<SettingsEvent> = eventChannel.receiveAsFlow()
+
+    // 성공하면 화면을 떠날 때까지 true 로 두어, 계정이 지워지며 바뀌는 프로필 · 로그인 상태가 비치지 않게 한다
+    private val deletingAccount = MutableStateFlow(false)
+    val isDeletingAccount: StateFlow<Boolean> = deletingAccount.asStateFlow()
 
     val uiState: StateFlow<SettingsUiState> = authRepository.currentUserId
         .flatMapLatest { uid ->
@@ -61,6 +81,23 @@ class SettingsViewModel(
     }
 
     fun signOut() = authRepository.signOut()
+
+    fun deleteAccount() {
+        if (deletingAccount.value) return
+        deletingAccount.value = true
+        viewModelScope.launch {
+            authRepository.deleteAccount()
+                .onSuccess { eventChannel.send(SettingsEvent.AccountDeleted) }
+                .onFailure { error ->
+                    deletingAccount.value = false
+                    if (error is RecentLoginRequiredException) {
+                        eventChannel.send(SettingsEvent.RecentLoginRequired)
+                    } else {
+                        messageChannel.send(error.toMessageRes())
+                    }
+                }
+        }
+    }
 
     companion object {
         val Factory = myPageViewModelFactory { SettingsViewModel(it.authRepository, it.userRepository) }

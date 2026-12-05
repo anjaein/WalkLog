@@ -379,6 +379,7 @@ private class FakeAuthRepository(var uid: String?) : AuthRepository {
         signOutCount++
         uid = null
     }
+    override suspend fun deleteAccount(): Result<Unit> = error("unused")
 }
 
 private class FakeUserRepository : UserRepository {

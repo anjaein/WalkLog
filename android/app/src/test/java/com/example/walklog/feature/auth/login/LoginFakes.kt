@@ -68,6 +68,8 @@ internal class FakeAuthRepository : AuthRepository {
         signOutCount++
     }
 
+    override suspend fun deleteAccount(): Result<Unit> = error("unused")
+
     companion object {
         const val UID = "u1"
     }
