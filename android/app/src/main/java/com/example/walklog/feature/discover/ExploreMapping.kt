@@ -7,9 +7,13 @@ import com.example.walklog.data.NotFoundException
 import com.example.walklog.data.PermissionDeniedException
 import com.example.walklog.data.TooManyRequestsException
 import com.example.walklog.data.model.FeedSort
+import com.example.walklog.data.model.RoutePoint
 import com.example.walklog.data.model.User
 import com.example.walklog.data.model.WalkLog
-import java.util.Locale
+import com.example.walklog.data.model.toGeoPoint
+import com.example.walklog.feature.discover.detail.isMyLog
+import com.example.walklog.ui.components.formatDistanceKm
+import com.example.walklog.ui.components.formatHandle
 
 /** LogRepository.observeFeed 에 넘길 조건. */
 data class ExploreQuery(val tag: String?, val sort: FeedSort)
@@ -59,10 +63,10 @@ fun shouldLoadMore(lastVisibleIndex: Int, totalCount: Int, threshold: Int = LOAD
 
 fun authorIdsOf(logs: List<WalkLog>): Set<String> = logs.mapTo(LinkedHashSet()) { it.authorId }
 
-fun toExploreCards(logs: List<WalkLog>, authors: Map<String, User?>): List<ExploreCardUi> =
-    logs.map { it.toExploreCard(authors[it.authorId]) }
+fun toExploreCards(logs: List<WalkLog>, authors: Map<String, User?>, currentUid: String?): List<ExploreCardUi> =
+    logs.map { it.toExploreCard(authors[it.authorId], currentUid) }
 
-fun WalkLog.toExploreCard(author: User?): ExploreCardUi = ExploreCardUi(
+fun WalkLog.toExploreCard(author: User?, currentUid: String?): ExploreCardUi = ExploreCardUi(
     logId = id,
     authorId = authorId,
     title = title,
@@ -71,15 +75,9 @@ fun WalkLog.toExploreCard(author: User?): ExploreCardUi = ExploreCardUi(
     minutes = minutes.coerceAtLeast(0),
     distanceText = formatDistanceKm(distanceKm),
     likeCount = likeCount.coerceAtLeast(0),
+    route = route.mapNotNull(RoutePoint::toGeoPoint),
+    isMine = isMyLog(authorId, currentUid),
 )
-
-fun formatHandle(handle: String?): String? = handle?.takeIf { it.isNotBlank() }?.let { "@$it" }
-
-// 기기 언어가 쉼표 소수점을 쓰더라도 카드에는 '2.4'처럼 점으로 보여 준다
-fun formatDistanceKm(km: Double): String {
-    val safe = if (km.isFinite()) km.coerceAtLeast(0.0) else 0.0
-    return String.format(Locale.ROOT, "%.1f", safe)
-}
 
 fun exploreErrorFor(error: Throwable): ExploreError = when (error) {
     is NetworkException -> ExploreError.NETWORK

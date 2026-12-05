@@ -60,18 +60,41 @@ class MyPageStateTest {
             startedAt = 1L,
             endedAt = 2L,
             minutes = 47,
-            distanceKm = 2.4,
+            distanceKm = 2.44,
             place = "망원",
             visibility = Visibility.PRIVATE,
+            likeCount = 5,
             route = listOf(RoutePoint(37.55, 126.90, 1L), RoutePoint(999.0, 126.90, 2L), RoutePoint(37.56, 126.91, 3L)),
             photos = listOf(LogPhoto("https://example.com/a.jpg"), LogPhoto("https://example.com/b.jpg")),
         )
 
-        val item = log.toLogItem()
+        val item = log.toLogItem(currentUid = "u1")
 
         assertEquals("https://example.com/a.jpg", item.coverUrl)
         assertEquals(2, item.route.size)
         assertTrue(item.isPrivate)
+        assertEquals("2.4", item.distanceText)
+        assertEquals(5, item.likeCount)
+        assertTrue(item.isMine)
+    }
+
+    @Test
+    fun logItemIsMineOnlyForTheSignedInAuthor() {
+        val log = WalkLog(
+            authorId = "u1",
+            title = "망원",
+            startedAt = 1L,
+            endedAt = 2L,
+            minutes = 10,
+            distanceKm = 1.0,
+            place = "망원",
+            visibility = Visibility.PUBLIC,
+            likeCount = -3,
+        )
+
+        assertFalse(log.toLogItem(currentUid = "u2").isMine)
+        assertFalse(log.toLogItem(currentUid = null).isMine)
+        assertEquals(0, log.toLogItem(currentUid = "u1").likeCount)
     }
 
     @Test

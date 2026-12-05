@@ -24,7 +24,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.walklog.R
 import com.example.walklog.ui.components.LogCard
-import com.example.walklog.ui.components.LogCardAuthor
 import com.example.walklog.ui.theme.WalkLogTheme
 
 @Composable
@@ -40,7 +39,7 @@ fun ArchiveRoute(
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { snackbar.showSnackbar(resources.getString(it)) }
     }
-    ArchiveScreen(uiState, snackbar, onBack, onOpenPost, viewModel::remove, onSignIn)
+    ArchiveScreen(uiState, snackbar, onBack, onOpenPost, onSignIn)
 }
 
 @Composable
@@ -49,7 +48,6 @@ fun ArchiveScreen(
     snackbar: SnackbarHostState,
     onBack: () -> Unit,
     onOpenPost: (String) -> Unit,
-    onRemove: (String) -> Unit,
     onSignIn: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -90,16 +88,15 @@ fun ArchiveScreen(
                 items(uiState.items, key = { it.log.id }) { item ->
                     LogCard(
                         title = item.log.title,
-                        startedAt = item.log.startedAt,
                         minutes = item.log.minutes,
+                        distanceText = item.log.distanceText,
+                        likeCount = item.log.likeCount,
                         coverUrl = item.log.coverUrl,
                         route = item.log.route,
-                        accent = WalkLogTheme.colors.othersLog,
-                        author = item.author,
-                        saved = true,
-                        onToggleSave = { onRemove(item.log.id) },
+                        isMine = item.log.isMine,
                         onClick = { onOpenPost(item.log.id) },
                         modifier = Modifier.animateItem(),
+                        authorHandle = item.authorHandle,
                     )
                 }
             }
@@ -117,10 +114,9 @@ fun ArchiveScreen(
 @Composable
 private fun ArchiveScreenPreview() {
     WalkLogTheme {
-        val author = LogCardAuthor("망원 고양이", "mangwon_cat", null)
         ArchiveScreen(
-            ArchiveUiState.Ready(PreviewLogs.map { ArchiveItem(it.copy(isPrivate = false), author) }),
-            remember { SnackbarHostState() }, {}, {}, {}, {},
+            ArchiveUiState.Ready(PreviewLogs.map { ArchiveItem(it.copy(isPrivate = false, isMine = false), "@mangwon_cat") }),
+            remember { SnackbarHostState() }, {}, {}, {},
         )
     }
 }

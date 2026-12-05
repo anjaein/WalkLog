@@ -11,8 +11,8 @@ import com.example.walklog.data.model.RoutePoint
 import com.example.walklog.data.model.User
 import com.example.walklog.data.model.Visibility
 import com.example.walklog.data.model.WalkLog
-import com.example.walklog.feature.discover.formatDistanceKm
-import com.example.walklog.feature.discover.formatHandle
+import com.example.walklog.ui.components.formatDistanceKm
+import com.example.walklog.ui.components.formatHandle
 import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone

@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.walklog.WalkLogApplication
+import com.example.walklog.data.auth.AuthRepository
 import com.example.walklog.data.log.LogRepository
 import com.example.walklog.data.model.FeedSort
 import com.example.walklog.data.model.User
@@ -31,6 +32,7 @@ import kotlinx.coroutines.flow.update
 class ExploreViewModel(
     private val logRepository: LogRepository,
     private val userRepository: UserRepository,
+    authRepository: AuthRepository,
     private val nowMillis: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
 
@@ -59,8 +61,8 @@ class ExploreViewModel(
         .flatMapLatest(userRepository::observeAuthors)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyMap())
 
-    val uiState: StateFlow<ExploreUiState> = combine(request, feed, authors) { req, load, users ->
-        ExploreUiState(selectedChip = req.chip, feed = feedStateFor(req, load, users))
+    val uiState: StateFlow<ExploreUiState> = combine(request, feed, authors, authRepository.currentUserId) { req, load, users, uid ->
+        ExploreUiState(selectedChip = req.chip, feed = feedStateFor(req, load, users, uid))
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ExploreUiState())
 
     fun onChipClick(chip: ExploreChip) {
@@ -91,14 +93,14 @@ class ExploreViewModel(
             .map { FeedPage(it, hasMore = feedHasMore(it.size, req.limit)) }
     }
 
-    private fun feedStateFor(req: FeedRequest, load: FeedLoad, users: Map<String, User?>): ExploreFeedState = when {
+    private fun feedStateFor(req: FeedRequest, load: FeedLoad, users: Map<String, User?>, uid: String?): ExploreFeedState = when {
         load.request == req -> when (load) {
-            is FeedLoad.Loaded -> ExploreFeedState.Loaded(toExploreCards(load.page.logs, users), hasMore = load.page.hasMore)
+            is FeedLoad.Loaded -> ExploreFeedState.Loaded(toExploreCards(load.page.logs, users, uid), hasMore = load.page.hasMore)
             is FeedLoad.Failed -> ExploreFeedState.Failed(load.error)
         }
         // 개수만 늘린 요청이면 다음 쪽이 올 때까지 지금 목록을 그대로 보여 준다
         load is FeedLoad.Loaded && load.request.limit < req.limit && load.request == req.copy(limit = load.request.limit) ->
-            ExploreFeedState.Loaded(toExploreCards(load.page.logs, users), hasMore = true, loadingMore = true)
+            ExploreFeedState.Loaded(toExploreCards(load.page.logs, users, uid), hasMore = true, loadingMore = true)
         else -> ExploreFeedState.Loading
     }
 
@@ -120,7 +122,7 @@ class ExploreViewModel(
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val container = (this[APPLICATION_KEY] as WalkLogApplication).container
-                ExploreViewModel(container.logRepository, container.userRepository)
+                ExploreViewModel(container.logRepository, container.userRepository, container.authRepository)
             }
         }
     }

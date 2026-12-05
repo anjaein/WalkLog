@@ -14,6 +14,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.walklog.WalkLogApplication
+import com.example.walklog.data.auth.AuthRepository
 import com.example.walklog.data.log.LogRepository
 import com.example.walklog.data.model.FeedSort
 import com.example.walklog.data.model.User
@@ -41,6 +42,7 @@ class SearchViewModel(
     logRepository: LogRepository,
     private val userRepository: UserRepository,
     private val searchHistoryRepository: SearchHistoryRepository,
+    authRepository: AuthRepository,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -92,13 +94,14 @@ class SearchViewModel(
         search,
         authors,
         searchHistoryRepository.observeRecentSearches(),
-    ) { step, users, recents ->
+        authRepository.currentUserId,
+    ) { step, users, recents, uid ->
         SearchUiState(
             content = when (step) {
                 SearchStep.Empty -> SearchContent.Recent(recents)
                 SearchStep.Loading -> SearchContent.Loading
                 is SearchStep.Failed -> SearchContent.Failed(step.error)
-                is SearchStep.Done -> SearchContent.Results(step.query, toExploreCards(step.logs, users))
+                is SearchStep.Done -> SearchContent.Results(step.query, toExploreCards(step.logs, users, uid))
             },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), SearchUiState())
@@ -181,6 +184,7 @@ class SearchViewModel(
                     container.logRepository,
                     container.userRepository,
                     container.searchHistoryRepository,
+                    container.authRepository,
                     createSavedStateHandle(),
                 )
             }

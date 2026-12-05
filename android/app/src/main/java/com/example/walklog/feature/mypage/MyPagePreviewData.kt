@@ -17,9 +17,9 @@ private val PreviewRoute2 = listOf(
 )
 
 internal val PreviewLogs = listOf(
-    LogItem("seed-l-1118", "me", "망원 한강공원 저녁 산책", 1_763_456_400_000, 47, null, PreviewRoute, isPrivate = false),
-    LogItem("seed-l-1112", "me", "서순라길 돌담 따라", 1_762_938_000_000, 75, null, PreviewRoute2, isPrivate = true),
-    LogItem("seed-l-1105", "me", "연남동 골목 한 바퀴", 1_762_333_200_000, 32, null, PreviewRoute.reversed(), isPrivate = false),
+    LogItem("seed-l-1118", "me", "망원 한강공원 저녁 산책", 1_763_456_400_000, 47, null, PreviewRoute, isPrivate = false, distanceText = "2.3", likeCount = 12, isMine = true),
+    LogItem("seed-l-1112", "me", "서순라길 돌담 따라", 1_762_938_000_000, 75, null, PreviewRoute2, isPrivate = true, distanceText = "3.8", likeCount = 0, isMine = true),
+    LogItem("seed-l-1105", "me", "연남동 골목 한 바퀴", 1_762_333_200_000, 32, null, PreviewRoute.reversed(), isPrivate = false, distanceText = "1.6", likeCount = 4, isMine = true),
 )
 
 internal val PreviewMe = User(

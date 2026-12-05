@@ -52,10 +52,12 @@ import com.example.walklog.data.model.HeaderColor
 import com.example.walklog.data.model.Visibility
 import com.example.walklog.data.model.WalkLog
 import com.example.walklog.domain.GeoPoint
+import com.example.walklog.feature.discover.detail.isMyLog
 import com.example.walklog.ui.components.PillButton
 import com.example.walklog.ui.components.PillSize
 import com.example.walklog.ui.components.PillStyle
 import com.example.walklog.ui.components.WalkLogIcons
+import com.example.walklog.ui.components.formatDistanceKm
 import com.example.walklog.ui.theme.WalkLogColors
 import com.example.walklog.ui.theme.WalkLogTheme
 
@@ -77,9 +79,12 @@ data class LogItem(
     val coverUrl: String?,
     val route: List<GeoPoint>,
     val isPrivate: Boolean,
+    val distanceText: String,
+    val likeCount: Int,
+    val isMine: Boolean,
 )
 
-internal fun WalkLog.toLogItem() = LogItem(
+internal fun WalkLog.toLogItem(currentUid: String?) = LogItem(
     id = id,
     authorId = authorId,
     title = title,
@@ -89,6 +94,9 @@ internal fun WalkLog.toLogItem() = LogItem(
     // 저장된 좌표가 범위를 벗어나면 그 점만 빼고 그린다
     route = route.mapNotNull { runCatching { GeoPoint(it.lat, it.lng) }.getOrNull() },
     isPrivate = visibility == Visibility.PRIVATE,
+    distanceText = formatDistanceKm(distanceKm),
+    likeCount = likeCount.coerceAtLeast(0),
+    isMine = isMyLog(authorId, currentUid),
 )
 
 /** 실패 종류마다 화면 문구. 모르는 실패는 일반 오류 문구 하나로 보여 준다. */

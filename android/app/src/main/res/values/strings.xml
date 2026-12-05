@@ -80,10 +80,7 @@
     <string name="explore_chip_hangang">한강</string>
     <string name="explore_chip_alley">골목</string>
     <string name="explore_chip_cafe">카페</string>
-    <string name="explore_minutes_unit">분</string>
-    <string name="explore_km_unit">km</string>
     <string name="explore_like_label">좋아요</string>
-    <string name="explore_meta_separator">·</string>
     <string name="explore_loading">로그를 불러오는 중</string>
     <string name="explore_empty_topic">아직 이 주제의 로그가 없어요</string>
     <string name="explore_empty_all">아직 공개된 로그가 없어요</string>
@@ -127,8 +124,9 @@
     <!-- 공통 -->
     <string name="action_cancel">취소</string>
     <string name="handle_format">\@%1$s</string>
-    <string name="walked_minutes">%1$d분 걸음</string>
-    <string name="walked_hours">%1$d시간 %2$d분 걸음</string>
+    <string name="log_minutes_unit">분</string>
+    <string name="log_km_unit">km</string>
+    <string name="meta_separator">·</string>
     <string name="log_private">나만 보기</string>
     <string name="visibility_public">공개</string>
     <string name="visibility_private">나만 보기</string>
