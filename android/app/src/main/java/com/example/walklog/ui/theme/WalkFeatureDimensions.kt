@@ -30,7 +30,6 @@ internal object WalkMapDimensions {
     val dialRing = 1.5.dp
     val dialRouteWidth = 1.5.dp
     val dialTickWidth = 1.5.dp
-    val dialSwipeThreshold = 40.dp
     val dialCourseStartDot = 14.dp
     val dialCourseStartRing = 2.5.dp
     val dialCourseEndDot = 16.dp
@@ -40,6 +39,8 @@ internal object WalkMapDimensions {
     // 큰 코스 칸은 가로가 세로의 1.05배를 넘지 않고, 선은 안쪽 4% 여백 안에 그린다
     const val dialCourseMaxAspect = 1.05f
     const val dialCoursePadding = .04f
+    // 큰 코스 칸을 칸 너비의 이 비율만큼 끌면 한 코스 넘어간다. 375 폭 화면에서 다이얼 한 칸(300 × sin 15° ≈ 78)과 비슷하게 맞췄다
+    const val dialCourseStepFraction = .23f
     val toggleItemWidth = 48.dp
     val toggleItemHeight = 40.dp
     val photoPinSize = 40.dp

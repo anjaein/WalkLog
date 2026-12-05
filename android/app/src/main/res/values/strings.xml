@@ -282,6 +282,8 @@
     <string name="walk_map_group_count">%1$d / %2$d</string>
     <string name="walk_map_course_meta">%1$.1fkm · %2$d분</string>
     <string name="walk_map_course_dial">코스 고르기</string>
+    <string name="walk_map_course_previous">이전 코스</string>
+    <string name="walk_map_course_next">다음 코스</string>
     <string name="walk_map_follow_course">이 코스 따라 걷기</string>
     <string name="walk_map_toggle_sheet">코스 시트 올리기 또는 내리기</string>
     <string name="walk_follow_km">%1$.1f</string>

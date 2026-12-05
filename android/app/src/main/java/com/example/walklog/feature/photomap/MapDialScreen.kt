@@ -61,15 +61,17 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -153,7 +155,11 @@ internal fun MapDialScreen(
             }
             Box(
                 Modifier.fillMaxWidth().padding(top = spacing.s24).padding(horizontal = spacing.gutter)
-                    .pointerInput(dial) { detectCourseSwipe(dial) },
+                    .pointerInput(dial) {
+                        detectDialDrag(dial, { size.width * WalkMapDimensions.dialCourseStepFraction }) { tap ->
+                            dial.pick(dial.pos.roundToInt() + if (tap.x < size.width / 2f) -1 else 1)
+                        }
+                    },
                 contentAlignment = Alignment.Center,
             ) {
                 val shown = courses.getOrNull(dial.shown)
@@ -344,16 +350,11 @@ private class CourseDialState(
         animateTo(i)
     }
 
-    fun step(direction: Int) {
-        quick = true
-        animateTo(pos.roundToInt() + direction)
-    }
-
-    fun release(velocityPxPerMs: Float) {
+    fun release(velocityPxPerMs: Float, spacingPx: Float) {
         val last = (count - 1).coerceAtLeast(0)
-        val v = -velocityPxPerMs / stepPx
+        val v = -velocityPxPerMs / spacingPx
         val minSpeed = FLING_MIN_SPEED_DP_PER_MS * density.density
-        if (pos < 0f || pos > last || abs(v) * stepPx < minSpeed) animateTo(pos.roundToInt())
+        if (pos < 0f || pos > last || abs(v) * spacingPx < minSpeed) animateTo(pos.roundToInt())
         else animateTo((pos + v * DECAY_TAU_MS).roundToInt(), v)
     }
 
@@ -414,21 +415,66 @@ private class CourseDialState(
 
 private class DialSlot(val x: Float, val y: Float, val diameter: Float, val alpha: Float, val on: Boolean)
 
-private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.detectCourseSwipe(dial: CourseDialState) {
-    val threshold = WalkMapDimensions.dialSwipeThreshold.toPx()
+private suspend fun PointerInputScope.detectDialDrag(
+    dial: CourseDialState,
+    stepPx: () -> Float,
+    onTap: (Offset) -> Unit,
+) {
+    val slop = viewConfiguration.touchSlop
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
-        var last = down.position
+        dial.stop()
+        dial.quick = true
+        dial.dragging = true
+        val start = down.position
+        val from = dial.pos
+        val step = stepPx()
+        var horizontal = false
         var scrolled = false
+        var velocity = 0f
+        var originX = start.x
+        var lastX = start.x
+        var lastTime = down.uptimeMillis
+        var upTime = lastTime
         while (true) {
-            // 바깥 스크롤이 처리한 뒤(Final)에 봐야 스크롤이 소비했는지 알 수 있다
-            val change = awaitPointerEvent(PointerEventPass.Final).changes.firstOrNull { it.id == down.id } ?: break
-            if (change.isConsumed) scrolled = true
-            last = change.position
-            if (!change.pressed) break
+            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+            if (!change.pressed) {
+                upTime = change.uptimeMillis
+                break
+            }
+            val dx = change.position.x - start.x
+            val dy = change.position.y - start.y
+            // 세로로 먼저 움직이면 화면 스크롤에 넘긴다 (프로토타입 touch-action: pan-y)
+            if (!horizontal) {
+                if (change.isConsumed || (abs(dy) > slop && abs(dy) > abs(dx))) {
+                    scrolled = true
+                    break
+                }
+                if (abs(dx) <= slop) continue
+                horizontal = true
+                // 방향이 정해진 자리부터 재야 첫 프레임에 slop만큼 튀지 않는다
+                originX = change.position.x
+                lastX = originX
+                lastTime = change.uptimeMillis
+            }
+            dial.drag(from - (change.position.x - originX) / step)
+            val dt = max(1L, change.uptimeMillis - lastTime)
+            velocity = .8f * ((change.position.x - lastX) / dt) + .2f * velocity
+            lastX = change.position.x
+            lastTime = change.uptimeMillis
+            change.consume()
         }
-        val dx = last.x - down.position.x
-        if (!scrolled && abs(dx) > threshold && abs(dx) > abs(last.y - down.position.y)) dial.step(if (dx < 0) 1 else -1)
+        dial.dragging = false
+        when {
+            scrolled -> dial.animateTo(dial.pos.roundToInt())
+            // 플링 중인 스크롤을 멈추려고 누른 손가락이나 길게 누른 손가락은 탭이 아니다
+            !horizontal && (down.isConsumed || upTime - down.uptimeMillis > viewConfiguration.longPressTimeoutMillis) ->
+                dial.animateTo(dial.pos.roundToInt())
+            !horizontal -> onTap(start)
+            // 손을 멈췄다 떼면 마지막으로 움직일 때의 속도가 남아 있으므로 버린다
+            upTime - lastTime > STALE_VELOCITY_MS -> dial.release(0f, step)
+            else -> dial.release(velocity, step)
+        }
     }
 }
 
@@ -438,63 +484,24 @@ private fun CourseDial(dial: CourseDialState, courses: List<Pair<MapCourseGroup,
     val sizes = WalkLogTheme.sizes
     val spacing = WalkLogTheme.spacing
     val label = stringResource(R.string.walk_map_course_dial)
+    val previousLabel = stringResource(R.string.walk_map_course_previous)
+    val nextLabel = stringResource(R.string.walk_map_course_next)
     BoxWithConstraints(
         modifier.fillMaxWidth().height(WalkMapDimensions.dialHeight).clipToBounds()
-            .semantics { contentDescription = label }
+            .semantics {
+                contentDescription = label
+                customActions = listOfNotNull(
+                    CustomAccessibilityAction(previousLabel) { dial.pick(dial.current - 1); true }
+                        .takeIf { dial.current > 0 },
+                    CustomAccessibilityAction(nextLabel) { dial.pick(dial.current + 1); true }
+                        .takeIf { dial.current < courses.size - 1 },
+                )
+            }
             .selectableGroup()
             .pointerInput(dial) {
-                val slop = viewConfiguration.touchSlop
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    dial.stop()
-                    dial.quick = true
-                    dial.dragging = true
-                    val start = down.position
-                    val from = dial.pos
+                detectDialDrag(dial, { dial.stepPx }) { start ->
                     val target = dial.hit(start, size.width.toFloat())
-                    var horizontal = false
-                    var scrolled = false
-                    var velocity = 0f
-                    var originX = start.x
-                    var lastX = start.x
-                    var lastTime = down.uptimeMillis
-                    var upTime = lastTime
-                    while (true) {
-                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                        if (!change.pressed) {
-                            upTime = change.uptimeMillis
-                            break
-                        }
-                        val dx = change.position.x - start.x
-                        val dy = change.position.y - start.y
-                        // 세로로 먼저 움직이면 화면 스크롤에 넘긴다 (프로토타입 touch-action: pan-y)
-                        if (!horizontal) {
-                            if (change.isConsumed || (abs(dy) > slop && abs(dy) > abs(dx))) {
-                                scrolled = true
-                                break
-                            }
-                            if (abs(dx) <= slop) continue
-                            horizontal = true
-                            // 방향이 정해진 자리부터 재야 첫 프레임에 slop만큼 튀지 않는다
-                            originX = change.position.x
-                            lastX = originX
-                            lastTime = change.uptimeMillis
-                        }
-                        dial.drag(from - (change.position.x - originX) / dial.stepPx)
-                        val dt = max(1L, change.uptimeMillis - lastTime)
-                        velocity = .8f * ((change.position.x - lastX) / dt) + .2f * velocity
-                        lastX = change.position.x
-                        lastTime = change.uptimeMillis
-                        change.consume()
-                    }
-                    dial.dragging = false
-                    when {
-                        scrolled -> dial.animateTo(dial.pos.roundToInt())
-                        !horizontal -> if (target != null) dial.pick(target) else dial.animateTo(dial.pos.roundToInt())
-                        // 손을 멈췄다 떼면 마지막으로 움직일 때의 속도가 남아 있으므로 버린다
-                        upTime - lastTime > STALE_VELOCITY_MS -> dial.release(0f)
-                        else -> dial.release(velocity)
-                    }
+                    if (target != null) dial.pick(target) else dial.animateTo(dial.pos.roundToInt())
                 }
             },
     ) {
@@ -571,14 +578,10 @@ private fun DialCourse(course: MapCourse, token: Int, animate: Boolean, modifier
     val colors = WalkLogTheme.colors
     val spacing = WalkLogTheme.spacing
     val easing = WalkLogTheme.motion.easeOut
-    val clock = remember { Animatable(0f) }
-    LaunchedEffect(token, course.log.id) {
-        if (animate) {
-            clock.snapTo(0f)
-            clock.animateTo(DRAW_END_MS, tween(DRAW_END_MS.roundToInt(), easing = LinearEasing))
-        } else {
-            clock.snapTo(DRAW_END_MS)
-        }
+    // 코스가 바뀌는 그 프레임부터 새 진행률로 그려야 한다. LaunchedEffect 에서 되돌리면 첫 프레임에 다 그려진 선이 먼저 보인다
+    val clock = remember(token, course.log.id) { Animatable(if (animate) 0f else DRAW_END_MS) }
+    LaunchedEffect(clock) {
+        if (animate) clock.animateTo(DRAW_END_MS, tween(DRAW_END_MS.roundToInt(), easing = LinearEasing))
     }
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val width = min(maxWidth, maxHeight * WalkMapDimensions.dialCourseMaxAspect)
