@@ -73,6 +73,8 @@ fun SettingsRoute(
     onOpenProfileEdit: () -> Unit,
     onSignedOut: () -> Unit,
     onSignIn: () -> Unit,
+    onOpenTerms: () -> Unit,
+    onOpenPrivacy: () -> Unit,
     viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -98,6 +100,8 @@ fun SettingsRoute(
             onSignedOut()
         },
         onSignIn = onSignIn,
+        onOpenTerms = onOpenTerms,
+        onOpenPrivacy = onOpenPrivacy,
     )
 }
 
@@ -113,6 +117,8 @@ fun SettingsScreen(
     onSetVisibility: (Visibility) -> Unit,
     onSignOut: () -> Unit,
     onSignIn: () -> Unit,
+    onOpenTerms: () -> Unit,
+    onOpenPrivacy: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = WalkLogTheme.spacing
@@ -163,6 +169,10 @@ fun SettingsScreen(
                         )
                         RowDivider()
                         SettingsRow(stringResource(R.string.settings_language), stringResource(R.string.settings_language_korean), onClick = { show(languageMessage) })
+                        RowDivider()
+                        SettingsRow(stringResource(R.string.screen_terms), null, onClick = onOpenTerms)
+                        RowDivider()
+                        SettingsRow(stringResource(R.string.screen_privacy), null, onClick = onOpenPrivacy)
                         RowDivider()
                         SettingsRow(stringResource(R.string.settings_about), BuildConfig.VERSION_NAME, onClick = { show(aboutMessage) })
                     }
@@ -368,7 +378,7 @@ private fun SettingsScreenPreview() {
     WalkLogTheme {
         SettingsScreen(
             SettingsUiState.Ready(PreviewMe), LocationAccess.PRECISE, remember { SnackbarHostState() },
-            {}, {}, {}, {}, {}, {},
+            {}, {}, {}, {}, {}, {}, {}, {},
         )
     }
 }

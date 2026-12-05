@@ -29,7 +29,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -63,19 +62,19 @@ import com.example.walklog.ui.theme.OnboardingLoginDimensions
 import com.example.walklog.ui.theme.WalkLogColors
 import com.example.walklog.ui.theme.WalkLogTheme
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 @Composable
 fun StartRoute(
     onEmail: () -> Unit,
     onSignedIn: (AfterSignIn) -> Unit,
+    onOpenTerms: () -> Unit,
+    onOpenPrivacy: () -> Unit,
     viewModel: StartViewModel = viewModel(factory = StartViewModel.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     // 계정을 고른 뒤 Firebase 로그인 · 프로필 확인 중에 나가면 로그인만 된 채 남을 수 있어 그동안 뒤로 가기를 막는다
     BackHandler(enabled = uiState.busy) {}
     LaunchedEffect(viewModel) {
@@ -91,8 +90,8 @@ fun StartRoute(
         snackbar = snackbar,
         onGoogle = { viewModel.signInWithGoogle(context) },
         onEmail = onEmail,
-        // 약관 화면은 아직 없다
-        onTerms = { scope.launch { snackbar.showSnackbar(resources.getString(R.string.onboarding_terms_soon)) } },
+        onTerms = onOpenTerms,
+        onPrivacy = onOpenPrivacy,
     )
 }
 
@@ -103,6 +102,7 @@ fun StartScreen(
     onGoogle: () -> Unit,
     onEmail: () -> Unit,
     onTerms: () -> Unit,
+    onPrivacy: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = WalkLogTheme.spacing
@@ -142,7 +142,11 @@ fun StartScreen(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(spacing.s12))
-                TermsLine(onTerms)
+                // 로그인 중에 약관 화면이 위에 올라오면 로그인이 끝나도 다음 단계 이동이 버려진다(fromTop)
+                TermsLine(
+                    onTerms = { if (!uiState.busy) onTerms() },
+                    onPrivacy = { if (!uiState.busy) onPrivacy() },
+                )
             }
             Box(
                 modifier = Modifier
@@ -164,7 +168,7 @@ fun StartScreen(
 }
 
 @Composable
-private fun TermsLine(onTerms: () -> Unit) {
+private fun TermsLine(onTerms: () -> Unit, onPrivacy: () -> Unit) {
     val colors = WalkLogTheme.colors
     val terms = stringResource(R.string.onboarding_terms_link)
     val privacy = stringResource(R.string.onboarding_privacy_link)
@@ -172,11 +176,11 @@ private fun TermsLine(onTerms: () -> Unit) {
     val linkStyles = TextLinkStyles(SpanStyle(color = colors.inkSecondary, textDecoration = TextDecoration.Underline))
     val text = buildAnnotatedString {
         var cursor = 0
-        listOf(terms, privacy).forEach { link ->
+        listOf(terms to onTerms, privacy to onPrivacy).forEach { (link, onClick) ->
             val start = sentence.indexOf(link, cursor)
             if (start < 0) return@forEach
             append(sentence.substring(cursor, start))
-            withLink(LinkAnnotation.Clickable(link, linkStyles) { onTerms() }) { append(link) }
+            withLink(LinkAnnotation.Clickable(link, linkStyles) { onClick() }) { append(link) }
             cursor = start + link.length
         }
         append(sentence.substring(cursor))
@@ -341,6 +345,6 @@ private fun DeckCardView(card: DeckCard, index: Int, startDealt: Boolean) {
 @Composable
 private fun StartScreenPreview() {
     WalkLogTheme {
-        StartScreen(StartUiState(), remember { SnackbarHostState() }, {}, {}, {})
+        StartScreen(StartUiState(), remember { SnackbarHostState() }, {}, {}, {}, {})
     }
 }

@@ -53,6 +53,9 @@ internal fun OnboardingBackStack.openOnboardingStep(step: Int) = push(WalkLogRou
 
 internal fun OnboardingBackStack.openSignUp() = push(WalkLogRoutes.SIGN_UP, singleTop = true)
 
+/** 시작 화면에서 [WalkLogRoutes.TERMS] · [WalkLogRoutes.PRIVACY]를 연다. 뒤로 가면 시작 화면으로 돌아온다. */
+internal fun OnboardingBackStack.openTermsDocument(route: String) = push(route, singleTop = true)
+
 /**
  * 로그인 · 가입 뒤: 처음 들어온 계정이면 ③ 프로필 만들기로. 프로필이 있으면 정확한 위치와 항상 허용이 다 있을 때만 온보딩을 끝내고([onFinished]),
  * 정확한 위치가 없으면 ④ 위치부터, 항상 허용만 없으면 ⑤ 항상 허용부터 남은 단계를 거친다.
