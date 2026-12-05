@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -164,7 +165,7 @@ private fun ProfileHead(user: User, logCount: Int, onEditProfile: (() -> Unit)?)
         }
         Spacer(Modifier.height(spacing.s20))
         Text(
-            stringResource(R.string.user_profile_log_count, logCount),
+            pluralStringResource(R.plurals.user_profile_log_count, logCount, logCount),
             style = WalkLogTheme.typography.labelBold,
             color = onPlate,
         )

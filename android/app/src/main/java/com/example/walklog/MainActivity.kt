@@ -1,10 +1,10 @@
 package com.example.walklog
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.runtime.getValue
@@ -15,7 +15,7 @@ import com.example.walklog.feature.auth.login.AppStartViewModel
 import com.example.walklog.ui.navigation.WalkLogApp
 import com.example.walklog.ui.theme.WalkLogTheme
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)

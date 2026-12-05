@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -265,8 +266,8 @@ private fun PhotoCell(url: String, index: Int, moreCount: Int, onClick: () -> Un
 private fun ReactionsRow(detail: LogDetailUi) {
     val colors = WalkLogTheme.colors
     val separator = " ${stringResource(R.string.log_detail_separator)} "
-    val likes = stringResource(R.string.log_detail_like_count, detail.likeCount)
-    val saves = stringResource(R.string.log_detail_save_count, detail.saveCount)
+    val likes = pluralStringResource(R.plurals.log_detail_like_count, detail.likeCount, detail.likeCount)
+    val saves = pluralStringResource(R.plurals.log_detail_save_count, detail.saveCount, detail.saveCount)
     val isPrivate = detail.isMine && detail.visibility == Visibility.PRIVATE
     val text = when {
         !detail.isMine -> listOf(likes, saves)

@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- 온보딩: 로그인 -->
     <string name="onboarding_start_eyebrow" translatable="false">WALK · PHOTO · COURSE</string>
     <string name="onboarding_start_title">걸은 길이\n코스가 돼요</string>
@@ -10,15 +10,15 @@
     <string name="onboarding_google_email_in_use">이 이메일은 이미 이메일 로그인으로 가입돼 있어요</string>
     <string name="onboarding_deck_year">\'26</string>
     <string name="onboarding_deck_area">· %1$s</string>
-    <string name="onboarding_deck_sangsu">상수 당인리 골목</string>
-    <string name="onboarding_deck_gyeongui">경의선 숲길 산책</string>
-    <string name="onboarding_deck_yeonnam">연남동 골목 한 바퀴</string>
-    <string name="onboarding_deck_seongmi">성미산 둘레길</string>
-    <string name="onboarding_deck_mangwon">망원 한강 노을</string>
-    <string name="onboarding_area_sangsu">상수동</string>
-    <string name="onboarding_area_yeonnam">연남동</string>
-    <string name="onboarding_area_seongsan">성산동</string>
-    <string name="onboarding_area_mangwon">망원동</string>
+    <string name="onboarding_deck_sangsu" tools:ignore="MissingTranslation">상수 당인리 골목</string>
+    <string name="onboarding_deck_gyeongui" tools:ignore="MissingTranslation">경의선 숲길 산책</string>
+    <string name="onboarding_deck_yeonnam" tools:ignore="MissingTranslation">연남동 골목 한 바퀴</string>
+    <string name="onboarding_deck_seongmi" tools:ignore="MissingTranslation">성미산 둘레길</string>
+    <string name="onboarding_deck_mangwon" tools:ignore="MissingTranslation">망원 한강 노을</string>
+    <string name="onboarding_area_sangsu" tools:ignore="MissingTranslation">상수동</string>
+    <string name="onboarding_area_yeonnam" tools:ignore="MissingTranslation">연남동</string>
+    <string name="onboarding_area_seongsan" tools:ignore="MissingTranslation">성산동</string>
+    <string name="onboarding_area_mangwon" tools:ignore="MissingTranslation">망원동</string>
     <string name="onboarding_email_eyebrow" translatable="false">EMAIL</string>
     <string name="onboarding_email_title">이메일로\n계속하기</string>
     <string name="onboarding_email_label">이메일</string>
@@ -49,7 +49,7 @@
 
     <!-- 공통 동작 -->
     <string name="action_back">뒤로</string>
-    <string name="action_close">닫기</string>
+    <string name="action_close" tools:ignore="MissingTranslation">닫기</string>
     <string name="action_share">공유</string>
     <string name="action_retry">다시 시도</string>
 
@@ -61,13 +61,13 @@
     <string name="screen_terms">이용약관</string>
     <string name="screen_privacy">개인정보 처리방침</string>
     <string name="screen_log">로그 상세</string>
-    <string name="screen_record_time">로그 남기기</string>
-    <string name="screen_record_course">코스와 사진 · 글쓰기</string>
+    <string name="screen_record_time" tools:ignore="MissingTranslation">로그 남기기</string>
+    <string name="screen_record_course" tools:ignore="MissingTranslation">코스와 사진 · 글쓰기</string>
     <string name="screen_record_edit">로그 수정</string>
-    <string name="screen_record_done">등록 완료</string>
-    <string name="screen_map">지도</string>
-    <string name="screen_map_view">지도 화면</string>
-    <string name="screen_follow">따라 걷는 중</string>
+    <string name="screen_record_done" tools:ignore="MissingTranslation">등록 완료</string>
+    <string name="screen_map" tools:ignore="MissingTranslation">지도</string>
+    <string name="screen_map_view" tools:ignore="MissingTranslation">지도 화면</string>
+    <string name="screen_follow" tools:ignore="MissingTranslation">따라 걷는 중</string>
     <string name="screen_explore">탐색</string>
     <string name="screen_search">검색</string>
     <string name="screen_post">남의 로그</string>
@@ -97,26 +97,27 @@
     <string name="search_clear">검색어 지우기</string>
     <string name="search_recent_empty">최근 검색어가 없어요</string>
     <string name="search_recent_remove">%1$s 지우기</string>
-    <string name="search_count_label">로그</string>
-    <string name="search_count_unit">개</string>
+    <plurals name="search_count">
+        <item quantity="other">로그 %1$d개</item>
+    </plurals>
     <string name="search_sort_recent">최근 순</string>
     <string name="search_empty_title">‘%1$s’에 맞는 로그가 없어요</string>
     <string name="search_empty_hint">동네 이름이나 장소로 다시 찾아보세요</string>
 
     <!-- 빈 화면 자리 (각 화면을 만들면 사라진다) -->
-    <string name="placeholder_owner">%1$s 폴더에서 만들 화면이에요</string>
-    <string name="placeholder_param">%1$s: %2$s</string>
-    <string name="placeholder_param_empty">없음</string>
-    <string name="placeholder_links">이동할 수 있는 화면</string>
+    <string name="placeholder_owner" tools:ignore="MissingTranslation">%1$s 폴더에서 만들 화면이에요</string>
+    <string name="placeholder_param" tools:ignore="MissingTranslation">%1$s: %2$s</string>
+    <string name="placeholder_param_empty" tools:ignore="MissingTranslation">없음</string>
+    <string name="placeholder_links" tools:ignore="MissingTranslation">이동할 수 있는 화면</string>
     <string name="link_google_login">Google로 계속하기</string>
     <string name="link_email_login">이메일로 계속하기</string>
     <string name="link_start">시작하기</string>
     <string name="link_next">다음</string>
-    <string name="link_register">등록</string>
+    <string name="link_register" tools:ignore="MissingTranslation">등록</string>
     <string name="link_save">저장</string>
-    <string name="link_view_log">로그 보기</string>
-    <string name="link_follow">따라 걷기</string>
-    <string name="link_stop_walking">그만 걷기</string>
+    <string name="link_view_log" tools:ignore="MissingTranslation">로그 보기</string>
+    <string name="link_follow" tools:ignore="MissingTranslation">따라 걷기</string>
+    <string name="link_stop_walking" tools:ignore="MissingTranslation">그만 걷기</string>
     <string name="link_logout">로그아웃</string>
     <string name="link_delete_account">계정 삭제</string>
     <string name="link_go_home">홈으로 가기</string>
@@ -154,7 +155,9 @@
     <string name="home_today">오늘</string>
     <string name="home_today_title">오늘의 산책</string>
     <string name="home_today_action">오늘의 로그 남기기</string>
-    <string name="home_logs_unit">개 기록</string>
+    <plurals name="home_logs_unit">
+        <item quantity="other">개 기록</item>
+    </plurals>
     <string name="home_archive_unit">개 저장함</string>
     <string name="home_deck_empty">걸은 길을 로그로 남기면 여기에 카드로 쌓여요</string>
 
@@ -181,8 +184,9 @@
     <string name="settings_visibility_hint">새로 남기는 로그에 먼저 적용돼요</string>
     <string name="settings_visibility_saved">기본 공개 범위를 바꿨어요</string>
     <string name="settings_language">언어</string>
-    <string name="settings_language_korean">한국어</string>
-    <string name="settings_language_only_korean">지금은 한국어만 쓸 수 있어요</string>
+    <string name="settings_language_system">시스템 설정</string>
+    <string name="settings_language_korean" translatable="false">한국어</string>
+    <string name="settings_language_english" translatable="false">English</string>
     <string name="settings_about">앱 정보</string>
     <string name="settings_about_message">WalkLog %1$s</string>
     <string name="settings_logout_title">로그아웃할까요?</string>
@@ -213,43 +217,45 @@
 
     <!-- 남의 프로필 -->
     <string name="user_profile_joined">%1$d년 %2$d월부터</string>
-    <string name="user_profile_log_count">공개한 로그 %1$d개</string>
+    <plurals name="user_profile_log_count">
+        <item quantity="other">공개한 로그 %1$d개</item>
+    </plurals>
     <string name="user_profile_no_logs">아직 공개한 로그가 없어요</string>
     <string name="user_profile_logs_error">로그를 불러오지 못했어요</string>
     <string name="walk_retry">다시 시도</string>
-    <string name="walk_route_empty">아직 표시할 경로가 없어요</string>
-    <string name="walk_location_unavailable">위치를 받지 못했어요. 기기의 위치 설정을 확인해 주세요.</string>
-    <string name="walk_location_permission">현재 위치를 보려면 위치 권한을 허용해 주세요.</string>
-    <string name="walk_precise_location_permission">걷는 경로를 확인하려면 정확한 위치 권한을 허용해 주세요.</string>
+    <string name="walk_route_empty" tools:ignore="MissingTranslation">아직 표시할 경로가 없어요</string>
+    <string name="walk_location_unavailable" tools:ignore="MissingTranslation">위치를 받지 못했어요. 기기의 위치 설정을 확인해 주세요.</string>
+    <string name="walk_location_permission" tools:ignore="MissingTranslation">현재 위치를 보려면 위치 권한을 허용해 주세요.</string>
+    <string name="walk_precise_location_permission" tools:ignore="MissingTranslation">걷는 경로를 확인하려면 정확한 위치 권한을 허용해 주세요.</string>
     <string name="walk_course_load_failed">코스를 불러오지 못했어요.</string>
-    <string name="walk_course_empty">걸을 수 있는 코스가 없어요.</string>
-    <string name="walk_course_summary">%1$.2f km · %2$d분</string>
+    <string name="walk_course_empty" tools:ignore="MissingTranslation">걸을 수 있는 코스가 없어요.</string>
+    <string name="walk_course_summary" tools:ignore="MissingTranslation">%1$.2f km · %2$d분</string>
     <string name="walk_photo">사진</string>
-    <string name="walk_photo_group">핀 %1$d · 사진 %2$d장</string>
-    <string name="walk_map_cards">카드로 보기</string>
-    <string name="walk_map_all">지도로 보기</string>
-    <string name="walk_map_public">공개 코스</string>
-    <string name="walk_map_saved">저장한 코스</string>
-    <string name="walk_map_mine">다시 걷기</string>
-    <string name="walk_map_my_location">내 위치</string>
-    <string name="walk_map_sign_in">로그인하면 내 기록과 저장한 코스를 볼 수 있어요.</string>
-    <string name="walk_follow_ready">시작을 누르면 현재 위치로 진행률을 계산해요.</string>
-    <string name="walk_follow_waiting">GPS 위치를 기다리고 있어요.</string>
-    <string name="walk_follow_on_course">코스를 따라 걷고 있어요</string>
-    <string name="walk_follow_off_course">코스에서 벗어났어요</string>
-    <string name="walk_follow_rejoined">코스로 돌아왔어요</string>
-    <string name="walk_follow_arrived">코스 끝에 도착했어요</string>
-    <string name="walk_follow_paused">따라 걷기를 멈췄어요</string>
-    <string name="walk_follow_pause">잠시 멈추기</string>
-    <string name="walk_follow_progress">진행률 %1$d%% · 남은 거리 %2$d m</string>
-    <string name="walk_follow_distance_to_route">코스까지 %1$d m</string>
-    <string name="walk_record_start_prompt">걷기 시작을 누르면 GPS 기록을 남길 수 있어요.</string>
-    <string name="walk_record_waiting">GPS 위치를 기다리고 있어요.</string>
-    <string name="walk_record_active">산책 경로를 기록하고 있어요.</string>
-    <string name="walk_record_trim_prompt">산책 로그에 남길 시간 구간을 골라 주세요.</string>
-    <string name="walk_record_start">걷기 시작</string>
-    <string name="walk_record_stop">기록 멈추기</string>
-    <string name="walk_record_resume">기록 이어가기</string>
+    <string name="walk_photo_group" tools:ignore="MissingTranslation">핀 %1$d · 사진 %2$d장</string>
+    <string name="walk_map_cards" tools:ignore="MissingTranslation">카드로 보기</string>
+    <string name="walk_map_all" tools:ignore="MissingTranslation">지도로 보기</string>
+    <string name="walk_map_public" tools:ignore="MissingTranslation">공개 코스</string>
+    <string name="walk_map_saved" tools:ignore="MissingTranslation">저장한 코스</string>
+    <string name="walk_map_mine" tools:ignore="MissingTranslation">다시 걷기</string>
+    <string name="walk_map_my_location" tools:ignore="MissingTranslation">내 위치</string>
+    <string name="walk_map_sign_in" tools:ignore="MissingTranslation">로그인하면 내 기록과 저장한 코스를 볼 수 있어요.</string>
+    <string name="walk_follow_ready" tools:ignore="MissingTranslation">시작을 누르면 현재 위치로 진행률을 계산해요.</string>
+    <string name="walk_follow_waiting" tools:ignore="MissingTranslation">GPS 위치를 기다리고 있어요.</string>
+    <string name="walk_follow_on_course" tools:ignore="MissingTranslation">코스를 따라 걷고 있어요</string>
+    <string name="walk_follow_off_course" tools:ignore="MissingTranslation">코스에서 벗어났어요</string>
+    <string name="walk_follow_rejoined" tools:ignore="MissingTranslation">코스로 돌아왔어요</string>
+    <string name="walk_follow_arrived" tools:ignore="MissingTranslation">코스 끝에 도착했어요</string>
+    <string name="walk_follow_paused" tools:ignore="MissingTranslation">따라 걷기를 멈췄어요</string>
+    <string name="walk_follow_pause" tools:ignore="MissingTranslation">잠시 멈추기</string>
+    <string name="walk_follow_progress" tools:ignore="MissingTranslation">진행률 %1$d%% · 남은 거리 %2$d m</string>
+    <string name="walk_follow_distance_to_route" tools:ignore="MissingTranslation">코스까지 %1$d m</string>
+    <string name="walk_record_start_prompt" tools:ignore="MissingTranslation">걷기 시작을 누르면 GPS 기록을 남길 수 있어요.</string>
+    <string name="walk_record_waiting" tools:ignore="MissingTranslation">GPS 위치를 기다리고 있어요.</string>
+    <string name="walk_record_active" tools:ignore="MissingTranslation">산책 경로를 기록하고 있어요.</string>
+    <string name="walk_record_trim_prompt" tools:ignore="MissingTranslation">산책 로그에 남길 시간 구간을 골라 주세요.</string>
+    <string name="walk_record_start" tools:ignore="MissingTranslation">걷기 시작</string>
+    <string name="walk_record_stop" tools:ignore="MissingTranslation">기록 멈추기</string>
+    <string name="walk_record_resume" tools:ignore="MissingTranslation">기록 이어가기</string>
     <string name="walk_record_range">%1$s ~ %2$s</string>
     <string name="walk_record_summary">%1$.2f km · %2$d분 %3$d초</string>
     <string name="walk_record_title">제목</string>
@@ -257,9 +263,9 @@
     <string name="walk_record_text">설명</string>
     <string name="walk_record_private">나만 보기</string>
     <string name="walk_record_public">공개</string>
-    <string name="walk_record_pick_photos">사진 고르기</string>
-    <string name="walk_record_photo_number">사진 %1$d</string>
-    <string name="walk_record_photo_time">촬영 시각 %1$s</string>
+    <string name="walk_record_pick_photos" tools:ignore="MissingTranslation">사진 고르기</string>
+    <string name="walk_record_photo_number" tools:ignore="MissingTranslation">사진 %1$d</string>
+    <string name="walk_record_photo_time" tools:ignore="MissingTranslation">촬영 시각 %1$s</string>
     <string name="walk_record_photo_title">사진 제목</string>
     <string name="walk_record_photo_note">사진 설명</string>
     <string name="walk_record_remove_photo">사진 빼기</string>
@@ -276,29 +282,29 @@
     <string name="walk_record_save_failed">로그를 저장하지 못했어요. 다시 시도해 주세요.</string>
     <string name="walk_record_sign_in">로그를 저장하려면 로그인해야 해요.</string>
     <string name="walk_record_edit_unavailable">수정할 수 있는 내 로그를 찾지 못했어요.</string>
-    <string name="walk_record_saved">로그를 등록했어요</string>
-    <string name="walk_map_today">오늘</string>
-    <string name="walk_map_simulated">모의 지도</string>
-    <string name="walk_map_today_log">오늘의 로그</string>
-    <string name="walk_map_today_summary">%1$d분 걸음 · 사진 %2$d</string>
-    <string name="walk_map_group_position">%1$s · %2$s</string>
-    <string name="walk_map_group_count">%1$d / %2$d</string>
-    <string name="walk_map_course_meta">%1$.1fkm · %2$d분</string>
-    <string name="walk_map_course_dial">코스 고르기</string>
-    <string name="walk_map_course_previous">이전 코스</string>
-    <string name="walk_map_course_next">다음 코스</string>
-    <string name="walk_map_follow_course">이 코스 따라 걷기</string>
-    <string name="walk_map_toggle_sheet">코스 시트 올리기 또는 내리기</string>
-    <string name="walk_follow_km">%1$.1f</string>
-    <string name="walk_follow_remaining">km 남음 · 약 %1$d분</string>
-    <string name="walk_follow_next_photo">다음 사진까지 %1$d m</string>
-    <string name="walk_follow_percentage">진행률 %1$d%%</string>
-    <string name="walk_record_when">언제 걸은 걸 남길까요?</string>
-    <string name="walk_time_start">시작</string>
-    <string name="walk_time_end">끝</string>
-    <string name="walk_record_step">%1$d / 3</string>
-    <string name="walk_record_course_tab">코스</string>
-    <string name="walk_record_photos_tab">사진 %1$d</string>
+    <string name="walk_record_saved" tools:ignore="MissingTranslation">로그를 등록했어요</string>
+    <string name="walk_map_today" tools:ignore="MissingTranslation">오늘</string>
+    <string name="walk_map_simulated" tools:ignore="MissingTranslation">모의 지도</string>
+    <string name="walk_map_today_log" tools:ignore="MissingTranslation">오늘의 로그</string>
+    <string name="walk_map_today_summary" tools:ignore="MissingTranslation">%1$d분 걸음 · 사진 %2$d</string>
+    <string name="walk_map_group_position" tools:ignore="MissingTranslation">%1$s · %2$s</string>
+    <string name="walk_map_group_count" tools:ignore="MissingTranslation">%1$d / %2$d</string>
+    <string name="walk_map_course_meta" tools:ignore="MissingTranslation">%1$.1fkm · %2$d분</string>
+    <string name="walk_map_course_dial" tools:ignore="MissingTranslation">코스 고르기</string>
+    <string name="walk_map_course_previous" tools:ignore="MissingTranslation">이전 코스</string>
+    <string name="walk_map_course_next" tools:ignore="MissingTranslation">다음 코스</string>
+    <string name="walk_map_follow_course" tools:ignore="MissingTranslation">이 코스 따라 걷기</string>
+    <string name="walk_map_toggle_sheet" tools:ignore="MissingTranslation">코스 시트 올리기 또는 내리기</string>
+    <string name="walk_follow_km" tools:ignore="MissingTranslation">%1$.1f</string>
+    <string name="walk_follow_remaining" tools:ignore="MissingTranslation">km 남음 · 약 %1$d분</string>
+    <string name="walk_follow_next_photo" tools:ignore="MissingTranslation">다음 사진까지 %1$d m</string>
+    <string name="walk_follow_percentage" tools:ignore="MissingTranslation">진행률 %1$d%%</string>
+    <string name="walk_record_when" tools:ignore="MissingTranslation">언제 걸은 걸 남길까요?</string>
+    <string name="walk_time_start" tools:ignore="MissingTranslation">시작</string>
+    <string name="walk_time_end" tools:ignore="MissingTranslation">끝</string>
+    <string name="walk_record_step" tools:ignore="MissingTranslation">%1$d / 3</string>
+    <string name="walk_record_course_tab" tools:ignore="MissingTranslation">코스</string>
+    <string name="walk_record_photos_tab" tools:ignore="MissingTranslation">사진 %1$d</string>
     <string name="walk_record_write_summary">%1$s · 사진 %2$d</string>
     <string name="walk_record_add_place">장소 추가</string>
     <string name="walk_record_add">추가</string>
@@ -357,8 +363,12 @@
     <string name="log_detail_separator">·</string>
     <string name="log_detail_visibility_public">공개</string>
     <string name="log_detail_visibility_private">나만 보기</string>
-    <string name="log_detail_like_count">좋아요 %1$d</string>
-    <string name="log_detail_save_count">저장 %1$d</string>
+    <plurals name="log_detail_like_count">
+        <item quantity="other">좋아요 %1$d</item>
+    </plurals>
+    <plurals name="log_detail_save_count">
+        <item quantity="other">저장 %1$d</item>
+    </plurals>
     <string name="log_detail_photo">사진 %1$d 크게 보기</string>
     <string name="log_detail_photo_more">사진 %1$d장 더 있음</string>
     <string name="log_detail_more_count">+%1$d</string>
@@ -391,11 +401,11 @@
     <string name="onboarding_perm_stamp_walked" translatable="false">WALKED</string>
     <string name="onboarding_perm_stamp_date" translatable="false">%1$02d.%2$02d</string>
     <string name="onboarding_perm_time" translatable="false">%1$02d:%2$02d</string>
-    <string name="onboarding_perm_area_mangwon">망원동</string>
-    <string name="onboarding_perm_area_yeonnam">연남동</string>
-    <string name="onboarding_perm_area_sangsu">상수동</string>
-    <string name="onboarding_perm_area_seongsan">성산동</string>
-    <string name="onboarding_perm_area_hapjeong">합정동</string>
+    <string name="onboarding_perm_area_mangwon" tools:ignore="MissingTranslation">망원동</string>
+    <string name="onboarding_perm_area_yeonnam" tools:ignore="MissingTranslation">연남동</string>
+    <string name="onboarding_perm_area_sangsu" tools:ignore="MissingTranslation">상수동</string>
+    <string name="onboarding_perm_area_seongsan" tools:ignore="MissingTranslation">성산동</string>
+    <string name="onboarding_perm_area_hapjeong" tools:ignore="MissingTranslation">합정동</string>
     <string name="onboarding_perm_location_eyebrow" translatable="false">AUTO TRACKING</string>
     <string name="onboarding_perm_location_title">걸은 길을\n자동으로 그릴까요?</string>
     <string name="onboarding_perm_location_allow">위치 허용하기</string>

@@ -1,0 +1,344 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- 온보딩: 로그인 -->
+    <string name="onboarding_start_title">Your walks\nbecome courses</string>
+    <string name="onboarding_start_body">Pin photos to the path you walked\nand keep it as your own course.</string>
+    <string name="onboarding_terms_line">By continuing, you agree to the %1$s and %2$s</string>
+    <string name="onboarding_terms_link">Terms of Service</string>
+    <string name="onboarding_privacy_link">Privacy Policy</string>
+    <string name="onboarding_google_failed">Couldn’t log in with Google. Please try again</string>
+    <string name="onboarding_google_email_in_use">This email is already registered. Log in with email instead.</string>
+    <string name="onboarding_deck_year">’26</string>
+    <string name="onboarding_deck_area">· %1$s</string>
+    <string name="onboarding_email_title">Continue\nwith email</string>
+    <string name="onboarding_email_label">Email</string>
+    <string name="onboarding_email_placeholder">name@example.com</string>
+    <string name="onboarding_password_label">Password</string>
+    <string name="onboarding_password_placeholder">Password</string>
+    <string name="onboarding_password_new_placeholder">At least 8 characters</string>
+    <string name="onboarding_password_rule">At least 8 characters, including a number</string>
+    <string name="onboarding_password_show">Show password</string>
+    <string name="onboarding_password_hide">Hide password</string>
+    <string name="onboarding_email_invalid">Check your email address</string>
+    <string name="onboarding_login_failed">Email or password is incorrect</string>
+    <string name="onboarding_forgot_password">Forgot password?</string>
+    <string name="onboarding_reset_sent">We sent you an email to reset your password</string>
+    <string name="onboarding_reset_no_account">Couldn’t find an account with this email</string>
+    <string name="onboarding_go_sign_up">New here? Sign up</string>
+    <string name="onboarding_sign_up_title">Sign up\nwith email</string>
+    <string name="onboarding_sign_up_action">Sign up</string>
+    <string name="onboarding_email_in_use">This email is already registered. Please log in</string>
+    <string name="onboarding_password_weak">Please use a stronger password</string>
+    <string name="app_name">WalkLog</string>
+
+    <!-- 하단 냅바 -->
+    <string name="nav_home">Home</string>
+    <string name="nav_map">Map</string>
+    <string name="nav_explore">Explore</string>
+
+    <!-- 공통 동작 -->
+    <string name="action_back">Back</string>
+    <string name="action_share">Share</string>
+    <string name="action_retry">Try again</string>
+
+    <!-- 화면 이름 (웹 프로토타입 화면 목록과 같다) -->
+    <string name="screen_my_logs">My logs</string>
+    <string name="screen_archive">Saved</string>
+    <string name="screen_settings">Settings</string>
+    <string name="screen_profile_edit">Edit profile</string>
+    <string name="screen_log">Log detail</string>
+    <string name="screen_record_edit">Edit log</string>
+    <string name="screen_explore">Explore</string>
+    <string name="screen_search">Search</string>
+    <string name="screen_post">Someone’s log</string>
+    <string name="screen_user">Someone’s profile</string>
+    <string name="screen_not_found">Not found</string>
+    <string name="screen_terms">Terms of Service</string>
+    <string name="screen_privacy">Privacy Policy</string>
+    <string name="not_found_replay">Replay the course</string>
+
+    <!-- 탐색 (feature/discover) -->
+    <string name="explore_chip_popular">Popular this week</string>
+    <string name="explore_chip_autumn">Fall colors</string>
+    <string name="explore_chip_night">Night views</string>
+    <string name="explore_chip_hangang">Han River</string>
+    <string name="explore_chip_alley">Alleys</string>
+    <string name="explore_chip_cafe">Cafes</string>
+    <string name="log_minutes_unit">min</string>
+    <string name="log_km_unit">km</string>
+    <string name="explore_like_label">Likes</string>
+    <string name="meta_separator">·</string>
+    <string name="explore_loading">Loading logs</string>
+    <string name="explore_empty_topic">No logs on this topic yet</string>
+    <string name="explore_empty_all">No public logs yet</string>
+    <string name="explore_empty_popular">No popular logs this week yet</string>
+    <string name="explore_error_network">Check your internet connection</string>
+    <string name="explore_error_too_many_requests">Too many requests. Please try again in a moment</string>
+    <string name="explore_error_unknown">Couldn’t load logs</string>
+
+    <!-- 검색 (feature/discover) -->
+    <string name="search_field_hint">Places or log names</string>
+    <string name="search_submit">Search</string>
+    <string name="search_cancel">Cancel</string>
+    <string name="search_clear">Clear search</string>
+    <string name="search_recent_empty">No recent searches</string>
+    <string name="search_recent_remove">Remove %1$s</string>
+    <plurals name="search_count">
+        <item quantity="one">%1$d log</item>
+        <item quantity="other">%1$d logs</item>
+    </plurals>
+    <string name="search_sort_recent">Latest first</string>
+    <string name="search_empty_title">No logs match “%1$s”</string>
+    <string name="search_empty_hint">Try a neighborhood or place name</string>
+
+    <!-- 빈 화면 자리 (각 화면을 만들면 사라진다) -->
+    <string name="link_google_login">Continue with Google</string>
+    <string name="link_email_login">Continue with email</string>
+    <string name="link_start">Get started</string>
+    <string name="link_next">Next</string>
+    <string name="link_save">Save</string>
+    <string name="link_logout">Log out</string>
+    <string name="link_delete_account">Delete account</string>
+    <string name="link_go_home">Back to home</string>
+    <!-- 공통 -->
+    <string name="action_cancel">Cancel</string>
+    <string name="handle_format">\@%1$s</string>
+    <string name="log_private">Only me</string>
+    <string name="visibility_public">Public</string>
+    <string name="visibility_private">Only me</string>
+
+    <!-- 오류 -->
+    <string name="error_network">You’re not connected to the internet</string>
+    <string name="error_permission">You don’t have permission to do this</string>
+    <string name="error_not_found">Not found</string>
+    <string name="error_too_many">Too many requests. Please try again later</string>
+    <string name="error_handle_taken">That username is already taken</string>
+    <string name="error_handle_invalid">Use 3–20 lowercase letters, numbers, periods (.), or underscores (_)</string>
+    <string name="error_photo_unreadable">Can’t read this photo</string>
+    <string name="error_photo_upload">Couldn’t upload the photo</string>
+    <string name="error_unknown">Something went wrong</string>
+    <string name="error_retry_hint">Please try opening it again later</string>
+
+    <!-- 로그인 안 함 -->
+    <string name="signed_out_title">You need to log in</string>
+    <string name="signed_out_body">Log in to see your logs and saved courses</string>
+    <string name="signed_out_action">Log in</string>
+
+    <!-- 홈 -->
+    <string name="home_today">Today</string>
+    <string name="home_today_title">Today’s walk</string>
+    <string name="home_today_action">Log today’s walk</string>
+    <plurals name="home_logs_unit">
+        <item quantity="one">log</item>
+        <item quantity="other">logs</item>
+    </plurals>
+    <string name="home_archive_unit">saved</string>
+    <string name="home_deck_empty">Log a walk and it’ll show up here as a card.</string>
+
+    <!-- 내 로그 -->
+    <string name="my_logs_empty_title">No logs yet</string>
+    <string name="my_logs_empty_body">Log a walk and it’ll show up here</string>
+    <string name="my_logs_empty_action">Today’s log</string>
+
+    <!-- 보관함 -->
+    <string name="archive_empty_title">No saved courses</string>
+    <string name="archive_empty_body">Save courses you like from Explore</string>
+    <string name="archive_add">Save</string>
+    <string name="archive_remove">Remove from Saved</string>
+    <string name="archive_added">Added to Saved</string>
+    <string name="archive_removed">Removed from Saved</string>
+    <string name="archive_need_sign_in">Log in to save courses</string>
+
+    <!-- 설정 -->
+    <string name="settings_location">Location</string>
+    <string name="settings_location_precise">Precise location</string>
+    <string name="settings_location_approximate">Approximate only</string>
+    <string name="settings_location_denied">Not allowed</string>
+    <string name="settings_default_visibility">Default visibility</string>
+    <string name="settings_visibility_hint">Applies to your new logs</string>
+    <string name="settings_visibility_saved">Default visibility updated</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_system">System default</string>
+    <string name="settings_about">About</string>
+    <string name="settings_about_message">WalkLog %1$s</string>
+    <string name="settings_logout_title">Log out?</string>
+    <string name="settings_logout_body">Log back in anytime to see your logs.</string>
+    <string name="settings_delete_title">Delete your account?</string>
+    <string name="settings_delete_body">This can’t be undone.\nAll your logs and walk history will be deleted. Photos you uploaded might not be removed. To have them removed too, open a GitHub issue first.</string>
+    <string name="settings_delete_confirm">Delete</string>
+    <string name="settings_relogin_title">For your security, please log in again before deleting your account</string>
+    <string name="settings_relogin_confirm">OK</string>
+
+    <!-- 프로필 -->
+    <string name="profile_missing">You haven’t made a profile yet</string>
+    <string name="profile_missing_body">Create a profile during onboarding to edit it here</string>
+    <string name="profile_photo">Profile photo</string>
+    <string name="profile_photo_of">%1$s’s profile photo</string>
+    <string name="profile_change_photo">Change photo</string>
+    <string name="profile_header_color">Header color</string>
+    <string name="profile_nickname">Nickname</string>
+    <string name="profile_handle">Username</string>
+    <string name="profile_handle_rule">Lowercase letters, numbers, periods (.), underscores (_), 3–20 characters</string>
+    <string name="profile_area">Neighborhood</string>
+    <string name="profile_area_empty">Not set yet</string>
+    <string name="color_tomato">Tomato</string>
+    <string name="color_cobalt">Cobalt</string>
+    <string name="color_lemon">Lemon</string>
+    <string name="color_mint">Mint</string>
+    <string name="color_ink">Ink</string>
+
+    <!-- 남의 프로필 -->
+    <string name="user_profile_joined">Joined %2$02d/%1$d</string>
+    <plurals name="user_profile_log_count">
+        <item quantity="one">%1$d public log</item>
+        <item quantity="other">%1$d public logs</item>
+    </plurals>
+    <string name="user_profile_logs_error">Couldn’t load logs</string>
+    <string name="user_profile_no_logs">No public logs yet</string>
+    <string name="walk_retry">Try again</string>
+    <string name="walk_course_load_failed">Couldn’t load the course.</string>
+    <string name="walk_photo">Photo</string>
+    <string name="walk_record_range">%1$s – %2$s</string>
+    <!-- min · sec 는 약어라 수에 따라 바뀌지 않는다 -->
+    <string name="walk_record_summary" tools:ignore="PluralsCandidate">%1$.2f km · %2$d min %3$d sec</string>
+    <string name="walk_record_title">Title</string>
+    <string name="walk_record_place">Place</string>
+    <string name="walk_record_text">Description</string>
+    <string name="walk_record_private">Only me</string>
+    <string name="walk_record_public">Public</string>
+    <string name="walk_record_photo_title">Photo title</string>
+    <string name="walk_record_photo_note">Photo description</string>
+    <string name="walk_record_remove_photo">Remove this photo</string>
+    <string name="walk_record_unplaced_photos">Photos not pinned to the route: %1$d</string>
+    <string name="walk_record_unplaced_reason">Only photos with a location and time, taken along this route, can be pinned. The rest are still saved in your log.</string>
+    <string name="walk_record_no_pin">No pin</string>
+    <string name="walk_record_inspect_route">Tap the course to see when you passed each point.</string>
+    <string name="walk_record_route_time">Passed at %1$s</string>
+    <string name="walk_record_photo_limit">You can add up to 12 photos per log.</string>
+    <string name="walk_record_photo_metadata">Couldn’t read when or where some photos were taken.</string>
+    <string name="walk_record_photo_upload_failed">Couldn’t upload photos. Check that they can be opened.</string>
+    <string name="walk_record_network">Connection lost. We couldn’t tell if your log was saved. Please try again.</string>
+    <string name="walk_record_permission_failed">You don’t have permission to save this log.</string>
+    <string name="walk_record_save_failed">Couldn’t save the log. Please try again.</string>
+    <string name="walk_record_sign_in">Log in to save your log.</string>
+    <string name="walk_record_edit_unavailable">Couldn’t find a log of yours to edit.</string>
+    <string name="walk_record_write_summary">%1$s · Photos %2$d</string>
+    <string name="walk_record_add_place">Add place</string>
+    <string name="walk_record_add">Add</string>
+    <string name="walk_record_visibility">Visibility</string>
+
+    <!-- 로그 메뉴 -->
+    <string name="log_menu_label">Log menu</string>
+    <string name="log_menu_close">Close</string>
+    <string name="log_menu_back">Back</string>
+    <string name="log_menu_edit">Edit</string>
+    <string name="log_menu_visibility">Visibility</string>
+    <string name="log_menu_share">Share</string>
+    <string name="log_menu_delete">Delete</string>
+    <string name="log_menu_visibility_public">Public</string>
+    <string name="log_menu_visibility_private">Only me</string>
+    <string name="log_menu_cancel">Cancel</string>
+    <string name="log_menu_private_title">Change to Only me?</string>
+    <string name="log_menu_private_body">People who saved this log\nwon’t be able to see it anymore.</string>
+    <string name="log_menu_private_confirm">Change</string>
+    <string name="log_menu_delete_title">Delete this log?</string>
+    <string name="log_menu_delete_body">This can’t be undone</string>
+    <string name="log_menu_delete_confirm">Delete</string>
+
+    <!-- 로그 사진 보기 -->
+    <string name="log_photo_viewer_close">Close</string>
+    <string name="log_photo_viewer_open_grid">View all photos</string>
+    <string name="log_photo_viewer_back_to_viewer">Back to photo viewer</string>
+    <string name="log_photo_viewer_grid_title">Photos</string>
+    <string name="log_photo_viewer_photo">%1$s, photo %2$d</string>
+    <string name="log_photo_viewer_thumb">Photo %1$d</string>
+
+    <!-- 로그 상세 -->
+    <string name="log_detail_loading">Loading log</string>
+    <string name="log_detail_error_title">Couldn’t load the log</string>
+    <string name="log_detail_menu">Menu</string>
+    <string name="log_detail_save">Save</string>
+    <string name="log_detail_unsave">Remove from Saved</string>
+    <string name="log_detail_like">Like</string>
+    <string name="log_detail_unlike">Unlike</string>
+    <string name="log_detail_follow">Follow this course</string>
+    <string name="log_detail_view_on_map">View on map</string>
+    <string name="log_detail_course_map">Course map</string>
+    <string name="log_detail_date">%1$s · %2$s</string>
+    <string-array name="log_detail_weekdays">
+        <item>Mon</item>
+        <item>Tue</item>
+        <item>Wed</item>
+        <item>Thu</item>
+        <item>Fri</item>
+        <item>Sat</item>
+        <item>Sun</item>
+    </string-array>
+    <string name="log_detail_minutes_unit">min</string>
+    <string name="log_detail_km_unit">km</string>
+    <string name="log_detail_photos_label">Photos</string>
+    <string name="log_detail_separator">·</string>
+    <string name="log_detail_visibility_public">Public</string>
+    <string name="log_detail_visibility_private">Only me</string>
+    <plurals name="log_detail_like_count">
+        <item quantity="one">%1$d like</item>
+        <item quantity="other">%1$d likes</item>
+    </plurals>
+    <plurals name="log_detail_save_count">
+        <item quantity="one">%1$d save</item>
+        <item quantity="other">%1$d saves</item>
+    </plurals>
+    <string name="log_detail_photo">View photo %1$d</string>
+    <string name="log_detail_photo_more">More photos: %1$d</string>
+    <string name="log_detail_more_count">+%1$d</string>
+    <string name="log_detail_share_stats">%1$d min · %2$s km</string>
+    <string name="log_detail_share_footer">Found this walk on WalkLog</string>
+    <string name="log_detail_toast_saved">Added to Saved</string>
+    <string name="log_detail_toast_unsaved">Removed from Saved</string>
+    <string name="log_detail_toast_private">Now only visible to you</string>
+    <string name="log_detail_toast_public">Now public</string>
+    <string name="log_detail_toast_like_failed">Couldn’t update your like</string>
+    <string name="log_detail_toast_save_failed">Couldn’t update Saved</string>
+    <string name="log_detail_toast_visibility_failed">Couldn’t change visibility</string>
+    <string name="log_detail_toast_delete_failed">Couldn’t delete the log</string>
+    <string name="log_detail_toast_network">Check your internet connection</string>
+    <string name="log_detail_deleting">Deleting log</string>
+    <string name="log_detail_login_title">You need to log in</string>
+    <string name="log_detail_login_body">Log in to like and save logs.</string>
+    <string name="log_detail_login_later">Not now</string>
+    <string name="log_detail_login_confirm">Log in</string>
+
+    <!-- 온보딩: 프로필 · 권한 -->
+    <string name="onboarding_profile_name_empty">Name</string>
+    <string name="onboarding_profile_handle_empty">username</string>
+    <string name="onboarding_profile_handle_checking">Checking if this username is available…</string>
+    <string name="onboarding_profile_handle_available">This username is available</string>
+    <string name="onboarding_profile_handle_retry">Check again</string>
+    <string name="onboarding_perm_steps">Step %1$d of %2$d</string>
+    <string name="onboarding_perm_later">Maybe later</string>
+    <string name="onboarding_perm_location_title">Draw your walks\nautomatically?</string>
+    <string name="onboarding_perm_location_allow">Allow location</string>
+    <string name="onboarding_perm_always_title">Switch to\nAllow all the time</string>
+    <string name="onboarding_perm_always_pill_precise">Precise location</string>
+    <string name="onboarding_perm_open_settings">Open settings</string>
+    <string name="onboarding_perm_always_done">Done</string>
+    <string name="onboarding_perm_setting_title">Location permission</string>
+    <string name="onboarding_perm_setting_always">Allow all the time</string>
+    <string name="onboarding_perm_setting_while_using">Allow only while using the app</string>
+    <string name="onboarding_perm_setting_ask">Ask every time</string>
+    <string name="onboarding_perm_setting_deny">Don’t allow</string>
+    <string name="onboarding_perm_others_title">Just a few\nmore permissions</string>
+    <string name="onboarding_perm_others_body">We’ll ask for these one at a time.</string>
+    <string name="onboarding_perm_activity">Physical activity</string>
+    <string name="onboarding_perm_activity_desc">Detects when you walk</string>
+    <string name="onboarding_perm_photos">Photos</string>
+    <string name="onboarding_perm_photos_desc">Adds photos to your course</string>
+    <string name="onboarding_perm_camera">Camera</string>
+    <string name="onboarding_perm_camera_desc">Take photos in the app</string>
+    <string name="onboarding_perm_notifications">Notifications</string>
+    <string name="onboarding_perm_notifications_desc">Lets you know when recording</string>
+    <string name="onboarding_perm_allow">Allow</string>
+    <string name="onboarding_perm_done">Allowed</string>
+    <string name="onboarding_perm_ready_title">You’re all set</string>
+    <string name="onboarding_perm_ready_body">Your path appears as you walk.</string>
+    <string name="onboarding_perm_ready_first_course">First course</string>
+</resources>
