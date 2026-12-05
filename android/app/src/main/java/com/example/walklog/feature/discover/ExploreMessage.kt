@@ -24,9 +24,8 @@ import com.example.walklog.ui.theme.WalkLogTheme
 internal fun ExploreErrorMessage(error: ExploreError, bottomSpace: Dp, onRetry: () -> Unit) {
     ExploreMessage(
         text = stringResource(error.messageRes),
-        detail = error.detailRes?.let { stringResource(it) },
         bottomSpace = bottomSpace,
-        actionText = if (error.canRetry) stringResource(R.string.action_retry) else null,
+        actionText = stringResource(R.string.action_retry),
         onAction = onRetry,
     )
 }
@@ -36,7 +35,6 @@ internal fun ExploreErrorMessage(error: ExploreError, bottomSpace: Dp, onRetry: 
 internal fun ExploreMessage(
     text: String,
     bottomSpace: Dp,
-    detail: String? = null,
     actionText: String? = null,
     onAction: () -> Unit = {},
 ) {
@@ -48,28 +46,12 @@ internal fun ExploreMessage(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (detail == null) {
-            Text(
-                text = text,
-                style = WalkLogTheme.typography.body,
-                color = WalkLogTheme.colors.inkTertiary,
-                textAlign = TextAlign.Center,
-            )
-        } else {
-            Text(
-                text = text,
-                style = WalkLogTheme.typography.subhead,
-                color = WalkLogTheme.colors.ink,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(WalkLogTheme.spacing.s6))
-            Text(
-                text = detail,
-                style = WalkLogTheme.typography.label,
-                color = WalkLogTheme.colors.inkTertiary,
-                textAlign = TextAlign.Center,
-            )
-        }
+        Text(
+            text = text,
+            style = WalkLogTheme.typography.body,
+            color = WalkLogTheme.colors.inkTertiary,
+            textAlign = TextAlign.Center,
+        )
         if (actionText != null) {
             Spacer(Modifier.height(WalkLogTheme.spacing.s16))
             PillButton(text = actionText, onClick = onAction, size = PillSize.SMALL, style = PillStyle.LINE)

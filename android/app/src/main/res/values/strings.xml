@@ -88,8 +88,6 @@
     <string name="explore_error_network">인터넷 연결을 확인해 주세요</string>
     <string name="explore_error_too_many_requests">요청이 많아요. 잠시 뒤 다시 시도해 주세요</string>
     <string name="explore_error_unknown">로그를 불러오지 못했어요</string>
-    <string name="explore_not_found_title">로그를 찾을 수 없어요</string>
-    <string name="explore_not_found_body">지워졌거나 볼 수 없는 로그예요</string>
 
     <!-- 검색 (feature/discover) -->
     <string name="search_field_hint">장소나 로그 이름</string>
