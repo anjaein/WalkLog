@@ -10,15 +10,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -34,45 +35,40 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import com.example.walklog.R
 import com.example.walklog.domain.GeoPoint
+import com.example.walklog.ui.theme.WalkLogColors
 import com.example.walklog.ui.theme.WalkLogTheme
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** 남의 로그 카드에 함께 보이는 작성자. */
-@Immutable
-data class LogCardAuthor(val name: String, val handle: String, val photoUrl: String?)
-
 /**
- * 로그 한 개를 사진 카드로 보여 준다(내 로그 · 보관함 · 남의 프로필 · 탐색 피드).
- * 사진이 없으면 [accent] 판 위에 걸은 길을 크게 그린다. 내 로그는 토마토, 남의 로그는 코발트를 넘긴다.
- * [saved]가 null 이 아니면 오른쪽 위에 보관함 버튼이 생긴다.
+ * 로그 한 개를 사진 카드로 보여 준다(홈 · 내 로그 · 보관함 · 남의 프로필 · 탐색 · 검색).
+ * 사진이 없으면 내 로그는 토마토, 남의 로그는 코발트 판을 깐다. 걸은 길은 어느 쪽이든 왼쪽 위에 작게 그린다.
+ * 정보 줄 앞에는 [authorHandle]('@'까지 붙인 아이디)을 두고, 없으면 [stampAt] 날짜 도장을 둔다.
+ * [distanceText]는 [formatDistanceKm]으로 만든 값이다. [routeSegments]는 GPS가 끊긴 곳마다 나뉜 구간이고, 끊긴 사이는 비워 둔다.
  */
 @Composable
 fun LogCard(
     title: String,
-    startedAt: Long,
     minutes: Int,
+    distanceText: String,
+    likeCount: Int,
     coverUrl: String?,
-    route: List<GeoPoint>,
+    routeSegments: List<List<GeoPoint>>,
+    isMine: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    accent: Color = WalkLogTheme.colors.myLog,
+    authorHandle: String? = null,
+    stampAt: Long? = null,
     isPrivate: Boolean = false,
-    author: LogCardAuthor? = null,
-    saved: Boolean? = null,
-    onToggleSave: () -> Unit = {},
 ) {
     val colors = WalkLogTheme.colors
     val spacing = WalkLogTheme.spacing
     val sizes = WalkLogTheme.sizes
     val motion = WalkLogTheme.motion
+    val shape = WalkLogTheme.shapes.widget
     val hasCover = coverUrl != null
-    val contentColor = when {
-        hasCover -> colors.onDark
-        accent == colors.tomato || accent == colors.lemon || accent == colors.mint -> colors.ink
-        else -> colors.onDark
-    }
+    val contentColor = logCardContentColor(colors, isMine = isMine, hasCover = hasCover)
 
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -90,8 +86,9 @@ fun LogCard(
                 scaleX = scale
                 scaleY = scale
             }
-            .clip(WalkLogTheme.shapes.widget)
-            .background(if (hasCover) colors.hairline else accent)
+            .shadow(WalkLogTheme.elevation.float, shape)
+            .clip(shape)
+            .background(if (hasCover) colors.hairline else logCardPlateColor(colors, isMine))
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
     ) {
         if (hasCover) {
@@ -101,157 +98,172 @@ fun LogCard(
                     .fillMaxSize()
                     .background(
                         Brush.verticalGradient(
-                            0f to colors.scrimWeak,
-                            SCRIM_MIDDLE to colors.scrimWeak.copy(alpha = colors.scrimWeak.alpha * SCRIM_MIDDLE_FADE),
-                            1f to colors.scrimStrong,
+                            SHADE_START_FRACTION to Color.Transparent,
+                            1f to colors.dim,
                         ),
                     ),
             )
-            RouteLine(
-                points = route,
-                color = colors.onDark,
-                strokeWidth = sizes.routeStroke,
+        }
+        RouteLine(
+            segments = routeSegments,
+            color = contentColor,
+            strokeWidth = sizes.routeStroke,
+            modifier = Modifier
+                .padding(start = spacing.s16, top = spacing.s12)
+                .size(sizes.routeMarkWidth, sizes.routeMarkHeight),
+        )
+
+        if (isPrivate) {
+            Box(
                 modifier = Modifier
-                    .padding(start = spacing.s16, top = spacing.s12)
-                    .size(sizes.routeMarkWidth, sizes.routeMarkHeight),
-            )
-        } else {
-            // 사진이 없는 로그는 길 모양을 카드 오른쪽에 크게 그린다
-            RouteLine(
-                points = route,
-                color = contentColor,
-                strokeWidth = sizes.routeStrokeBold,
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .fillMaxWidth(COVERLESS_ROUTE_WIDTH)
-                    .aspectRatio(1f)
-                    .padding(spacing.s20),
-            )
+                    .align(Alignment.TopEnd)
+                    .padding(spacing.s8)
+                    .padding(spacing.s6)
+                    .size(sizes.badge)
+                    .clip(WalkLogTheme.shapes.pill)
+                    .background(colors.dim),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    WalkLogIcons.Lock,
+                    contentDescription = stringResource(R.string.log_private),
+                    tint = colors.onDark,
+                    modifier = Modifier.size(sizes.iconTiny),
+                )
+            }
         }
 
         Row(
             modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(spacing.s8),
-            horizontalArrangement = Arrangement.spacedBy(spacing.s4),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (isPrivate) {
-                Box(
-                    modifier = Modifier
-                        .padding(spacing.s6)
-                        .size(sizes.badge)
-                        .clip(WalkLogTheme.shapes.pill)
-                        .background(colors.dim),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        WalkLogIcons.Lock,
-                        contentDescription = stringResource(R.string.log_private),
-                        tint = colors.onDark,
-                        modifier = Modifier.size(sizes.iconSmall),
-                    )
-                }
-            }
-            if (saved != null) {
-                SaveButton(saved = saved, onClick = onToggleSave)
-            }
-        }
-
-        Column(
-            modifier = Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .padding(start = spacing.s20, end = spacing.s20, bottom = spacing.s16),
-            verticalArrangement = Arrangement.spacedBy(spacing.s2),
+                .padding(spacing.s20),
+            verticalAlignment = Alignment.Bottom,
         ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(spacing.s4),
+            ) {
+                Text(
+                    text = title,
+                    style = WalkLogTheme.typography.title,
+                    color = contentColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                LogCardMeta(
+                    authorHandle = authorHandle,
+                    stampAt = stampAt,
+                    minutes = minutes,
+                    distanceText = distanceText,
+                    color = contentColor,
+                )
+            }
+            Spacer(Modifier.width(spacing.s12))
+            LogCardLikes(likeCount = likeCount, color = contentColor)
+        }
+    }
+}
+
+/** '@아이디 · 47분 · 2.3km'. 아이디가 없으면 그 자리에 날짜 도장, 둘 다 없으면 시간 · 거리만. */
+@Composable
+private fun LogCardMeta(
+    authorHandle: String?,
+    stampAt: Long?,
+    minutes: Int,
+    distanceText: String,
+    color: Color,
+) {
+    val spacing = WalkLogTheme.spacing
+    val typography = WalkLogTheme.typography
+    val separator = stringResource(R.string.meta_separator)
+
+    Row(horizontalArrangement = Arrangement.spacedBy(spacing.s6)) {
+        if (authorHandle != null) {
             Text(
-                text = title,
-                style = WalkLogTheme.typography.title,
-                color = contentColor,
+                text = authorHandle,
+                style = typography.dotHandle,
+                color = color,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .alignByBaseline()
+                    .weight(1f, fill = false),
             )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(spacing.s6),
-            ) {
-                if (author != null) {
-                    WalkLogAvatar(photoUrl = author.photoUrl, contentDescription = null, size = sizes.avatarSmall)
-                    Text(
-                        text = stringResource(R.string.handle_format, author.handle),
-                        style = WalkLogTheme.typography.caption,
-                        color = contentColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    MetaDot(contentColor)
-                } else {
-                    Text(text = walkStamp(startedAt), style = WalkLogTheme.typography.dotStamp, color = contentColor)
-                }
-                Text(text = walkedText(minutes), style = WalkLogTheme.typography.caption, color = contentColor, maxLines = 1)
-            }
+            Text(separator, style = typography.caption, color = color, modifier = Modifier.alignByBaseline())
+        } else if (stampAt != null) {
+            Text(
+                walkStamp(stampAt),
+                style = typography.dotStamp,
+                color = color,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .alignByBaseline()
+                    .weight(1f, fill = false),
+            )
+            Text(separator, style = typography.caption, color = color, modifier = Modifier.alignByBaseline())
         }
+        MetaNumber(minutes.toString(), stringResource(R.string.log_minutes_unit), color, Modifier.alignByBaseline())
+        Text(separator, style = typography.caption, color = color, modifier = Modifier.alignByBaseline())
+        MetaNumber(distanceText, stringResource(R.string.log_km_unit), color, Modifier.alignByBaseline())
     }
 }
 
 @Composable
-private fun SaveButton(saved: Boolean, onClick: () -> Unit) {
-    val colors = WalkLogTheme.colors
-    val sizes = WalkLogTheme.sizes
-    Box(
-        modifier = Modifier
-            .size(sizes.iconButton)
-            .clip(WalkLogTheme.shapes.pill)
-            .clickable(role = Role.Checkbox, onClick = onClick),
-        contentAlignment = Alignment.Center,
+private fun MetaNumber(number: String, unit: String, color: Color, modifier: Modifier = Modifier) {
+    val typography = WalkLogTheme.typography
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(WalkLogTheme.spacing.s2)) {
+        Text(number, style = typography.numberMeta, color = color, maxLines = 1, modifier = Modifier.alignByBaseline())
+        Text(unit, style = typography.caption, color = color, maxLines = 1, modifier = Modifier.alignByBaseline())
+    }
+}
+
+@Composable
+private fun LogCardLikes(likeCount: Int, color: Color) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(WalkLogTheme.spacing.s4),
     ) {
-        Box(
-            modifier = Modifier
-                .size(sizes.saveButton)
-                .shadow(WalkLogTheme.elevation.marker, WalkLogTheme.shapes.pill)
-                .background(colors.surface, WalkLogTheme.shapes.pill),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = if (saved) WalkLogIcons.BookmarkFill else WalkLogIcons.Bookmark,
-                contentDescription = stringResource(if (saved) R.string.archive_remove else R.string.archive_add),
-                tint = colors.othersLog,
-                modifier = Modifier.size(sizes.iconSmall),
-            )
-        }
+        Icon(
+            WalkLogIcons.Heart,
+            contentDescription = stringResource(R.string.explore_like_label),
+            tint = color,
+            modifier = Modifier.size(WalkLogTheme.sizes.cardLikeIcon),
+        )
+        Text(text = likeCount.toString(), style = WalkLogTheme.typography.numberMeta, color = color, maxLines = 1)
     }
 }
 
-@Composable
-fun MetaDot(color: Color, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .size(WalkLogTheme.sizes.dotSmall)
-            .background(color, WalkLogTheme.shapes.pill),
-    )
+/** 사진이 없는 카드의 판 색. */
+fun logCardPlateColor(colors: WalkLogColors, isMine: Boolean): Color =
+    if (isMine) colors.myLog else colors.othersLog
+
+/** 사진 위는 그늘이 깔려 흰 글자. 판 위는 토마토(내 로그)면 먹색, 코발트(남의 로그)면 흰 글자. */
+fun logCardContentColor(colors: WalkLogColors, isMine: Boolean, hasCover: Boolean): Color = when {
+    hasCover -> colors.onDark
+    isMine -> colors.ink
+    else -> colors.onDark
+}
+
+/** 빈 아이디는 없는 것으로 보고, 있으면 '@'를 붙인다. */
+fun formatHandle(handle: String?): String? = handle?.takeIf { it.isNotBlank() }?.let { "@$it" }
+
+// 기기 언어가 쉼표 소수점을 쓰더라도 카드에는 '2.4'처럼 점으로 보여 준다
+fun formatDistanceKm(km: Double): String {
+    val safe = if (km.isFinite()) km.coerceAtLeast(0.0) else 0.0
+    return String.format(Locale.ROOT, "%.1f", safe)
 }
 
 /** '26 11 18'처럼 연 · 월 · 일 두 자리씩. 도장 글꼴로 보여 준다. */
 fun walkStamp(epochMillis: Long): String =
     SimpleDateFormat("yy MM dd", Locale.ROOT).format(Date(epochMillis))
 
-/** '47분 걸음', '1시간 5분 걸음'. */
-@Composable
-fun walkedText(minutes: Int): String =
-    if (minutes >= MINUTES_PER_HOUR) {
-        stringResource(R.string.walked_hours, minutes / MINUTES_PER_HOUR, minutes % MINUTES_PER_HOUR)
-    } else {
-        stringResource(R.string.walked_minutes, minutes)
-    }
-
 // 프로토타입 카드 비율 362 × 180
 private const val LOG_CARD_ASPECT = 362f / 180f
-private const val SCRIM_MIDDLE = 0.52f
-private const val SCRIM_MIDDLE_FADE = 0.66f
-private const val COVERLESS_ROUTE_WIDTH = 0.55f
-private const val MINUTES_PER_HOUR = 60
+
+// 사진 아래쪽에서 이 비율부터 어두운 그늘을 깔아 흰 글자를 읽히게 한다 (프로토타입 120px / 180px)
+private const val SHADE_START_FRACTION = 0.33f
 
 private val PreviewRoute = listOf(
     GeoPoint(37.5560, 126.9010), GeoPoint(37.5552, 126.9030), GeoPoint(37.5541, 126.9036),
@@ -268,23 +280,26 @@ private fun LogCardPreview() {
         ) {
             LogCard(
                 title = "망원 한강공원 저녁 산책",
-                startedAt = 1_763_400_000_000,
                 minutes = 47,
+                distanceText = "2.3",
+                likeCount = 12,
                 coverUrl = null,
-                route = PreviewRoute,
+                routeSegments = listOf(PreviewRoute),
+                isMine = true,
                 onClick = {},
+                stampAt = 1_763_400_000_000,
                 isPrivate = true,
             )
             LogCard(
                 title = "서순라길 골목",
-                startedAt = 1_763_400_000_000,
                 minutes = 75,
+                distanceText = "4.1",
+                likeCount = 7,
                 coverUrl = null,
-                route = PreviewRoute,
+                routeSegments = listOf(PreviewRoute),
+                isMine = false,
                 onClick = {},
-                accent = WalkLogTheme.colors.othersLog,
-                author = LogCardAuthor("망원 고양이", "mangwon_cat", null),
-                saved = true,
+                authorHandle = "@mangwon_cat",
             )
         }
     }

@@ -10,9 +10,11 @@ import com.example.walklog.data.UnknownDataException
 import com.example.walklog.data.log.normalizeTag
 import com.example.walklog.data.model.FeedSort
 import com.example.walklog.data.model.LogPhoto
+import com.example.walklog.data.model.RoutePoint
 import com.example.walklog.data.model.User
 import com.example.walklog.data.model.Visibility
 import com.example.walklog.data.model.WalkLog
+import com.example.walklog.domain.GeoPoint
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -25,6 +27,7 @@ class ExploreMappingTest {
         id: String = "log1",
         authorId: String = "author1",
         photos: List<LogPhoto> = emptyList(),
+        route: List<RoutePoint> = emptyList(),
         distanceKm: Double = 2.44,
         minutes: Int = 42,
         likeCount: Int = 3,
@@ -41,6 +44,7 @@ class ExploreMappingTest {
         visibility = Visibility.PUBLIC,
         likeCount = likeCount,
         photos = photos,
+        route = route,
         createdAt = createdAt,
     )
 
@@ -151,7 +155,7 @@ class ExploreMappingTest {
 
     @Test
     fun toExploreCard_usesFirstPhotoAndAuthorHandle() {
-        val card = log(photos = listOf(LogPhoto(url = "https://a/1.jpg"), LogPhoto(url = "https://a/2.jpg"))).toExploreCard(user())
+        val card = log(photos = listOf(LogPhoto(url = "https://a/1.jpg"), LogPhoto(url = "https://a/2.jpg"))).toExploreCard(user(), currentUid = "me")
 
         assertEquals(
             ExploreCardUi(
@@ -163,6 +167,8 @@ class ExploreMappingTest {
                 minutes = 42,
                 distanceText = "2.4",
                 likeCount = 3,
+                routeSegments = emptyList(),
+                isMine = false,
             ),
             card,
         )
@@ -170,19 +176,19 @@ class ExploreMappingTest {
 
     @Test
     fun toExploreCard_noPhotoOrBlankUrl_hasNullPhoto() {
-        assertNull(log().toExploreCard(user()).photoUrl)
-        assertNull(log(photos = listOf(LogPhoto(url = " "))).toExploreCard(user()).photoUrl)
+        assertNull(log().toExploreCard(user(), null).photoUrl)
+        assertNull(log(photos = listOf(LogPhoto(url = " "))).toExploreCard(user(), null).photoUrl)
     }
 
     @Test
     fun toExploreCard_unknownAuthor_hasNullHandle() {
-        assertNull(log().toExploreCard(null).handle)
-        assertNull(log().toExploreCard(user(handle = "")).handle)
+        assertNull(log().toExploreCard(null, null).handle)
+        assertNull(log().toExploreCard(user(handle = ""), null).handle)
     }
 
     @Test
     fun toExploreCard_negativeCounts_areClampedToZero() {
-        val card = log(minutes = -1, likeCount = -5).toExploreCard(null)
+        val card = log(minutes = -1, likeCount = -5).toExploreCard(null, null)
         assertEquals(0, card.minutes)
         assertEquals(0, card.likeCount)
     }
@@ -192,23 +198,49 @@ class ExploreMappingTest {
         val logs = listOf(log(id = "a", authorId = "u1"), log(id = "b", authorId = "u2"), log(id = "c", authorId = "u3"))
         val authors = mapOf("u1" to user("u1", "one"), "u2" to null)
 
-        val handles = toExploreCards(logs, authors).map { it.handle }
+        val handles = toExploreCards(logs, authors, currentUid = null).map { it.handle }
 
         assertEquals(listOf("@one", null, null), handles)
+    }
+
+    @Test
+    fun toExploreCard_isMineOnlyWhenAuthorIsCurrentUser() {
+        assertTrue(log(authorId = "me").toExploreCard(null, currentUid = "me").isMine)
+        assertFalse(log(authorId = "other").toExploreCard(null, currentUid = "me").isMine)
+        assertFalse(log(authorId = "me").toExploreCard(null, currentUid = null).isMine)
+    }
+
+    @Test
+    fun toExploreCard_keepsRouteAndSkipsOutOfRangePoints() {
+        val route = listOf(RoutePoint(37.55, 126.90, 1L), RoutePoint(999.0, 126.90, 2L), RoutePoint(37.56, 126.91, 3L))
+
+        val card = log(route = route).toExploreCard(null, null)
+
+        assertEquals(listOf(listOf(GeoPoint(37.55, 126.90), GeoPoint(37.56, 126.91))), card.routeSegments)
+    }
+
+    @Test
+    fun toExploreCard_splitsRouteWhereGpsWasLost() {
+        val route = listOf(
+            RoutePoint(37.55, 126.90, 1L), RoutePoint(37.551, 126.90, 2L),
+            RoutePoint(37.56, 126.91, 60_000L, segment = 1), RoutePoint(37.561, 126.91, 61_000L, segment = 1),
+        )
+
+        val card = log(route = route).toExploreCard(null, null)
+
+        assertEquals(
+            listOf(
+                listOf(GeoPoint(37.55, 126.90), GeoPoint(37.551, 126.90)),
+                listOf(GeoPoint(37.56, 126.91), GeoPoint(37.561, 126.91)),
+            ),
+            card.routeSegments,
+        )
     }
 
     @Test
     fun authorIdsOf_isDistinct() {
         val logs = listOf(log(id = "a", authorId = "u1"), log(id = "b", authorId = "u2"), log(id = "c", authorId = "u1"))
         assertEquals(setOf("u1", "u2"), authorIdsOf(logs))
-    }
-
-    @Test
-    fun formatDistanceKm_roundsToOneDecimalWithDot() {
-        assertEquals("2.0", formatDistanceKm(2.0))
-        assertEquals("2.5", formatDistanceKm(2.46))
-        assertEquals("0.0", formatDistanceKm(-1.0))
-        assertEquals("0.0", formatDistanceKm(Double.NaN))
     }
 
     @Test

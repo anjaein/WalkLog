@@ -59,7 +59,7 @@ fun UserProfileRoute(
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { snackbar.showSnackbar(resources.getString(it)) }
     }
-    UserProfileScreen(uiState, snackbar, onBack, onOpenPost, viewModel::toggleSave, onEditProfile)
+    UserProfileScreen(uiState, snackbar, onBack, onOpenPost, onEditProfile)
 }
 
 @Composable
@@ -68,7 +68,6 @@ fun UserProfileScreen(
     snackbar: SnackbarHostState,
     onBack: () -> Unit,
     onOpenPost: (String) -> Unit,
-    onToggleSave: (String) -> Unit,
     onEditProfile: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -91,15 +90,15 @@ fun UserProfileScreen(
                 items(uiState.logs, key = { it.id }) { log ->
                     LogCard(
                         title = log.title,
-                        startedAt = log.startedAt,
                         minutes = log.minutes,
+                        distanceText = log.distanceText,
+                        likeCount = log.likeCount,
                         coverUrl = log.coverUrl,
-                        route = log.route,
-                        accent = colors.othersLog,
-                        saved = if (uiState.isMe) null else log.id in uiState.savedIds,
-                        onToggleSave = { onToggleSave(log.id) },
+                        routeSegments = log.routeSegments,
+                        isMine = log.isMine,
                         onClick = { onOpenPost(log.id) },
                         modifier = Modifier.padding(horizontal = spacing.gutter),
+                        stampAt = log.startedAt,
                     )
                 }
                 item { Spacer(Modifier.navigationBarsPadding()) }
@@ -209,11 +208,11 @@ private fun UserProfileScreenPreview() {
         UserProfileScreen(
             UserProfileUiState.Ready(
                 PreviewMe.copy(uid = "cat", name = "망원 고양이", handle = "mangwon_cat", headerColor = HeaderColor.COBALT),
-                PreviewLogs.map { it.copy(isPrivate = false) },
+                PreviewLogs.map { it.copy(isPrivate = false, isMine = false) },
                 savedIds = setOf(PreviewLogs.first().id),
                 isMe = false,
             ),
-            remember { SnackbarHostState() }, {}, {}, {}, {},
+            remember { SnackbarHostState() }, {}, {}, {},
         )
     }
 }

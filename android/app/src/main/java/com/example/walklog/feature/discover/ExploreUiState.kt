@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import com.example.walklog.R
 import com.example.walklog.data.model.FeedSort
+import com.example.walklog.domain.GeoPoint
 
 /**
  * 탐색 필터 칩. tag 는 Firestore 로그에 저장된 태그 값 그대로다(화면 문구는 labelRes).
@@ -19,7 +20,10 @@ enum class ExploreChip(@param:StringRes val labelRes: Int, val tag: String?, val
     CAFE(R.string.explore_chip_cafe, tag = "카페", sort = FeedSort.RECENT),
 }
 
-/** 피드 카드 한 장에 그릴 값. handle 은 '@'까지 붙인 글자이고, 작성자를 아직 못 불러왔으면 null. */
+/**
+ * 피드 카드 한 장에 그릴 값. handle 은 '@'까지 붙인 글자이고, 작성자를 아직 못 불러왔으면 null.
+ * isMine 이면 사진 없는 카드가 내 로그 색으로 그려진다.
+ */
 @Immutable
 data class ExploreCardUi(
     val logId: String,
@@ -30,6 +34,8 @@ data class ExploreCardUi(
     val minutes: Int,
     val distanceText: String,
     val likeCount: Int,
+    val routeSegments: List<List<GeoPoint>>,
+    val isMine: Boolean,
 )
 
 /** detailRes 가 있으면 messageRes 는 제목, detailRes 는 설명으로 보인다. canRetry 가 false 면 다시 시도 버튼이 없다. */

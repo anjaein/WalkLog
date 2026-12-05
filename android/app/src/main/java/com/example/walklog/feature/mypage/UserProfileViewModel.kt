@@ -70,7 +70,7 @@ class UserProfileViewModel(
                         UserProfileUiState.NotFound
                     } else {
                         val merged = savedIds.toSet() + pending.filterValues { it }.keys - pending.filterValues { !it }.keys
-                        UserProfileUiState.Ready(user, logs.map { it.toLogItem() }, merged, isMe = user.uid == me)
+                        UserProfileUiState.Ready(user, logs.map { it.toLogItem(me) }, merged, isMe = user.uid == me)
                     }
                 }
             }

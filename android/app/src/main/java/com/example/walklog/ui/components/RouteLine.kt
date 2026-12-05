@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
@@ -16,7 +17,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import com.example.walklog.domain.GeoPoint
-import com.example.walklog.domain.fitRouteToBox
+import com.example.walklog.domain.fitRouteSegmentsToBox
 import com.example.walklog.ui.theme.WalkLogTheme
 
 /**
@@ -31,6 +32,29 @@ fun RouteLine(
     modifier: Modifier = Modifier,
     showEnds: Boolean = true,
 ) {
+    RouteLine(
+        segments = remember(points) { listOf(points) },
+        color = color,
+        strokeWidth = strokeWidth,
+        modifier = modifier,
+        showEnds = showEnds,
+    )
+}
+
+// List<GeoPoint> 판과 JVM 시그니처가 같아져서 이름을 따로 준다
+/**
+ * GPS가 끊긴 곳마다 나뉜 구간을 따로 그리고, 끊긴 사이는 비워 둔다(로그 상세 코스 카드와 같다).
+ * 구간 전체를 한 범위로 맞춰 구간끼리 위치가 맞는다. 시작 점은 첫 구간의 처음, 끝 점은 마지막 구간의 끝이다.
+ */
+@JvmName("RouteLineSegments")
+@Composable
+fun RouteLine(
+    segments: List<List<GeoPoint>>,
+    color: Color,
+    strokeWidth: Dp,
+    modifier: Modifier = Modifier,
+    showEnds: Boolean = true,
+) {
     Box(
         modifier = modifier.drawWithCache {
             val stroke = strokeWidth.toPx()
@@ -38,19 +62,21 @@ fun RouteLine(
             val inset = stroke * END_DOT_RATIO
             val boxWidth = (size.width - inset * 2).coerceAtLeast(1f)
             val boxHeight = (size.height - inset * 2).coerceAtLeast(1f)
-            val shape = fitRouteToBox(points, boxWidth / boxHeight)
-                .map { Offset(inset + it.x * boxWidth, inset + it.y * boxHeight) }
-            val path = Path().apply {
-                shape.forEachIndexed { i, p -> if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) }
+            val shape = fitRouteSegmentsToBox(segments, boxWidth / boxHeight)
+                .map { segment -> segment.map { Offset(inset + it.x * boxWidth, inset + it.y * boxHeight) } }
+            val paths = shape.filter { it.size > 1 }.map { segment ->
+                Path().apply {
+                    segment.forEachIndexed { i, p -> if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) }
+                }
             }
             val lineStyle = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round)
             val ringStyle = Stroke(width = stroke * RING_RATIO)
             onDrawBehind {
                 if (shape.isEmpty()) return@onDrawBehind
-                drawPath(path, color, style = lineStyle)
+                paths.forEach { drawPath(it, color, style = lineStyle) }
                 if (showEnds) {
-                    drawCircle(color, radius = stroke * END_DOT_RATIO, center = shape.first(), style = ringStyle)
-                    drawCircle(color, radius = stroke * END_DOT_RATIO, center = shape.last())
+                    drawCircle(color, radius = stroke * END_DOT_RATIO, center = shape.first().first(), style = ringStyle)
+                    drawCircle(color, radius = stroke * END_DOT_RATIO, center = shape.last().last())
                 }
             }
         },

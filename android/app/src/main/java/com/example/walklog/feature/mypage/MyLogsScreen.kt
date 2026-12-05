@@ -81,12 +81,15 @@ fun MyLogsScreen(
                 items(uiState.logs, key = { it.id }) { log ->
                     LogCard(
                         title = log.title,
-                        startedAt = log.startedAt,
                         minutes = log.minutes,
+                        distanceText = log.distanceText,
+                        likeCount = log.likeCount,
                         coverUrl = log.coverUrl,
-                        route = log.route,
-                        isPrivate = log.isPrivate,
+                        routeSegments = log.routeSegments,
+                        isMine = log.isMine,
                         onClick = { onOpenLog(log.id) },
+                        stampAt = log.startedAt,
+                        isPrivate = log.isPrivate,
                     )
                 }
             }

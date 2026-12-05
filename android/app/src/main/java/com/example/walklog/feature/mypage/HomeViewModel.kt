@@ -43,7 +43,7 @@ class HomeViewModel(
                     logRepository.observeLogsByUser(uid, includePrivate = true),
                     saveRepository.observeSavedLogIds(uid),
                 ) { user, logs, saved ->
-                    HomeUiState.Ready(user, logs.map { it.toLogItem() }, saved.size) as HomeUiState
+                    HomeUiState.Ready(user, logs.map { it.toLogItem(uid) }, saved.size) as HomeUiState
                 }.catch { emit(HomeUiState.Error(it.toMessageRes())) }
             }
         }
