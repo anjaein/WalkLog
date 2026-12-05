@@ -1,8 +1,13 @@
 package com.example.walklog.ui.theme
 
+import android.provider.Settings
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 
 @Immutable
 data class WalkLogMotion(
@@ -29,3 +34,15 @@ data class WalkLogMotion(
     val pressScaleIcon: Float = 0.9f,
     val toastVisibleMillis: Long = 2_000L,
 )
+
+/** 기기 설정의 '애니메이션 삭제(움직임 줄이기)'가 켜져 있으면 true. 미리보기에서도 멈춘 그림을 보여 주려고 true. */
+@Composable
+internal fun rememberReduceMotion(): Boolean {
+    val context = LocalContext.current
+    val inspection = LocalInspectionMode.current
+    return remember(context, inspection) {
+        inspection || runCatching {
+            Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+        }.getOrDefault(false)
+    }
+}
