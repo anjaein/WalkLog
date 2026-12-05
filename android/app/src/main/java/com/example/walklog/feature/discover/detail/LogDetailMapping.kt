@@ -11,8 +11,8 @@ import com.example.walklog.data.model.RoutePoint
 import com.example.walklog.data.model.User
 import com.example.walklog.data.model.Visibility
 import com.example.walklog.data.model.WalkLog
-import com.example.walklog.feature.discover.formatDistanceKm
-import com.example.walklog.feature.discover.formatHandle
+import com.example.walklog.ui.components.formatDistanceKm
+import com.example.walklog.ui.components.formatHandle
 import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
@@ -30,10 +30,6 @@ const val COURSE_MAX_PINS = 3
 const val COURSE_CARD_ASPECT = 362f / 180f
 
 private const val RADIANS_PER_DEGREE = Math.PI / 180.0
-
-/** 로그인한 사용자가 쓴 로그면 내 로그. 경로(log · post)가 아니라 작성자로 가려서 어느 주소로 열어도 같은 화면이 된다. */
-fun isMyLog(authorId: String, currentUid: String?): Boolean =
-    currentUid != null && currentUid.isNotBlank() && authorId == currentUid
 
 /**
  * 로그 구독이 이 오류로 끝나면 실패가 아니라 없는 로그로 본다.

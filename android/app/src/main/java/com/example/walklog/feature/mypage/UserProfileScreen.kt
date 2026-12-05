@@ -58,7 +58,6 @@ import com.example.walklog.R
 import com.example.walklog.data.model.HeaderColor
 import com.example.walklog.ui.components.CircleIconButton
 import com.example.walklog.ui.components.CircleIconButtonStyle
-import com.example.walklog.ui.components.MetaDot
 import com.example.walklog.ui.components.PillButton
 import com.example.walklog.ui.components.PillSize
 import com.example.walklog.ui.components.PillStyle
@@ -265,7 +264,7 @@ private fun RouteSticker(log: LogItem, background: Color, modifier: Modifier = M
             .border(WalkLogTheme.sizes.pocketPhotoBorder, colors.surface, WalkLogTheme.shapes.pill)
             .padding(horizontal = spacing.s8 + spacing.s2, vertical = spacing.s12),
     ) {
-        RouteLine(log.route, colors.ink, WalkLogTheme.sizes.routeStroke, Modifier.fillMaxSize())
+        RouteLine(segments = log.routeSegments, color = colors.ink, strokeWidth = WalkLogTheme.sizes.routeStroke, modifier = Modifier.fillMaxSize())
     }
 }
 
@@ -324,7 +323,7 @@ private fun TogetherCard(followers: Followers, frequent: FrequentRoutes, modifie
                             .background(colors.background, WalkLogTheme.shapes.pill)
                             .padding(horizontal = WalkLogTheme.spacing.s6, vertical = WalkLogTheme.spacing.s8),
                     ) {
-                        RouteLine(route, colors.cobalt, sizes.routeStroke, Modifier.fillMaxSize())
+                        RouteLine(segments = route, color = colors.cobalt, strokeWidth = sizes.routeStroke, modifier = Modifier.fillMaxSize())
                     }
                 }
                 if (frequent.more > 0) MoreBadge(frequent.more)
@@ -438,10 +437,10 @@ private fun LogPocket(
                     .background(color, WalkLogTheme.shapes.sheet),
             ) {
                 RouteLine(
-                    log.route,
-                    colors.ink,
-                    sizes.routeStrokeBold - sizes.hairline,
-                    Modifier
+                    segments = log.routeSegments,
+                    color = colors.ink,
+                    strokeWidth = sizes.routeStrokeBold - sizes.hairline,
+                    modifier = Modifier
                         .align(Alignment.CenterStart)
                         .padding(start = spacing.s20 + spacing.s2, end = sizes.iconButton + spacing.s32 + spacing.s20)
                         .fillMaxWidth()
@@ -463,7 +462,7 @@ private fun LogPocket(
         )
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.s8)) {
             Text(walkStamp(log.startedAt), style = WalkLogTheme.typography.dotStamp, color = colors.inkSecondary)
-            MetaDot(colors.inkTertiary)
+            Box(Modifier.size(sizes.dotSmall).background(colors.inkTertiary, WalkLogTheme.shapes.pill))
             CountText(stringResource(R.string.user_profile_photos), log.photoUrls.size)
         }
         CountText(stringResource(R.string.user_profile_saves), log.saveCount, Modifier.padding(top = spacing.s6))
