@@ -85,7 +85,7 @@ fun MyLogsScreen(
                         distanceText = log.distanceText,
                         likeCount = log.likeCount,
                         coverUrl = log.coverUrl,
-                        route = log.route,
+                        routeSegments = log.routeSegments,
                         isMine = log.isMine,
                         onClick = { onOpenLog(log.id) },
                         stampAt = log.startedAt,

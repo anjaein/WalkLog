@@ -7,11 +7,10 @@ import com.example.walklog.data.NotFoundException
 import com.example.walklog.data.PermissionDeniedException
 import com.example.walklog.data.TooManyRequestsException
 import com.example.walklog.data.model.FeedSort
-import com.example.walklog.data.model.RoutePoint
 import com.example.walklog.data.model.User
 import com.example.walklog.data.model.WalkLog
 import com.example.walklog.data.model.isMyLog
-import com.example.walklog.data.model.toGeoPoint
+import com.example.walklog.data.model.toGeoSegments
 import com.example.walklog.ui.components.formatDistanceKm
 import com.example.walklog.ui.components.formatHandle
 
@@ -75,7 +74,7 @@ fun WalkLog.toExploreCard(author: User?, currentUid: String?): ExploreCardUi = E
     minutes = minutes.coerceAtLeast(0),
     distanceText = formatDistanceKm(distanceKm),
     likeCount = likeCount.coerceAtLeast(0),
-    route = route.mapNotNull(RoutePoint::toGeoPoint),
+    routeSegments = route.toGeoSegments(),
     isMine = isMyLog(authorId, currentUid),
 )
 

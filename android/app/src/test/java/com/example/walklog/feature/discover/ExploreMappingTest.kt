@@ -167,7 +167,7 @@ class ExploreMappingTest {
                 minutes = 42,
                 distanceText = "2.4",
                 likeCount = 3,
-                route = emptyList(),
+                routeSegments = emptyList(),
                 isMine = false,
             ),
             card,
@@ -216,7 +216,25 @@ class ExploreMappingTest {
 
         val card = log(route = route).toExploreCard(null, null)
 
-        assertEquals(listOf(GeoPoint(37.55, 126.90), GeoPoint(37.56, 126.91)), card.route)
+        assertEquals(listOf(listOf(GeoPoint(37.55, 126.90), GeoPoint(37.56, 126.91))), card.routeSegments)
+    }
+
+    @Test
+    fun toExploreCard_splitsRouteWhereGpsWasLost() {
+        val route = listOf(
+            RoutePoint(37.55, 126.90, 1L), RoutePoint(37.551, 126.90, 2L),
+            RoutePoint(37.56, 126.91, 60_000L, segment = 1), RoutePoint(37.561, 126.91, 61_000L, segment = 1),
+        )
+
+        val card = log(route = route).toExploreCard(null, null)
+
+        assertEquals(
+            listOf(
+                listOf(GeoPoint(37.55, 126.90), GeoPoint(37.551, 126.90)),
+                listOf(GeoPoint(37.56, 126.91), GeoPoint(37.561, 126.91)),
+            ),
+            card.routeSegments,
+        )
     }
 
     @Test

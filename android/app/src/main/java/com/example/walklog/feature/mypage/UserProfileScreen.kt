@@ -94,7 +94,7 @@ fun UserProfileScreen(
                         distanceText = log.distanceText,
                         likeCount = log.likeCount,
                         coverUrl = log.coverUrl,
-                        route = log.route,
+                        routeSegments = log.routeSegments,
                         isMine = log.isMine,
                         onClick = { onOpenPost(log.id) },
                         modifier = Modifier.padding(horizontal = spacing.gutter),

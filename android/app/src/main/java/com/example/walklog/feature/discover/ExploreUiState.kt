@@ -34,7 +34,7 @@ data class ExploreCardUi(
     val minutes: Int,
     val distanceText: String,
     val likeCount: Int,
-    val route: List<GeoPoint>,
+    val routeSegments: List<List<GeoPoint>>,
     val isMine: Boolean,
 )
 

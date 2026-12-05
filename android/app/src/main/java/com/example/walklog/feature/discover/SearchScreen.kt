@@ -310,7 +310,7 @@ private fun SearchLayout(
                                 distanceText = card.distanceText,
                                 likeCount = card.likeCount,
                                 coverUrl = card.photoUrl,
-                                route = card.route,
+                                routeSegments = card.routeSegments,
                                 isMine = card.isMine,
                                 onClick = { if (!closing) onResultClick(card.logId) },
                                 authorHandle = card.handle,
@@ -700,8 +700,8 @@ private fun polyline(points: FloatArray, scale: Float): Path = Path().apply {
 }
 
 private val PreviewResults = listOf(
-    ExploreCardUi("l1", "u1", "망원시장 지나 강까지", "@mangwon_cat", null, 42, "2.4", 128, PreviewCardRoute, isMine = false),
-    ExploreCardUi("l2", "u2", "망원 한강 해질녘", "@riverside.j", null, 35, "1.8", 64, PreviewCardRoute, isMine = false),
+    ExploreCardUi("l1", "u1", "망원시장 지나 강까지", "@mangwon_cat", null, 42, "2.4", 128, listOf(PreviewCardRoute), isMine = false),
+    ExploreCardUi("l2", "u2", "망원 한강 해질녘", "@riverside.j", null, 35, "1.8", 64, listOf(PreviewCardRoute), isMine = false),
 )
 
 @Composable

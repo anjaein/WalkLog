@@ -52,6 +52,7 @@ import com.example.walklog.data.model.HeaderColor
 import com.example.walklog.data.model.Visibility
 import com.example.walklog.data.model.WalkLog
 import com.example.walklog.data.model.isMyLog
+import com.example.walklog.data.model.toGeoSegments
 import com.example.walklog.domain.GeoPoint
 import com.example.walklog.ui.components.PillButton
 import com.example.walklog.ui.components.PillSize
@@ -77,7 +78,7 @@ data class LogItem(
     val startedAt: Long,
     val minutes: Int,
     val coverUrl: String?,
-    val route: List<GeoPoint>,
+    val routeSegments: List<List<GeoPoint>>,
     val isPrivate: Boolean,
     val distanceText: String,
     val likeCount: Int,
@@ -91,8 +92,7 @@ internal fun WalkLog.toLogItem(currentUid: String?) = LogItem(
     startedAt = startedAt,
     minutes = minutes,
     coverUrl = photos.firstOrNull()?.url,
-    // 저장된 좌표가 범위를 벗어나면 그 점만 빼고 그린다
-    route = route.mapNotNull { runCatching { GeoPoint(it.lat, it.lng) }.getOrNull() },
+    routeSegments = route.toGeoSegments(),
     isPrivate = visibility == Visibility.PRIVATE,
     distanceText = formatDistanceKm(distanceKm),
     likeCount = likeCount.coerceAtLeast(0),

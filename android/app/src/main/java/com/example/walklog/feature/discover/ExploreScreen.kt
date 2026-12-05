@@ -164,7 +164,7 @@ private fun ExploreContent(
                                 distanceText = card.distanceText,
                                 likeCount = card.likeCount,
                                 coverUrl = card.photoUrl,
-                                route = card.route,
+                                routeSegments = card.routeSegments,
                                 isMine = card.isMine,
                                 onClick = { onLogClick(card.logId) },
                                 authorHandle = card.handle,
@@ -294,8 +294,8 @@ private fun ExploreHeader(
 }
 
 private val PreviewCards = listOf(
-    ExploreCardUi("l1", "u1", "망원 골목 한 바퀴", "@mangwon_cat", null, 42, "2.4", 18, PreviewCardRoute, isMine = false),
-    ExploreCardUi("l2", "u2", "단풍 든 성곽길", "@seoul_walker", null, 65, "4.1", 7, PreviewCardRoute, isMine = true),
+    ExploreCardUi("l1", "u1", "망원 골목 한 바퀴", "@mangwon_cat", null, 42, "2.4", 18, listOf(PreviewCardRoute), isMine = false),
+    ExploreCardUi("l2", "u2", "단풍 든 성곽길", "@seoul_walker", null, 65, "4.1", 7, listOf(PreviewCardRoute), isMine = true),
 )
 
 @Preview(showBackground = true, backgroundColor = 0xFFFBF8F2)

@@ -9,6 +9,7 @@ import com.example.walklog.data.model.RoutePoint
 import com.example.walklog.data.model.User
 import com.example.walklog.data.model.Visibility
 import com.example.walklog.data.model.WalkLog
+import com.example.walklog.domain.GeoPoint
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -71,11 +72,35 @@ class MyPageStateTest {
         val item = log.toLogItem(currentUid = "u1")
 
         assertEquals("https://example.com/a.jpg", item.coverUrl)
-        assertEquals(2, item.route.size)
+        assertEquals(listOf(2), item.routeSegments.map { it.size })
         assertTrue(item.isPrivate)
         assertEquals("2.4", item.distanceText)
         assertEquals(5, item.likeCount)
         assertTrue(item.isMine)
+    }
+
+    @Test
+    fun logItemSplitsRouteWhereGpsWasLost() {
+        val log = WalkLog(
+            id = "seed-l-1118",
+            authorId = "u1",
+            title = "망원 한강공원",
+            startedAt = 1L,
+            endedAt = 2L,
+            minutes = 47,
+            distanceKm = 2.44,
+            place = "망원",
+            visibility = Visibility.PUBLIC,
+            route = listOf(
+                RoutePoint(37.55, 126.90, 1L),
+                RoutePoint(37.551, 126.90, 2L),
+                RoutePoint(37.56, 126.91, 60_000L, segment = 1),
+            ),
+        )
+
+        val segments = log.toLogItem(currentUid = "u1").routeSegments
+
+        assertEquals(listOf(listOf(GeoPoint(37.55, 126.90), GeoPoint(37.551, 126.90)), listOf(GeoPoint(37.56, 126.91))), segments)
     }
 
     @Test

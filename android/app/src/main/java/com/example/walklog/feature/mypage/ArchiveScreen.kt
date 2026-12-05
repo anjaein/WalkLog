@@ -92,7 +92,7 @@ fun ArchiveScreen(
                         distanceText = item.log.distanceText,
                         likeCount = item.log.likeCount,
                         coverUrl = item.log.coverUrl,
-                        route = item.log.route,
+                        routeSegments = item.log.routeSegments,
                         isMine = item.log.isMine,
                         onClick = { onOpenPost(item.log.id) },
                         modifier = Modifier.animateItem(),

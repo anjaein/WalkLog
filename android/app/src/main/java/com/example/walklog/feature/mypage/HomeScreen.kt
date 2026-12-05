@@ -358,7 +358,7 @@ private fun LogDeck(logs: List<LogItem>, onOpenLog: (String) -> Unit) {
                             distanceText = log.distanceText,
                             likeCount = log.likeCount,
                             coverUrl = log.coverUrl,
-                            route = log.route,
+                            routeSegments = log.routeSegments,
                             isMine = log.isMine,
                             onClick = { if (isFront) onOpenLog(log.id) },
                             stampAt = log.startedAt,

@@ -45,7 +45,7 @@ import java.util.Locale
  * 로그 한 개를 사진 카드로 보여 준다(홈 · 내 로그 · 보관함 · 남의 프로필 · 탐색 · 검색).
  * 사진이 없으면 내 로그는 토마토, 남의 로그는 코발트 판을 깐다. 걸은 길은 어느 쪽이든 왼쪽 위에 작게 그린다.
  * 정보 줄 앞에는 [authorHandle]('@'까지 붙인 아이디)을 두고, 없으면 [stampAt] 날짜 도장을 둔다.
- * [distanceText]는 [formatDistanceKm]으로 만든 값이다.
+ * [distanceText]는 [formatDistanceKm]으로 만든 값이다. [routeSegments]는 GPS가 끊긴 곳마다 나뉜 구간이고, 끊긴 사이는 비워 둔다.
  */
 @Composable
 fun LogCard(
@@ -54,7 +54,7 @@ fun LogCard(
     distanceText: String,
     likeCount: Int,
     coverUrl: String?,
-    route: List<GeoPoint>,
+    routeSegments: List<List<GeoPoint>>,
     isMine: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -105,7 +105,7 @@ fun LogCard(
             )
         }
         RouteLine(
-            points = route,
+            segments = routeSegments,
             color = contentColor,
             strokeWidth = sizes.routeStroke,
             modifier = Modifier
@@ -284,7 +284,7 @@ private fun LogCardPreview() {
                 distanceText = "2.3",
                 likeCount = 12,
                 coverUrl = null,
-                route = PreviewRoute,
+                routeSegments = listOf(PreviewRoute),
                 isMine = true,
                 onClick = {},
                 stampAt = 1_763_400_000_000,
@@ -296,7 +296,7 @@ private fun LogCardPreview() {
                 distanceText = "4.1",
                 likeCount = 7,
                 coverUrl = null,
-                route = PreviewRoute,
+                routeSegments = listOf(PreviewRoute),
                 isMine = false,
                 onClick = {},
                 authorHandle = "@mangwon_cat",
