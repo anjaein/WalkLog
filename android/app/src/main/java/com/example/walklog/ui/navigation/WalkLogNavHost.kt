@@ -9,7 +9,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -49,6 +48,7 @@ import com.example.walklog.feature.record.RecordDoneScreen
 import com.example.walklog.feature.record.RecordTimeScreen
 import com.example.walklog.feature.record.RecordViewModel
 import com.example.walklog.ui.components.NavTab
+import com.example.walklog.ui.components.NotFoundScreen
 import com.example.walklog.ui.navigation.WalkLogRoutes.ARG_COURSE_ID
 import com.example.walklog.ui.navigation.WalkLogRoutes.ARG_LOG_ID
 import com.example.walklog.ui.navigation.WalkLogRoutes.ARG_PHOTO
@@ -61,7 +61,6 @@ import com.example.walklog.ui.theme.WalkLogTheme
 private const val SAMPLE_LOG_ID = "seed-l-1118"
 private const val SAMPLE_POST_ID = "seed-f-03"
 
-private const val FOLDER_MYPAGE = "feature/mypage"
 private const val FOLDER_RECORD = "feature/record"
 private const val FOLDER_DISCOVER = "feature/discover"
 
@@ -396,15 +395,12 @@ fun WalkLogNavHost(
                 onBack = back,
                 onOpenPost = { go(WalkLogRoutes.post(it)) },
                 onEditProfile = { go(WalkLogRoutes.PROFILE_EDIT) },
+                onGoHome = { navController.leaveNotFoundToHome() },
             )
         }
 
         composable(WalkLogRoutes.NOT_FOUND) {
-            PlaceholderScreen(
-                title = stringResource(R.string.screen_not_found),
-                featureFolder = FOLDER_MYPAGE,
-                links = listOf(PlaceholderLink(stringResource(R.string.link_go_home)) { navController.navigateToTab(NavTab.HOME) }),
-            )
+            NotFoundScreen(onGoHome = { navController.leaveNotFoundToHome() })
         }
     }
 }
@@ -428,6 +424,7 @@ private fun LogDetailDestination(navController: NavHostController, logId: String
         onEdit = { id -> navController.navigate(WalkLogRoutes.recordCourse(editLogId = id)) },
         onDeleted = { navController.popBackStack() },
         onLoginClick = { navController.navigate(WalkLogRoutes.onboarding(WalkLogRoutes.ONBOARDING_FIRST_STEP)) },
+        onGoHome = { navController.leaveNotFoundToHome() },
     )
 }
 
@@ -446,6 +443,15 @@ fun NavHostController.navigateToTab(tab: NavTab) {
         launchSingleTop = true
         restoreState = true
     }
+}
+
+/**
+ * 404(없는 로그 · 사용자 화면 자리, 404 주소)의 '홈으로 가기'. 404 화면을 먼저 빼고 탭을 옮긴다.
+ * 그대로 옮기면 탭 이동이 404까지 그 탭의 기억된 화면으로 저장해서, 탭을 다시 누를 때 404가 되살아난다.
+ */
+private fun NavHostController.leaveNotFoundToHome() {
+    if (previousBackStackEntry != null) popBackStack()
+    navigateToTab(NavTab.HOME)
 }
 
 /** 로그아웃 · 계정 삭제: 지나온 화면을 모두 지우고 온보딩 첫 단계로. */

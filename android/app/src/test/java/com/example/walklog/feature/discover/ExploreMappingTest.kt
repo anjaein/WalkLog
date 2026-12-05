@@ -246,25 +246,11 @@ class ExploreMappingTest {
     @Test
     fun exploreErrorFor_mapsDataExceptionKinds() {
         assertEquals(ExploreError.NETWORK, exploreErrorFor(NetworkException(null)))
-        assertEquals(ExploreError.NOT_FOUND, exploreErrorFor(PermissionDeniedException()))
+        assertEquals(ExploreError.UNKNOWN, exploreErrorFor(PermissionDeniedException()))
         assertEquals(ExploreError.TOO_MANY_REQUESTS, exploreErrorFor(TooManyRequestsException()))
-        assertEquals(ExploreError.NOT_FOUND, exploreErrorFor(NotFoundException()))
+        assertEquals(ExploreError.UNKNOWN, exploreErrorFor(NotFoundException()))
         assertEquals(ExploreError.UNKNOWN, exploreErrorFor(InvalidHandleException("x")))
         assertEquals(ExploreError.UNKNOWN, exploreErrorFor(UnknownDataException(IllegalStateException())))
         assertEquals(ExploreError.UNKNOWN, exploreErrorFor(IllegalStateException()))
-    }
-
-    @Test
-    fun exploreError_notFound_showsTitleAndBodyWithoutRetry() {
-        val error = exploreErrorFor(PermissionDeniedException())
-        assertEquals(R.string.explore_not_found_title, error.messageRes)
-        assertEquals(R.string.explore_not_found_body, error.detailRes)
-        assertFalse(error.canRetry)
-    }
-
-    @Test
-    fun exploreError_onlyNotFound_hasDetailWithoutRetry() {
-        assertEquals(listOf(ExploreError.NOT_FOUND), ExploreError.entries.filter { !it.canRetry })
-        assertEquals(listOf(ExploreError.NOT_FOUND), ExploreError.entries.filter { it.detailRes != null })
     }
 }

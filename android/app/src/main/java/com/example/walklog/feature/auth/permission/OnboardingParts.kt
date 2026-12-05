@@ -1,6 +1,5 @@
 package com.example.walklog.feature.auth.permission
 
-import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
@@ -50,9 +49,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -68,6 +65,7 @@ import com.example.walklog.feature.mypage.BackButton
 import com.example.walklog.ui.components.PillButton
 import com.example.walklog.ui.theme.OnboardingDimensions
 import com.example.walklog.ui.theme.WalkLogTheme
+import com.example.walklog.ui.theme.rememberReduceMotion
 import kotlinx.coroutines.delay
 
 /** 온보딩 ③~⑦ 위쪽 단계 막대의 칸. ④ 위치 권한과 ⑤ 항상 허용은 같은 칸이다. 칸 수는 이 목록의 길이다. */
@@ -379,18 +377,6 @@ private fun rememberAppear(reduceMotion: Boolean, delayMs: Long): State<Float> {
         }
     }
     return progress.asState()
-}
-
-/** 기기 설정의 '애니메이션 삭제(움직임 줄이기)'가 켜져 있으면 true. 미리보기에서도 멈춘 그림을 보여 주려고 true. */
-@Composable
-internal fun rememberReduceMotion(): Boolean {
-    val context = LocalContext.current
-    val inspection = LocalInspectionMode.current
-    return remember(context, inspection) {
-        inspection || runCatching {
-            Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
-        }.getOrDefault(false)
-    }
 }
 
 internal const val PANEL_WIDTH = 370f

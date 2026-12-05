@@ -38,18 +38,10 @@ data class ExploreCardUi(
     val isMine: Boolean,
 )
 
-/** detailRes 가 있으면 messageRes 는 제목, detailRes 는 설명으로 보인다. canRetry 가 false 면 다시 시도 버튼이 없다. */
-enum class ExploreError(
-    @param:StringRes val messageRes: Int,
-    @param:StringRes val detailRes: Int? = null,
-    val canRetry: Boolean = true,
-) {
+enum class ExploreError(@param:StringRes val messageRes: Int) {
     NETWORK(R.string.explore_error_network),
     TOO_MANY_REQUESTS(R.string.explore_error_too_many_requests),
     UNKNOWN(R.string.explore_error_unknown),
-
-    // 권한 · 없는 로그 오류는 로그인 여부와 관계없이 404 로 보인다(팀 결정)
-    NOT_FOUND(R.string.explore_not_found_title, R.string.explore_not_found_body, canRetry = false),
 }
 
 sealed interface ExploreFeedState {

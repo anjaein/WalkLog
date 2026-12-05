@@ -114,6 +114,13 @@ class DataErrorsTest {
     }
 
     @Test
+    fun authCodes_requiresRecentLogin_isRecentLoginRequired() {
+        val mapped = authFailureFor("ERROR_REQUIRES_RECENT_LOGIN", cause)
+        assertTrue(mapped is RecentLoginRequiredException)
+        assertSame(cause, mapped?.cause)
+    }
+
+    @Test
     fun authCodes_tooManyRequests() {
         assertTrue(authFailureFor("ERROR_TOO_MANY_REQUESTS", cause) is TooManyRequestsException)
     }
