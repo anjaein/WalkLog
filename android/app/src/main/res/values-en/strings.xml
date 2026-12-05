@@ -158,7 +158,7 @@
     <string name="settings_visibility_saved">Default visibility updated</string>
     <string name="settings_language">Language</string>
     <string name="settings_language_system">System default</string>
-    <string name="settings_about">About &amp; terms</string>
+    <string name="settings_about">About</string>
     <string name="settings_about_message">WalkLog %1$s</string>
     <string name="settings_logout_title">Log out?</string>
     <string name="settings_logout_body">Log back in anytime to see your logs.</string>
