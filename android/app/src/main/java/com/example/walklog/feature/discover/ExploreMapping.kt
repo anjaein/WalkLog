@@ -3,8 +3,6 @@ package com.example.walklog.feature.discover
 import androidx.annotation.StringRes
 import com.example.walklog.R
 import com.example.walklog.data.NetworkException
-import com.example.walklog.data.NotFoundException
-import com.example.walklog.data.PermissionDeniedException
 import com.example.walklog.data.TooManyRequestsException
 import com.example.walklog.data.model.FeedSort
 import com.example.walklog.data.model.User
@@ -80,7 +78,6 @@ fun WalkLog.toExploreCard(author: User?, currentUid: String?): ExploreCardUi = E
 
 fun exploreErrorFor(error: Throwable): ExploreError = when (error) {
     is NetworkException -> ExploreError.NETWORK
-    is PermissionDeniedException, is NotFoundException -> ExploreError.NOT_FOUND
     is TooManyRequestsException -> ExploreError.TOO_MANY_REQUESTS
     else -> ExploreError.UNKNOWN
 }

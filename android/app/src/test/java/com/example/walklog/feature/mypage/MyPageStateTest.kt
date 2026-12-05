@@ -3,6 +3,8 @@ package com.example.walklog.feature.mypage
 import com.example.walklog.R
 import com.example.walklog.data.HandleTakenException
 import com.example.walklog.data.NetworkException
+import com.example.walklog.data.NotFoundException
+import com.example.walklog.data.PermissionDeniedException
 import com.example.walklog.data.model.HeaderColor
 import com.example.walklog.data.model.LogPhoto
 import com.example.walklog.data.model.RoutePoint
@@ -10,6 +12,10 @@ import com.example.walklog.data.model.User
 import com.example.walklog.data.model.Visibility
 import com.example.walklog.data.model.WalkLog
 import com.example.walklog.domain.GeoPoint
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -168,5 +174,19 @@ class MyPageStateTest {
         // 망원 두 번(최근 것부터) → 나머지는 최근 순
         assertEquals(listOf(logs[1].routeSegments, logs[0].routeSegments, logs[5].routeSegments), result.routes)
         assertEquals(3, result.more)
+    }
+
+    @Test
+    fun missingOrForbiddenProfileShowsNotFound() {
+        assertEquals(UserProfileUiState.NotFound, userProfileFailureState(NotFoundException()))
+        assertEquals(UserProfileUiState.NotFound, userProfileFailureState(PermissionDeniedException()))
+        assertEquals(UserProfileUiState.Error(R.string.error_network), userProfileFailureState(NetworkException(null)))
+    }
+
+    @Test
+    fun failedLogListBecomesNullInsteadOfFailingProfile() = runBlocking {
+        val failing = flow<List<WalkLog>> { throw PermissionDeniedException() }
+        assertEquals(listOf<List<WalkLog>?>(null), failing.nullOnFailure().toList())
+        assertEquals(listOf<List<WalkLog>?>(emptyList()), flowOf(emptyList<WalkLog>()).nullOnFailure().toList())
     }
 }

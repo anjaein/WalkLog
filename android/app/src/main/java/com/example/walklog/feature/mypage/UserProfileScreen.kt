@@ -58,6 +58,7 @@ import com.example.walklog.R
 import com.example.walklog.data.model.HeaderColor
 import com.example.walklog.ui.components.CircleIconButton
 import com.example.walklog.ui.components.CircleIconButtonStyle
+import com.example.walklog.ui.components.NotFoundScreen
 import com.example.walklog.ui.components.PillButton
 import com.example.walklog.ui.components.PillSize
 import com.example.walklog.ui.components.PillStyle
@@ -74,6 +75,7 @@ fun UserProfileRoute(
     onBack: () -> Unit,
     onOpenPost: (String) -> Unit,
     onEditProfile: () -> Unit,
+    onGoHome: () -> Unit,
     viewModel: UserProfileViewModel = viewModel(factory = UserProfileViewModel.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -82,7 +84,7 @@ fun UserProfileRoute(
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { snackbar.showSnackbar(resources.getString(it)) }
     }
-    UserProfileScreen(uiState, snackbar, onBack, onOpenPost, viewModel::toggleSave, onEditProfile)
+    UserProfileScreen(uiState, snackbar, onBack, onOpenPost, viewModel::toggleSave, onEditProfile, onGoHome)
 }
 
 @Composable
@@ -93,8 +95,13 @@ fun UserProfileScreen(
     onOpenPost: (String) -> Unit,
     onToggleSave: (String) -> Unit,
     onEditProfile: () -> Unit,
+    onGoHome: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (uiState == UserProfileUiState.NotFound) {
+        NotFoundScreen(onGoHome = onGoHome, modifier = modifier)
+        return
+    }
     val spacing = WalkLogTheme.spacing
     val colors = WalkLogTheme.colors
     Box(
@@ -107,7 +114,9 @@ fun UserProfileScreen(
                 val pockets = uiState.user.headerColor.pocketColors(colors)
                 LazyColumn(contentPadding = PaddingValues(bottom = spacing.s32 + spacing.s8)) {
                     item { ProfileHead(uiState, onEditProfile.takeIf { uiState.isMe }) }
-                    if (uiState.logs.isEmpty()) {
+                    if (uiState.logsFailed) {
+                        item { MessageState(title = stringResource(R.string.user_profile_logs_error)) }
+                    } else if (uiState.logs.isEmpty()) {
                         item { MessageState(title = stringResource(R.string.user_profile_no_logs)) }
                     }
                     itemsIndexed(uiState.logs, key = { _, log -> log.id }) { index, log ->
@@ -129,10 +138,6 @@ fun UserProfileScreen(
                     .padding(top = spacing.s32 * 2),
             ) {
                 when (uiState) {
-                    UserProfileUiState.NotFound -> MessageState(
-                        title = stringResource(R.string.user_profile_not_found),
-                        body = stringResource(R.string.user_profile_not_found_body),
-                    )
                     is UserProfileUiState.Error -> ErrorState(uiState.messageRes)
                     else -> LoadingState()
                 }
@@ -557,7 +562,7 @@ private fun UserProfileScreenPreview() {
                 walkTime = WalkTime.EVENING,
                 frequent = frequentRoutes(logs),
             ),
-            remember { SnackbarHostState() }, {}, {}, {}, {},
+            remember { SnackbarHostState() }, {}, {}, {}, {}, {},
         )
     }
 }
