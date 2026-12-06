@@ -1,5 +1,6 @@
 package com.example.walklog.ui.navigation
 
+import android.os.Build
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
@@ -10,9 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -20,8 +19,21 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.example.walklog.R
 import com.example.walklog.data.AppContainer
+import com.example.walklog.data.permission.LocationAccess
+import com.example.walklog.feature.auth.login.AfterSignIn
+import com.example.walklog.feature.auth.login.EmailLoginRoute
+import com.example.walklog.feature.auth.login.SignUpRoute
+import com.example.walklog.feature.auth.login.StartRoute
+import com.example.walklog.feature.auth.permission.AlwaysAllowRoute
+import com.example.walklog.feature.auth.permission.LocationPermissionRoute
+import com.example.walklog.feature.auth.permission.OtherPermissionsRoute
+import com.example.walklog.feature.auth.permission.ReadyRoute
+import com.example.walklog.feature.auth.profile.ProfileSetupRoute
+import com.example.walklog.feature.auth.terms.TermsDocument
+import com.example.walklog.feature.auth.terms.TermsScreen
 import com.example.walklog.feature.discover.ExploreScreen
 import com.example.walklog.feature.discover.SearchScreen
+import com.example.walklog.feature.discover.detail.LogDetailScreen
 import com.example.walklog.feature.mypage.ArchiveRoute
 import com.example.walklog.feature.mypage.HomeRoute
 import com.example.walklog.feature.mypage.MyLogsRoute
@@ -38,6 +50,7 @@ import com.example.walklog.feature.record.RecordDoneScreen
 import com.example.walklog.feature.record.RecordTimeScreen
 import com.example.walklog.feature.record.RecordViewModel
 import com.example.walklog.ui.components.NavTab
+import com.example.walklog.ui.components.NotFoundScreen
 import com.example.walklog.ui.navigation.WalkLogRoutes.ARG_COURSE_ID
 import com.example.walklog.ui.navigation.WalkLogRoutes.ARG_LOG_ID
 import com.example.walklog.ui.navigation.WalkLogRoutes.ARG_PHOTO
@@ -49,11 +62,7 @@ import com.example.walklog.ui.theme.WalkLogTheme
 // 아직 만들지 않은 화면 사이를 오갈 때 쓰는 예시 id. 에뮬레이터 가짜 데이터(firebase/SEED.md)의 석두 로그 · 망원 고양이 것이다
 private const val SAMPLE_LOG_ID = "seed-l-1118"
 private const val SAMPLE_POST_ID = "seed-f-03"
-private const val SAMPLE_COURSE_ID = "seed-f-01"
-private const val SAMPLE_USER_ID = "IJ20unpzc7dBoOdlSg43VgLkK0R6"
 
-private const val FOLDER_AUTH = "feature/auth"
-private const val FOLDER_MYPAGE = "feature/mypage"
 private const val FOLDER_RECORD = "feature/record"
 private const val FOLDER_DISCOVER = "feature/discover"
 
@@ -67,12 +76,21 @@ fun WalkLogNavHost(
     container: AppContainer,
     modifier: Modifier = Modifier,
     startDestination: String = WalkLogRoutes.HOME,
+    startOnboardingStep: Int = WalkLogRoutes.ONBOARDING_FIRST_STEP,
 ) {
     val back: () -> Unit = { navController.popBackStack() }
     val motion = WalkLogTheme.motion
     val go: (String) -> Unit = { route -> navController.navigate(route) }
     val recording by container.recordingRepository.state.collectAsStateWithLifecycle()
     val following by container.courseFollowRepository.state.collectAsStateWithLifecycle()
+    val onboarding = remember(navController) { navController.asOnboardingBackStack() }
+    val hasPreciseLocation = { container.permissionRepository.locationAccess() == LocationAccess.PRECISE }
+    val markOnboardingFinished: () -> Unit = {
+        container.authRepository.currentUserIdNow()?.let(container.onboardingRepository::markFinished)
+    }
+    val signedIn: OnboardingBackStack.(AfterSignIn) -> Unit = { next ->
+        afterSignIn(next, hasPreciseLocation(), container.permissionRepository.hasBackgroundLocation(), markOnboardingFinished)
+    }
     val viewLog: (MapCourse) -> Unit = { course ->
         val isMine = course.log.authorId == container.authRepository.currentUserIdNow()
         go(if (isMine) WalkLogRoutes.log(course.log.id) else WalkLogRoutes.post(course.log.id))
@@ -82,28 +100,93 @@ fun WalkLogNavHost(
         // ── 온보딩 (feature/auth) ──────────────────────────
         composable(
             route = WalkLogRoutes.ONBOARDING,
-            arguments = listOf(navArgument(ARG_STEP) { type = NavType.IntType }),
+            arguments = listOf(
+                navArgument(ARG_STEP) {
+                    type = NavType.IntType
+                    // 앱을 온보딩부터 열면 단계 없이 시작 화면(startDestination)으로 들어온다. 보통 1단계, 프로필 없는 계정은 ③
+                    defaultValue = startOnboardingStep
+                },
+            ),
+            // ② 이메일 로그인 ↔ 가입은 같은 화면의 다른 모드처럼 보이게 전환 없이 바로 바꾼다
+            exitTransition = {
+                if (targetState.destination.route == WalkLogRoutes.SIGN_UP) ExitTransition.None else null
+            },
+            popEnterTransition = {
+                if (initialState.destination.route == WalkLogRoutes.SIGN_UP) EnterTransition.None else null
+            },
         ) { entry ->
             val step = (entry.arguments?.getInt(ARG_STEP) ?: WalkLogRoutes.ONBOARDING_FIRST_STEP)
                 .coerceIn(WalkLogRoutes.ONBOARDING_FIRST_STEP, WalkLogRoutes.ONBOARDING_LAST_STEP)
-            val links = when (step) {
-                WalkLogRoutes.ONBOARDING_FIRST_STEP -> listOf(
-                    PlaceholderLink(stringResource(R.string.link_google_login)) { go(WalkLogRoutes.onboarding(3)) },
-                    PlaceholderLink(stringResource(R.string.link_email_login)) { go(WalkLogRoutes.onboarding(2)) },
+            val move: (OnboardingBackStack.() -> Unit) -> Unit = { action -> onboarding.fromTop(entry.id, action) }
+            val onBack: () -> Unit = { move { pop() } }
+            val onSignedIn: (AfterSignIn) -> Unit = { next -> move { signedIn(next) } }
+            when (step) {
+                WalkLogRoutes.ONBOARDING_FIRST_STEP -> StartRoute(
+                    onEmail = { move { openOnboardingStep(WalkLogRoutes.ONBOARDING_EMAIL_STEP) } },
+                    onSignedIn = onSignedIn,
+                    onOpenTerms = { move { openTermsDocument(WalkLogRoutes.TERMS) } },
+                    onOpenPrivacy = { move { openTermsDocument(WalkLogRoutes.PRIVACY) } },
                 )
-                WalkLogRoutes.ONBOARDING_LAST_STEP -> listOf(
-                    PlaceholderLink(stringResource(R.string.link_start)) { navController.finishOnboarding() },
+                WalkLogRoutes.ONBOARDING_EMAIL_STEP -> EmailLoginRoute(
+                    onBack = onBack,
+                    onSignUp = { move { openSignUp() } },
+                    onSignedIn = onSignedIn,
                 )
-                else -> listOf(
-                    PlaceholderLink(stringResource(R.string.link_next_step)) { go(WalkLogRoutes.onboarding(step + 1)) },
+                // ③은 로그인한 뒤라, 뒤로 가면 로그인 화면이 아니라 로그아웃하고 처음으로 간다(ProfileSetupRoute 안의 BackHandler)
+                WalkLogRoutes.ONBOARDING_PROFILE_STEP -> ProfileSetupRoute(
+                    onDone = { move { openOnboardingStep(WalkLogRoutes.ONBOARDING_LOCATION_STEP) } },
+                    onExit = { move { exitOnboardingProfile() } },
+                )
+                // ④~⑦의 뒤로 가기는 늘 이전 단계로 간다. 아래에 그 단계가 없으면(앱을 이 단계부터 열었거나 기존 계정 로그인) 지금 화면을 그 단계로 바꾼다
+                WalkLogRoutes.ONBOARDING_LOCATION_STEP -> LocationPermissionRoute(
+                    permissions = container.permissionRepository,
+                    onBack = { move { backToStep(WalkLogRoutes.ONBOARDING_PROFILE_STEP) } },
+                    onNext = { askAlways ->
+                        move {
+                            openOnboardingStep(
+                                if (askAlways) WalkLogRoutes.ONBOARDING_ALWAYS_ALLOW_STEP else WalkLogRoutes.ONBOARDING_PERMISSIONS_STEP,
+                            )
+                        }
+                    },
+                )
+                // ④에서 정확한 위치를 받지 못했으면 위치 권한 없이도 온다
+                WalkLogRoutes.ONBOARDING_ALWAYS_ALLOW_STEP -> AlwaysAllowRoute(
+                    permissions = container.permissionRepository,
+                    onBack = { move { backToStep(WalkLogRoutes.ONBOARDING_LOCATION_STEP) } },
+                    onNext = { move { openOnboardingStep(WalkLogRoutes.ONBOARDING_PERMISSIONS_STEP) } },
+                )
+                // ⑥ 아래는 ⑤일 수도(9 이하도 ④에서 거절하면 ⑤를 거친다), ④일 수도(⑤를 건너뜀) 있다
+                WalkLogRoutes.ONBOARDING_PERMISSIONS_STEP -> OtherPermissionsRoute(
+                    permissions = container.permissionRepository,
+                    onBack = { move { backFromOtherPermissions(hasAlwaysStep = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) } },
+                    onNext = { move { openOnboardingStep(WalkLogRoutes.ONBOARDING_LAST_STEP) } },
+                )
+                else -> ReadyRoute(
+                    onBack = { move { backToStep(WalkLogRoutes.ONBOARDING_PERMISSIONS_STEP) } },
+                    onStart = { move { finishOnboarding(markOnboardingFinished) } },
                 )
             }
-            PlaceholderScreen(
-                title = stringResource(R.string.screen_onboarding, step),
-                featureFolder = FOLDER_AUTH,
-                links = links,
-                onBack = if (step == WalkLogRoutes.ONBOARDING_FIRST_STEP) null else back,
+        }
+        composable(
+            route = WalkLogRoutes.SIGN_UP,
+            enterTransition = {
+                if (initialState.destination.route == WalkLogRoutes.ONBOARDING) EnterTransition.None else null
+            },
+            popExitTransition = {
+                if (targetState.destination.route == WalkLogRoutes.ONBOARDING) ExitTransition.None else null
+            },
+        ) { entry ->
+            SignUpRoute(
+                onBack = { onboarding.fromTop(entry.id) { pop() } },
+                onSignedIn = { next -> onboarding.fromTop(entry.id) { signedIn(next) } },
             )
+        }
+        // 뒤로 버튼을 빠르게 두 번 눌러도 약관 화면만 빠지게, 맨 앞일 때만 뺀다(시작 화면 · 설정 어디서 열었든)
+        composable(WalkLogRoutes.TERMS) { entry ->
+            TermsScreen(TermsDocument.TERMS_OF_SERVICE, onBack = { onboarding.fromTop(entry.id) { pop() } })
+        }
+        composable(WalkLogRoutes.PRIVACY) { entry ->
+            TermsScreen(TermsDocument.PRIVACY_POLICY, onBack = { onboarding.fromTop(entry.id) { pop() } })
         }
 
         // ── 홈 탭 (feature/mypage) ─────────────────────────
@@ -141,6 +224,8 @@ fun WalkLogNavHost(
                 onOpenProfileEdit = { go(WalkLogRoutes.PROFILE_EDIT) },
                 onSignedOut = { navController.restartOnboarding() },
                 onSignIn = { navController.restartOnboarding() },
+                onOpenTerms = { go(WalkLogRoutes.TERMS) },
+                onOpenPrivacy = { go(WalkLogRoutes.PRIVACY) },
             )
         }
         composable(WalkLogRoutes.PROFILE_EDIT) {
@@ -156,18 +241,10 @@ fun WalkLogNavHost(
             route = WalkLogRoutes.LOG,
             arguments = listOf(navArgument(ARG_LOG_ID) { type = NavType.StringType }, photoArgument()),
         ) { entry ->
-            val logId = entry.arguments?.getString(ARG_LOG_ID)
-            PlaceholderScreen(
-                title = stringResource(R.string.screen_log),
-                featureFolder = FOLDER_RECORD,
-                params = listOf(ARG_LOG_ID to logId, ARG_PHOTO to entry.arguments?.getInt(ARG_PHOTO)?.toString()),
-                onBack = back,
-                // QA: 공유 버튼은 메뉴(햄버거) 안이 아니라 밖에 바로 보이게 둔다. 공유 동작은 화면 담당이 연결
-                onShare = {},
-                links = listOf(
-                    PlaceholderLink(stringResource(R.string.link_view_on_map)) { go(WalkLogRoutes.mapView(logId = logId)) },
-                    PlaceholderLink(stringResource(R.string.screen_record_edit)) { go(WalkLogRoutes.recordCourse(editLogId = logId)) },
-                ),
+            LogDetailDestination(
+                navController = navController,
+                logId = entry.arguments?.getString(ARG_LOG_ID).orEmpty(),
+                photo = entry.arguments?.getInt(ARG_PHOTO) ?: 0,
             )
         }
         composable(WalkLogRoutes.RECORD_TIME) { entry ->
@@ -311,36 +388,51 @@ fun WalkLogNavHost(
             route = WalkLogRoutes.POST,
             arguments = listOf(navArgument(ARG_POST_ID) { type = NavType.StringType }, photoArgument()),
         ) { entry ->
-            val postId = entry.arguments?.getString(ARG_POST_ID)
-            PlaceholderScreen(
-                title = stringResource(R.string.screen_post),
-                featureFolder = FOLDER_DISCOVER,
-                params = listOf(ARG_POST_ID to postId, ARG_PHOTO to entry.arguments?.getInt(ARG_PHOTO)?.toString()),
-                onBack = back,
-                // QA: 남의 로그에도 공유 버튼을 둔다
-                onShare = {},
-                links = listOf(
-                    PlaceholderLink(stringResource(R.string.screen_user)) { go(WalkLogRoutes.user(SAMPLE_USER_ID)) },
-                    PlaceholderLink(stringResource(R.string.link_view_on_map)) { go(WalkLogRoutes.mapView(postId = postId)) },
-                    PlaceholderLink(stringResource(R.string.link_follow)) { go(WalkLogRoutes.follow(postId ?: SAMPLE_COURSE_ID)) },
-                ),
+            LogDetailDestination(
+                navController = navController,
+                logId = entry.arguments?.getString(ARG_POST_ID).orEmpty(),
+                photo = entry.arguments?.getInt(ARG_PHOTO) ?: 0,
             )
         }
         composable(
             route = WalkLogRoutes.USER,
             arguments = listOf(navArgument(ARG_USER_ID) { type = NavType.StringType }),
         ) {
-            UserProfileRoute(onBack = back, onOpenPost = { go(WalkLogRoutes.post(it)) })
+            UserProfileRoute(
+                onBack = back,
+                onOpenPost = { go(WalkLogRoutes.post(it)) },
+                onEditProfile = { go(WalkLogRoutes.PROFILE_EDIT) },
+                onGoHome = { navController.leaveNotFoundToHome() },
+            )
         }
 
         composable(WalkLogRoutes.NOT_FOUND) {
-            PlaceholderScreen(
-                title = stringResource(R.string.screen_not_found),
-                featureFolder = FOLDER_MYPAGE,
-                links = listOf(PlaceholderLink(stringResource(R.string.link_go_home)) { navController.navigateToTab(NavTab.HOME) }),
-            )
+            NotFoundScreen(onGoHome = { navController.leaveNotFoundToHome() })
         }
     }
+}
+
+/**
+ * 로그 상세(내 로그 · 남의 로그 공통). 내 로그인지는 화면이 작성자로 가리므로, 지도 · 따라 걷기 주소도 그 결과로 고른다.
+ * 삭제 뒤에는 상세만 빼서 열기 전 화면(내 로그 · 탐색 등)으로 돌아간다. 다른 탭 화면으로 옮기면 그 탭의 기억된 화면이 엉킨다.
+ * 로그인 없이 좋아요 · 저장을 누르면 화면이 묻고, 로그인을 고르면 온보딩 첫 단계로 간다.
+ */
+@Composable
+private fun LogDetailDestination(navController: NavHostController, logId: String, photo: Int) {
+    LogDetailScreen(
+        logId = logId,
+        initialPhotoIndex = photo,
+        onBack = { navController.popBackStack() },
+        onViewOnMap = { id, isMine ->
+            navController.navigate(if (isMine) WalkLogRoutes.mapView(logId = id) else WalkLogRoutes.mapView(postId = id))
+        },
+        onFollow = { id -> navController.navigate(WalkLogRoutes.follow(id)) },
+        onAuthorClick = { authorId -> navController.navigate(WalkLogRoutes.user(authorId)) },
+        onEdit = { id -> navController.navigate(WalkLogRoutes.recordCourse(editLogId = id)) },
+        onDeleted = { navController.popBackStack() },
+        onLoginClick = { navController.navigate(WalkLogRoutes.onboarding(WalkLogRoutes.ONBOARDING_FIRST_STEP)) },
+        onGoHome = { navController.leaveNotFoundToHome() },
+    )
 }
 
 private fun photoArgument() = navArgument(ARG_PHOTO) {
@@ -348,25 +440,30 @@ private fun photoArgument() = navArgument(ARG_PHOTO) {
     defaultValue = 0
 }
 
-/** 하단 냅바 탭 이동: 탭마다 보던 화면을 기억하고, 같은 탭을 여러 번 쌓지 않는다. */
+/**
+ * 하단 냅바 탭 이동: 탭마다 보던 화면을 기억하고, 같은 탭을 여러 번 쌓지 않는다.
+ * 로그인 안 한 채로 시작하면 그래프의 시작 화면이 온보딩이라, 시작 화면 대신 홈까지 비운다.
+ */
 fun NavHostController.navigateToTab(tab: NavTab) {
     navigate(tab.route()) {
-        popUpTo(graph.findStartDestination().id) { saveState = true }
+        popUpTo(WalkLogRoutes.HOME) { saveState = true }
         launchSingleTop = true
         restoreState = true
     }
 }
 
+/**
+ * 404(없는 로그 · 사용자 화면 자리, 404 주소)의 '홈으로 가기'. 404 화면을 먼저 빼고 탭을 옮긴다.
+ * 그대로 옮기면 탭 이동이 404까지 그 탭의 기억된 화면으로 저장해서, 탭을 다시 누를 때 404가 되살아난다.
+ */
+private fun NavHostController.leaveNotFoundToHome() {
+    if (previousBackStackEntry != null) popBackStack()
+    navigateToTab(NavTab.HOME)
+}
+
 /** 로그아웃 · 계정 삭제: 지나온 화면을 모두 지우고 온보딩 첫 단계로. */
 private fun NavHostController.restartOnboarding() {
     navigate(WalkLogRoutes.onboarding(WalkLogRoutes.ONBOARDING_FIRST_STEP)) {
-        popUpTo(graph.id) { inclusive = true }
-    }
-}
-
-/** 온보딩 끝: 온보딩 화면들을 지우고 홈으로. 뒤로 가기로 온보딩에 돌아가지 않는다. */
-private fun NavHostController.finishOnboarding() {
-    navigate(WalkLogRoutes.HOME) {
         popUpTo(graph.id) { inclusive = true }
     }
 }

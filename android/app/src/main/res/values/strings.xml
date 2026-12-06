@@ -1,4 +1,45 @@
 <resources>
+    <!-- 온보딩: 로그인 -->
+    <string name="onboarding_start_eyebrow" translatable="false">WALK · PHOTO · COURSE</string>
+    <string name="onboarding_start_title">걸은 길이\n코스가 돼요</string>
+    <string name="onboarding_start_body">걸은 길에 사진을 꽂아\n나만의 산책 코스로 남겨요.</string>
+    <string name="onboarding_terms_line">계속하면 %1$s과 %2$s에 동의하게 돼요</string>
+    <string name="onboarding_terms_link">이용약관</string>
+    <string name="onboarding_privacy_link">개인정보 처리방침</string>
+    <string name="onboarding_google_failed">Google 로그인에 실패했어요. 다시 해 주세요</string>
+    <string name="onboarding_google_email_in_use">이 이메일은 이미 이메일 로그인으로 가입돼 있어요</string>
+    <string name="onboarding_deck_year">\'26</string>
+    <string name="onboarding_deck_area">· %1$s</string>
+    <string name="onboarding_deck_sangsu">상수 당인리 골목</string>
+    <string name="onboarding_deck_gyeongui">경의선 숲길 산책</string>
+    <string name="onboarding_deck_yeonnam">연남동 골목 한 바퀴</string>
+    <string name="onboarding_deck_seongmi">성미산 둘레길</string>
+    <string name="onboarding_deck_mangwon">망원 한강 노을</string>
+    <string name="onboarding_area_sangsu">상수동</string>
+    <string name="onboarding_area_yeonnam">연남동</string>
+    <string name="onboarding_area_seongsan">성산동</string>
+    <string name="onboarding_area_mangwon">망원동</string>
+    <string name="onboarding_email_eyebrow" translatable="false">EMAIL</string>
+    <string name="onboarding_email_title">이메일로\n계속하기</string>
+    <string name="onboarding_email_label">이메일</string>
+    <string name="onboarding_email_placeholder">name@example.com</string>
+    <string name="onboarding_password_label">비밀번호</string>
+    <string name="onboarding_password_placeholder">비밀번호</string>
+    <string name="onboarding_password_new_placeholder">8자 이상</string>
+    <string name="onboarding_password_rule">8자 이상, 숫자를 섞어 주세요</string>
+    <string name="onboarding_password_show">비밀번호 보기</string>
+    <string name="onboarding_password_hide">비밀번호 숨기기</string>
+    <string name="onboarding_email_invalid">이메일 주소를 다시 확인해 주세요</string>
+    <string name="onboarding_login_failed">이메일 또는 비밀번호가 맞지 않아요</string>
+    <string name="onboarding_forgot_password">비밀번호를 잊었어요</string>
+    <string name="onboarding_reset_sent">비밀번호를 다시 정하는 메일을 보냈어요</string>
+    <string name="onboarding_reset_no_account">가입된 이메일을 찾지 못했어요</string>
+    <string name="onboarding_go_sign_up">처음이라면 가입하기</string>
+    <string name="onboarding_sign_up_eyebrow" translatable="false">SIGN UP</string>
+    <string name="onboarding_sign_up_title">이메일로\n가입하기</string>
+    <string name="onboarding_sign_up_action">가입하기</string>
+    <string name="onboarding_email_in_use">이미 가입된 이메일이에요. 로그인해 주세요</string>
+    <string name="onboarding_password_weak">더 어려운 비밀번호를 써 주세요</string>
     <string name="app_name">WalkLog</string>
 
     <!-- 하단 냅바 -->
@@ -13,11 +54,12 @@
     <string name="action_retry">다시 시도</string>
 
     <!-- 화면 이름 (웹 프로토타입 화면 목록과 같다) -->
-    <string name="screen_onboarding">온보딩 %1$d단계</string>
     <string name="screen_my_logs">내 로그</string>
     <string name="screen_archive">보관함</string>
     <string name="screen_settings">설정</string>
     <string name="screen_profile_edit">프로필 편집</string>
+    <string name="screen_terms">이용약관</string>
+    <string name="screen_privacy">개인정보 처리방침</string>
     <string name="screen_log">로그 상세</string>
     <string name="screen_record_time">로그 남기기</string>
     <string name="screen_record_course">코스와 사진 · 글쓰기</string>
@@ -39,16 +81,12 @@
     <string name="explore_chip_hangang">한강</string>
     <string name="explore_chip_alley">골목</string>
     <string name="explore_chip_cafe">카페</string>
-    <string name="explore_minutes_unit">분</string>
-    <string name="explore_km_unit">km</string>
     <string name="explore_like_label">좋아요</string>
-    <string name="explore_meta_separator">·</string>
     <string name="explore_loading">로그를 불러오는 중</string>
     <string name="explore_empty_topic">아직 이 주제의 로그가 없어요</string>
     <string name="explore_empty_all">아직 공개된 로그가 없어요</string>
     <string name="explore_empty_popular">이번 주엔 아직 인기 로그가 없어요</string>
     <string name="explore_error_network">인터넷 연결을 확인해 주세요</string>
-    <string name="explore_error_permission">로그를 볼 수 있는 권한이 없어요</string>
     <string name="explore_error_too_many_requests">요청이 많아요. 잠시 뒤 다시 시도해 주세요</string>
     <string name="explore_error_unknown">로그를 불러오지 못했어요</string>
 
@@ -72,23 +110,25 @@
     <string name="placeholder_links">이동할 수 있는 화면</string>
     <string name="link_google_login">Google로 계속하기</string>
     <string name="link_email_login">이메일로 계속하기</string>
-    <string name="link_next_step">다음 단계</string>
     <string name="link_start">시작하기</string>
     <string name="link_next">다음</string>
     <string name="link_register">등록</string>
     <string name="link_save">저장</string>
     <string name="link_view_log">로그 보기</string>
-    <string name="link_view_on_map">지도에서 보기</string>
     <string name="link_follow">따라 걷기</string>
     <string name="link_stop_walking">그만 걷기</string>
     <string name="link_logout">로그아웃</string>
     <string name="link_delete_account">계정 삭제</string>
     <string name="link_go_home">홈으로 가기</string>
+    <string name="not_found_code" translatable="false">404</string>
+    <string name="not_found_sub" translatable="false">NOT FOUND</string>
+    <string name="not_found_replay">코스 다시 보기</string>
     <!-- 공통 -->
     <string name="action_cancel">취소</string>
     <string name="handle_format">\@%1$s</string>
-    <string name="walked_minutes">%1$d분 걸음</string>
-    <string name="walked_hours">%1$d시간 %2$d분 걸음</string>
+    <string name="log_minutes_unit">분</string>
+    <string name="log_km_unit">km</string>
+    <string name="meta_separator">·</string>
     <string name="log_private">나만 보기</string>
     <string name="visibility_public">공개</string>
     <string name="visibility_private">나만 보기</string>
@@ -143,11 +183,15 @@
     <string name="settings_language">언어</string>
     <string name="settings_language_korean">한국어</string>
     <string name="settings_language_only_korean">지금은 한국어만 쓸 수 있어요</string>
-    <string name="settings_about">앱 정보 · 약관</string>
+    <string name="settings_about">앱 정보</string>
     <string name="settings_about_message">WalkLog %1$s</string>
     <string name="settings_logout_title">로그아웃할까요?</string>
     <string name="settings_logout_body">다시 로그인하면 기록을 그대로 볼 수 있어요.</string>
-    <string name="settings_delete_not_ready">계정 삭제는 아직 준비 중이에요</string>
+    <string name="settings_delete_title">계정을 삭제할까요?</string>
+    <string name="settings_delete_body">삭제하면 되돌릴 수 없어요.\n로그와 기록은 모두 지워져요. 올린 사진 파일은 남을 수 있어요. 사진까지 지우려면 탈퇴하기 전에 GitHub 이슈로 요청해 주세요.</string>
+    <string name="settings_delete_confirm">삭제</string>
+    <string name="settings_relogin_title">보안을 위해 다시 로그인한 뒤 삭제해 주세요</string>
+    <string name="settings_relogin_confirm">확인</string>
 
     <!-- 프로필 -->
     <string name="profile_missing">프로필을 아직 만들지 않았어요</string>
@@ -171,8 +215,7 @@
     <string name="user_profile_joined">%1$d년 %2$d월부터</string>
     <string name="user_profile_log_count">공개한 로그 %1$d개</string>
     <string name="user_profile_no_logs">아직 공개한 로그가 없어요</string>
-    <string name="user_profile_not_found">프로필을 찾을 수 없어요</string>
-    <string name="user_profile_not_found_body">탈퇴했거나 주소가 잘못됐어요</string>
+    <string name="user_profile_logs_error">로그를 불러오지 못했어요</string>
     <string name="walk_retry">다시 시도</string>
     <string name="walk_route_empty">아직 표시할 경로가 없어요</string>
     <string name="walk_location_unavailable">위치를 받지 못했어요. 기기의 위치 설정을 확인해 주세요.</string>
@@ -224,7 +267,12 @@
     <string name="walk_map_simulated">모의 지도</string>
     <string name="walk_map_today_log">오늘의 로그</string>
     <string name="walk_map_today_summary">%1$d분 걸음 · 사진 %2$d</string>
-    <string name="walk_map_group_position">%1$s · %2$d/%3$d</string>
+    <string name="walk_map_group_position">%1$s · %2$s</string>
+    <string name="walk_map_group_count">%1$d / %2$d</string>
+    <string name="walk_map_course_meta">%1$.1fkm · %2$d분</string>
+    <string name="walk_map_course_dial">코스 고르기</string>
+    <string name="walk_map_course_previous">이전 코스</string>
+    <string name="walk_map_course_next">다음 코스</string>
     <string name="walk_map_follow_course">이 코스 따라 걷기</string>
     <string name="walk_map_toggle_sheet">코스 시트 올리기 또는 내리기</string>
     <string name="walk_follow_km">%1$.1f</string>
@@ -289,4 +337,128 @@
     <string name="walk_map_zoom_in">지도 확대</string>
     <string name="walk_map_zoom_out">지도 축소</string>
     <string name="walk_record_no_route_hint">아직 기록한 경로가 없어요. 걷기를 시작하고 기록을 멈추면 남길 시간대를 고를 수 있어요.</string>
+
+    <!-- 로그 메뉴 -->
+    <string name="log_menu_label">로그 메뉴</string>
+    <string name="log_menu_close">닫기</string>
+    <string name="log_menu_back">뒤로</string>
+    <string name="log_menu_edit">수정</string>
+    <string name="log_menu_visibility">공개 범위</string>
+    <string name="log_menu_share">공유</string>
+    <string name="log_menu_delete">삭제</string>
+    <string name="log_menu_visibility_public">공개</string>
+    <string name="log_menu_visibility_private">나만 보기</string>
+    <string name="log_menu_cancel">취소</string>
+    <string name="log_menu_private_title">나만 보기로 바꿀까요?</string>
+    <string name="log_menu_private_body">이 로그를 저장한 사람도\n더 이상 볼 수 없어요.</string>
+    <string name="log_menu_private_confirm">바꾸기</string>
+    <string name="log_menu_delete_title">로그를 삭제할까요?</string>
+    <string name="log_menu_delete_body">삭제하면 되돌릴 수 없어요</string>
+    <string name="log_menu_delete_confirm">삭제</string>
+
+    <!-- 로그 사진 보기 -->
+    <string name="log_photo_viewer_close">닫기</string>
+    <string name="log_photo_viewer_open_grid">사진 모두 보기</string>
+    <string name="log_photo_viewer_back_to_viewer">사진 보기로 돌아가기</string>
+    <string name="log_photo_viewer_grid_title">사진</string>
+    <string name="log_photo_viewer_photo">%1$s 사진 %2$d</string>
+    <string name="log_photo_viewer_thumb">사진 %1$d</string>
+
+    <!-- 로그 상세 -->
+    <string name="log_detail_loading">로그를 불러오는 중</string>
+    <string name="log_detail_error_title">로그를 불러오지 못했어요</string>
+    <string name="log_detail_menu">메뉴</string>
+    <string name="log_detail_save">보관함에 담기</string>
+    <string name="log_detail_unsave">보관함에서 빼기</string>
+    <string name="log_detail_like">좋아요</string>
+    <string name="log_detail_unlike">좋아요 취소</string>
+    <string name="log_detail_follow">따라 걷기</string>
+    <string name="log_detail_view_on_map">지도에서 보기</string>
+    <string name="log_detail_course_map">코스 지도</string>
+    <string name="log_detail_date">%1$s · %2$s</string>
+    <string-array name="log_detail_weekdays">
+        <item>월</item>
+        <item>화</item>
+        <item>수</item>
+        <item>목</item>
+        <item>금</item>
+        <item>토</item>
+        <item>일</item>
+    </string-array>
+    <string name="log_detail_minutes_unit">분</string>
+    <string name="log_detail_km_unit">km</string>
+    <string name="log_detail_photos_label">사진</string>
+    <string name="log_detail_separator">·</string>
+    <string name="log_detail_visibility_public">공개</string>
+    <string name="log_detail_visibility_private">나만 보기</string>
+    <string name="log_detail_like_count">좋아요 %1$d</string>
+    <string name="log_detail_save_count">저장 %1$d</string>
+    <string name="log_detail_photo">사진 %1$d 크게 보기</string>
+    <string name="log_detail_photo_more">사진 %1$d장 더 있음</string>
+    <string name="log_detail_more_count">+%1$d</string>
+    <string name="log_detail_share_stats">%1$d분 · %2$skm</string>
+    <string name="log_detail_share_footer">WalkLog에서 이 산책길을 봤어요</string>
+    <string name="log_detail_toast_saved">보관함에 저장했어요</string>
+    <string name="log_detail_toast_unsaved">보관함에서 뺐어요</string>
+    <string name="log_detail_toast_private">나만 보기로 바꿨어요</string>
+    <string name="log_detail_toast_public">공개로 바꿨어요</string>
+    <string name="log_detail_toast_like_failed">좋아요를 반영하지 못했어요</string>
+    <string name="log_detail_toast_save_failed">보관함에 반영하지 못했어요</string>
+    <string name="log_detail_toast_visibility_failed">공개 범위를 바꾸지 못했어요</string>
+    <string name="log_detail_toast_delete_failed">로그를 삭제하지 못했어요</string>
+    <string name="log_detail_toast_network">인터넷 연결을 확인해 주세요</string>
+    <string name="log_detail_deleting">로그를 삭제하는 중</string>
+    <string name="log_detail_login_title">로그인이 필요해요</string>
+    <string name="log_detail_login_body">로그인하면 좋아요와 저장을 할 수 있어요.</string>
+    <string name="log_detail_login_later">나중에</string>
+    <string name="log_detail_login_confirm">로그인</string>
+
+    <!-- 온보딩: 프로필 · 권한 -->
+    <string name="onboarding_profile_eyebrow" translatable="false">YOUR PROFILE</string>
+    <string name="onboarding_profile_name_empty">이름</string>
+    <string name="onboarding_profile_handle_empty">아이디</string>
+    <string name="onboarding_profile_handle_checking">쓸 수 있는 아이디인지 확인하는 중…</string>
+    <string name="onboarding_profile_handle_available">쓸 수 있는 아이디예요</string>
+    <string name="onboarding_profile_handle_retry">다시 확인</string>
+    <string name="onboarding_perm_steps">가입 %2$d단계 중 %1$d단계</string>
+    <string name="onboarding_perm_later">나중에 할게요</string>
+    <string name="onboarding_perm_stamp_walked" translatable="false">WALKED</string>
+    <string name="onboarding_perm_stamp_date" translatable="false">%1$02d.%2$02d</string>
+    <string name="onboarding_perm_time" translatable="false">%1$02d:%2$02d</string>
+    <string name="onboarding_perm_area_mangwon">망원동</string>
+    <string name="onboarding_perm_area_yeonnam">연남동</string>
+    <string name="onboarding_perm_area_sangsu">상수동</string>
+    <string name="onboarding_perm_area_seongsan">성산동</string>
+    <string name="onboarding_perm_area_hapjeong">합정동</string>
+    <string name="onboarding_perm_location_eyebrow" translatable="false">AUTO TRACKING</string>
+    <string name="onboarding_perm_location_title">걸은 길을\n자동으로 그릴까요?</string>
+    <string name="onboarding_perm_location_allow">위치 허용하기</string>
+    <string name="onboarding_perm_always_eyebrow" translatable="false">ONE MORE STEP</string>
+    <string name="onboarding_perm_always_title">항상 허용으로\n바꿔 주세요</string>
+    <string name="onboarding_perm_always_pill_precise">정확한 위치</string>
+    <string name="onboarding_perm_open_settings">설정 열기</string>
+    <string name="onboarding_perm_always_done">완료</string>
+    <string name="onboarding_perm_setting_title">위치 권한</string>
+    <string name="onboarding_perm_setting_always">항상 허용</string>
+    <string name="onboarding_perm_setting_while_using">앱 사용 중에만 허용</string>
+    <string name="onboarding_perm_setting_ask">매번 확인</string>
+    <string name="onboarding_perm_setting_deny">허용 안함</string>
+    <string name="onboarding_perm_others_eyebrow" translatable="false">ESSENTIALS</string>
+    <string name="onboarding_perm_others_title">몇 가지만 더\n허용해 주세요</string>
+    <string name="onboarding_perm_others_body">하나씩 차례로 물어볼게요.</string>
+    <string name="onboarding_perm_activity">신체 활동</string>
+    <string name="onboarding_perm_activity_desc">걷기를 감지해요</string>
+    <string name="onboarding_perm_photos">사진</string>
+    <string name="onboarding_perm_photos_desc">사진을 코스에 붙여요</string>
+    <string name="onboarding_perm_camera">카메라</string>
+    <string name="onboarding_perm_camera_desc">앱에서 바로 찍어요</string>
+    <string name="onboarding_perm_notifications">알림</string>
+    <string name="onboarding_perm_notifications_desc">기록 중임을 알려요</string>
+    <string name="onboarding_perm_allow">허용하기</string>
+    <string name="onboarding_perm_done">허용함</string>
+    <string name="onboarding_perm_ready_eyebrow" translatable="false">YOUR WALK STARTS HERE</string>
+    <string name="onboarding_perm_ready_title">준비됐어요</string>
+    <string name="onboarding_perm_ready_body">이제 걸으면 길이 그려져요.</string>
+    <string name="onboarding_perm_ready_first_course">첫 코스</string>
+    <string name="onboarding_perm_ready_first_course_en" translatable="false">your first walk</string>
 </resources>

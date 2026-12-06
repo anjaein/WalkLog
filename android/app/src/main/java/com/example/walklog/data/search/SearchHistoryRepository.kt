@@ -14,4 +14,7 @@ interface SearchHistoryRepository {
     suspend fun addRecentSearch(query: String)
 
     suspend fun removeRecentSearch(query: String)
+
+    /** 최근 검색어를 모두 지운다(계정 삭제). */
+    suspend fun clearRecentSearches()
 }

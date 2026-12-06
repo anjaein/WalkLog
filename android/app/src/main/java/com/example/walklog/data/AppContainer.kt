@@ -2,14 +2,22 @@ package com.example.walklog.data
 
 import android.content.Context
 import com.example.walklog.BuildConfig
+import com.example.walklog.R
+import com.example.walklog.data.auth.AccountDataCleaner
 import com.example.walklog.data.auth.AuthRepository
+import com.example.walklog.data.auth.CredentialManagerGoogleIdTokenProvider
 import com.example.walklog.data.auth.FirebaseAuthRepository
+import com.example.walklog.data.auth.GoogleIdTokenProvider
 import com.example.walklog.data.like.FirebaseLikeRepository
 import com.example.walklog.data.like.LikeRepository
 import com.example.walklog.data.location.FusedLocationRepository
 import com.example.walklog.data.location.LocationRepository
 import com.example.walklog.data.log.FirebaseLogRepository
 import com.example.walklog.data.log.LogRepository
+import com.example.walklog.data.onboarding.OnboardingRepository
+import com.example.walklog.data.onboarding.SharedPrefsOnboardingRepository
+import com.example.walklog.data.permission.AndroidPermissionRepository
+import com.example.walklog.data.permission.PermissionRepository
 import com.example.walklog.data.photo.CloudinaryPhotoRepository
 import com.example.walklog.data.photo.PhotoProcessor
 import com.example.walklog.data.photo.WalkMediaRepository
@@ -37,6 +45,7 @@ import com.google.firebase.storage.storage
  */
 interface AppContainer {
     val authRepository: AuthRepository
+    val googleIdTokenProvider: GoogleIdTokenProvider
     val userRepository: UserRepository
     val logRepository: LogRepository
     val photoRepository: PhotoRepository
@@ -48,13 +57,24 @@ interface AppContainer {
     val recordingRepository: RecordingRepository
     val walkLocalStore: WalkLocalStore
     val courseFollowRepository: CourseFollowRepository
+    val permissionRepository: PermissionRepository
     val searchHistoryRepository: SearchHistoryRepository
+    val onboardingRepository: OnboardingRepository
 }
 
 class DefaultAppContainer(context: Context) : AppContainer {
     private val appContext = context.applicationContext
 
-    override val authRepository: AuthRepository by lazy { FirebaseAuthRepository(Firebase.auth) }
+    // 다른 Repository 는 로그인 uid 를 람다로만 읽어서, 계정 삭제용으로 여기서 함께 만들어도 서로를 만들다 순환하지 않는다
+    override val authRepository: AuthRepository by lazy {
+        FirebaseAuthRepository(
+            Firebase.auth,
+            AccountDataCleaner(Firebase.firestore, logRepository, likeRepository, saveRepository, photoRepository, searchHistoryRepository),
+        )
+    }
+    override val googleIdTokenProvider: GoogleIdTokenProvider by lazy {
+        CredentialManagerGoogleIdTokenProvider(appContext.getString(R.string.default_web_client_id))
+    }
     override val userRepository: UserRepository by lazy { FirebaseUserRepository(Firebase.firestore) { authRepository.currentUserIdNow() } }
     override val logRepository: LogRepository by lazy {
         FirebaseLogRepository(Firebase.firestore, photoRepository) { authRepository.currentUserIdNow() }
@@ -67,7 +87,9 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val courseFollowRepository: CourseFollowRepository by lazy { ForegroundCourseFollowRepository(appContext) }
     override val photoProcessor: PhotoProcessor by lazy { PhotoProcessor(appContext) }
     override val walkMediaRepository: WalkMediaRepository by lazy { WalkMediaRepository(appContext) }
+    override val permissionRepository: PermissionRepository by lazy { AndroidPermissionRepository(appContext) }
     override val searchHistoryRepository: SearchHistoryRepository by lazy { SharedPrefsSearchHistoryRepository(appContext) }
+    override val onboardingRepository: OnboardingRepository by lazy { SharedPrefsOnboardingRepository(appContext) }
 
     // 진짜 Firebase Storage는 카드 등록이 필요해서, 평소(에뮬레이터)엔 에뮬레이터 Storage, 시연 땐 Cloudinary에 올린다
     override val photoRepository: PhotoRepository by lazy {

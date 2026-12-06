@@ -91,6 +91,7 @@ import com.example.walklog.R
 import com.example.walklog.ui.components.PillButton
 import com.example.walklog.ui.components.PillSize
 import com.example.walklog.ui.components.PillStyle
+import com.example.walklog.ui.components.LogCard
 import com.example.walklog.ui.components.WalkLogIcons
 import com.example.walklog.ui.theme.WalkLogTheme
 
@@ -274,11 +275,10 @@ private fun SearchLayout(
                             .semantics { contentDescription = loadingLabel },
                     )
                 }
-                is SearchContent.Failed -> ExploreMessage(
-                    text = stringResource(content.error.messageRes),
+                is SearchContent.Failed -> ExploreErrorMessage(
+                    error = content.error,
                     bottomSpace = bottomSpace,
-                    actionText = stringResource(R.string.action_retry),
-                    onAction = { if (!closing) onRetry() },
+                    onRetry = { if (!closing) onRetry() },
                 )
                 is SearchContent.Results -> if (content.cards.isEmpty()) {
                     NoResults(
@@ -304,7 +304,17 @@ private fun SearchLayout(
                     ) {
                         item(key = RESULT_COUNT_KEY) { ResultCount(count = content.cards.size) }
                         items(content.cards, key = { it.logId }) { card ->
-                            ExploreCard(card = card, onClick = { if (!closing) onResultClick(card.logId) })
+                            LogCard(
+                                title = card.title,
+                                minutes = card.minutes,
+                                distanceText = card.distanceText,
+                                likeCount = card.likeCount,
+                                coverUrl = card.photoUrl,
+                                routeSegments = card.routeSegments,
+                                isMine = card.isMine,
+                                onClick = { if (!closing) onResultClick(card.logId) },
+                                authorHandle = card.handle,
+                            )
                         }
                     }
                 }
@@ -611,7 +621,7 @@ private fun ResultCount(count: Int) {
             Text(count.toString(), style = typography.numberMeta, color = colors.inkTertiary, modifier = Modifier.alignByBaseline())
             Text(stringResource(R.string.search_count_unit), style = typography.label, color = colors.inkTertiary, modifier = Modifier.alignByBaseline())
         }
-        Text(stringResource(R.string.explore_meta_separator), style = typography.label, color = colors.inkTertiary, modifier = Modifier.alignByBaseline())
+        Text(stringResource(R.string.meta_separator), style = typography.label, color = colors.inkTertiary, modifier = Modifier.alignByBaseline())
         Text(stringResource(R.string.search_sort_recent), style = typography.label, color = colors.inkTertiary, modifier = Modifier.alignByBaseline())
     }
 }
@@ -690,8 +700,8 @@ private fun polyline(points: FloatArray, scale: Float): Path = Path().apply {
 }
 
 private val PreviewResults = listOf(
-    ExploreCardUi("l1", "u1", "망원시장 지나 강까지", "@mangwon_cat", null, 42, "2.4", 128),
-    ExploreCardUi("l2", "u2", "망원 한강 해질녘", "@riverside.j", null, 35, "1.8", 64),
+    ExploreCardUi("l1", "u1", "망원시장 지나 강까지", "@mangwon_cat", null, 42, "2.4", 128, listOf(PreviewCardRoute), isMine = false),
+    ExploreCardUi("l2", "u2", "망원 한강 해질녘", "@riverside.j", null, 35, "1.8", 64, listOf(PreviewCardRoute), isMine = false),
 )
 
 @Composable

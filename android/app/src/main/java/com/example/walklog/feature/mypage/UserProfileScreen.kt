@@ -39,6 +39,10 @@ import com.example.walklog.data.model.User
 import com.example.walklog.ui.components.CircleIconButton
 import com.example.walklog.ui.components.CircleIconButtonStyle
 import com.example.walklog.ui.components.LogCard
+import com.example.walklog.ui.components.NotFoundScreen
+import com.example.walklog.ui.components.PillButton
+import com.example.walklog.ui.components.PillSize
+import com.example.walklog.ui.components.PillStyle
 import com.example.walklog.ui.components.WalkLogIcons
 import com.example.walklog.ui.theme.WalkLogTheme
 import java.util.Calendar
@@ -47,6 +51,8 @@ import java.util.Calendar
 fun UserProfileRoute(
     onBack: () -> Unit,
     onOpenPost: (String) -> Unit,
+    onEditProfile: () -> Unit,
+    onGoHome: () -> Unit,
     viewModel: UserProfileViewModel = viewModel(factory = UserProfileViewModel.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -55,7 +61,7 @@ fun UserProfileRoute(
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { snackbar.showSnackbar(resources.getString(it)) }
     }
-    UserProfileScreen(uiState, snackbar, onBack, onOpenPost, viewModel::toggleSave)
+    UserProfileScreen(uiState, snackbar, onBack, onOpenPost, onEditProfile, onGoHome)
 }
 
 @Composable
@@ -64,9 +70,14 @@ fun UserProfileScreen(
     snackbar: SnackbarHostState,
     onBack: () -> Unit,
     onOpenPost: (String) -> Unit,
-    onToggleSave: (String) -> Unit,
+    onEditProfile: () -> Unit,
+    onGoHome: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (uiState == UserProfileUiState.NotFound) {
+        NotFoundScreen(onGoHome = onGoHome, modifier = modifier)
+        return
+    }
     val spacing = WalkLogTheme.spacing
     val colors = WalkLogTheme.colors
     Box(
@@ -79,22 +90,24 @@ fun UserProfileScreen(
                 contentPadding = PaddingValues(bottom = spacing.s32),
                 verticalArrangement = Arrangement.spacedBy(spacing.s12),
             ) {
-                item { ProfileHead(uiState.user, uiState.logs.size) }
-                if (uiState.logs.isEmpty()) {
+                item { ProfileHead(uiState.user, uiState.logs.size, onEditProfile.takeIf { uiState.isMe }) }
+                if (uiState.logsFailed) {
+                    item { MessageState(title = stringResource(R.string.user_profile_logs_error)) }
+                } else if (uiState.logs.isEmpty()) {
                     item { MessageState(title = stringResource(R.string.user_profile_no_logs)) }
                 }
                 items(uiState.logs, key = { it.id }) { log ->
                     LogCard(
                         title = log.title,
-                        startedAt = log.startedAt,
                         minutes = log.minutes,
+                        distanceText = log.distanceText,
+                        likeCount = log.likeCount,
                         coverUrl = log.coverUrl,
-                        route = log.route,
-                        accent = colors.othersLog,
-                        saved = if (uiState.isMe) null else log.id in uiState.savedIds,
-                        onToggleSave = { onToggleSave(log.id) },
+                        routeSegments = log.routeSegments,
+                        isMine = log.isMine,
                         onClick = { onOpenPost(log.id) },
                         modifier = Modifier.padding(horizontal = spacing.gutter),
+                        stampAt = log.startedAt,
                     )
                 }
                 item { Spacer(Modifier.navigationBarsPadding()) }
@@ -105,10 +118,6 @@ fun UserProfileScreen(
                     .padding(top = spacing.s32 * 2),
             ) {
                 when (uiState) {
-                    UserProfileUiState.NotFound -> MessageState(
-                        title = stringResource(R.string.user_profile_not_found),
-                        body = stringResource(R.string.user_profile_not_found_body),
-                    )
                     is UserProfileUiState.Error -> ErrorState(uiState.messageRes)
                     else -> LoadingState()
                 }
@@ -128,7 +137,7 @@ fun UserProfileScreen(
 }
 
 @Composable
-private fun ProfileHead(user: User, logCount: Int) {
+private fun ProfileHead(user: User, logCount: Int, onEditProfile: (() -> Unit)?) {
     val colors = WalkLogTheme.colors
     val spacing = WalkLogTheme.spacing
     val onPlate = user.headerColor.onPlate(colors)
@@ -159,6 +168,15 @@ private fun ProfileHead(user: User, logCount: Int) {
             style = WalkLogTheme.typography.labelBold,
             color = onPlate,
         )
+        if (onEditProfile != null) {
+            Spacer(Modifier.height(spacing.s16))
+            PillButton(
+                text = stringResource(R.string.screen_profile_edit),
+                onClick = onEditProfile,
+                size = PillSize.SMALL,
+                style = PillStyle.LINE,
+            )
+        }
     }
     Spacer(Modifier.height(spacing.s4))
 }
@@ -195,11 +213,11 @@ private fun UserProfileScreenPreview() {
         UserProfileScreen(
             UserProfileUiState.Ready(
                 PreviewMe.copy(uid = "cat", name = "망원 고양이", handle = "mangwon_cat", headerColor = HeaderColor.COBALT),
-                PreviewLogs.map { it.copy(isPrivate = false) },
+                PreviewLogs.map { it.copy(isPrivate = false, isMine = false) },
                 savedIds = setOf(PreviewLogs.first().id),
                 isMe = false,
             ),
-            remember { SnackbarHostState() }, {}, {}, {},
+            remember { SnackbarHostState() }, {}, {}, {}, {},
         )
     }
 }

@@ -208,31 +208,7 @@ private fun EditingContent(
 
         Column(Modifier.padding(start = spacing.gutter, end = spacing.gutter, top = spacing.s20, bottom = spacing.s32 + spacing.s8)) {
             FieldLabel(stringResource(R.string.profile_header_color))
-            Row(Modifier.selectableGroup().offset(x = -spacing.s6)) {
-                HeaderColor.entries.forEach { color ->
-                    val selected = color == form.headerColor
-                    val label = stringResource(color.labelRes())
-                    Box(
-                        modifier = Modifier
-                            .size(sizes.iconButton)
-                            .clip(WalkLogTheme.shapes.pill)
-                            .selectable(selected = selected, role = Role.RadioButton, onClick = { onColorPick(color) })
-                            .semantics { contentDescription = label },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Box(
-                            Modifier
-                                .size(sizes.swatchRing)
-                                .border(spacing.s2, if (selected) colors.ink else colors.background, WalkLogTheme.shapes.pill),
-                        )
-                        Box(
-                            Modifier
-                                .size(sizes.swatch)
-                                .background(color.plate(colors), WalkLogTheme.shapes.pill),
-                        )
-                    }
-                }
-            }
+            HeaderColorPicker(form.headerColor, onColorPick)
             FieldLabel(stringResource(R.string.profile_nickname))
             ProfileTextField(form.name, onNameChange, keyboardType = KeyboardType.Text)
             FieldLabel(stringResource(R.string.profile_handle))
@@ -272,8 +248,46 @@ private fun EditingContent(
     }
 }
 
+/** 머리 색 다섯 개 중 하나를 고르는 동그라미 줄. 온보딩 프로필 만들기도 같이 쓴다. */
 @Composable
-private fun FieldLabel(text: String) {
+internal fun HeaderColorPicker(
+    selected: HeaderColor,
+    onPick: (HeaderColor) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val colors = WalkLogTheme.colors
+    val spacing = WalkLogTheme.spacing
+    val sizes = WalkLogTheme.sizes
+    Row(modifier.selectableGroup().offset(x = -spacing.s6)) {
+        HeaderColor.entries.forEach { color ->
+            val isSelected = color == selected
+            val label = stringResource(color.labelRes())
+            Box(
+                modifier = Modifier
+                    .size(sizes.iconButton)
+                    .clip(WalkLogTheme.shapes.pill)
+                    .selectable(selected = isSelected, enabled = enabled, role = Role.RadioButton, onClick = { onPick(color) })
+                    .semantics { contentDescription = label },
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    Modifier
+                        .size(sizes.swatchRing)
+                        .border(spacing.s2, if (isSelected) colors.ink else colors.background, WalkLogTheme.shapes.pill),
+                )
+                Box(
+                    Modifier
+                        .size(sizes.swatch)
+                        .background(color.plate(colors), WalkLogTheme.shapes.pill),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun FieldLabel(text: String) {
     Text(
         text,
         style = WalkLogTheme.typography.labelBold,
@@ -283,12 +297,13 @@ private fun FieldLabel(text: String) {
 }
 
 @Composable
-private fun ProfileTextField(
+internal fun ProfileTextField(
     value: String,
     onValueChange: (String) -> Unit,
     keyboardType: KeyboardType,
     prefix: String? = null,
     isError: Boolean = false,
+    enabled: Boolean = true,
 ) {
     val colors = WalkLogTheme.colors
     val sizes = WalkLogTheme.sizes
@@ -302,6 +317,7 @@ private fun ProfileTextField(
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
+        enabled = enabled,
         singleLine = true,
         textStyle = WalkLogTheme.typography.body.copy(color = colors.ink),
         cursorBrush = SolidColor(colors.tomato),

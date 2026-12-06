@@ -49,6 +49,7 @@ import com.example.walklog.R
 import com.example.walklog.ui.components.CircleIconButton
 import com.example.walklog.ui.components.CircleIconButtonStyle
 import com.example.walklog.ui.components.WalkLogChip
+import com.example.walklog.ui.components.LogCard
 import com.example.walklog.ui.components.WalkLogIcons
 import com.example.walklog.ui.theme.WalkLogTheme
 import kotlinx.coroutines.launch
@@ -124,11 +125,10 @@ private fun ExploreContent(
                             .semantics { contentDescription = loadingLabel },
                     )
                 }
-                is ExploreFeedState.Failed -> ExploreMessage(
-                    text = stringResource(feed.error.messageRes),
+                is ExploreFeedState.Failed -> ExploreErrorMessage(
+                    error = feed.error,
                     bottomSpace = bottomSpace,
-                    actionText = stringResource(R.string.action_retry),
-                    onAction = onRetry,
+                    onRetry = onRetry,
                 )
                 is ExploreFeedState.Loaded -> if (feed.cards.isEmpty()) {
                     ExploreMessage(
@@ -158,9 +158,16 @@ private fun ExploreContent(
                     ) {
                         // 칩까지 key 에 넣는다. logId 만 쓰면 칩을 바꿨을 때 목록이 이전 첫 카드를 따라가 새 목록의 중간에서 시작한다
                         items(feed.cards, key = { "${state.selectedChip}:${it.logId}" }) { card ->
-                            ExploreCard(
-                                card = card,
+                            LogCard(
+                                title = card.title,
+                                minutes = card.minutes,
+                                distanceText = card.distanceText,
+                                likeCount = card.likeCount,
+                                coverUrl = card.photoUrl,
+                                routeSegments = card.routeSegments,
+                                isMine = card.isMine,
                                 onClick = { onLogClick(card.logId) },
+                                authorHandle = card.handle,
                             )
                         }
                         if (feed.loadingMore) {
@@ -287,8 +294,8 @@ private fun ExploreHeader(
 }
 
 private val PreviewCards = listOf(
-    ExploreCardUi("l1", "u1", "망원 골목 한 바퀴", "@mangwon_cat", null, 42, "2.4", 18),
-    ExploreCardUi("l2", "u2", "단풍 든 성곽길", "@seoul_walker", null, 65, "4.1", 7),
+    ExploreCardUi("l1", "u1", "망원 골목 한 바퀴", "@mangwon_cat", null, 42, "2.4", 18, listOf(PreviewCardRoute), isMine = false),
+    ExploreCardUi("l2", "u2", "단풍 든 성곽길", "@seoul_walker", null, 65, "4.1", 7, listOf(PreviewCardRoute), isMine = true),
 )
 
 @Preview(showBackground = true, backgroundColor = 0xFFFBF8F2)

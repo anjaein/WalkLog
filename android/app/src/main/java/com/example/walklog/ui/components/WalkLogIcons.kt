@@ -109,7 +109,68 @@ object WalkLogIcons {
     val User: ImageVector by lazy {
         lineIcon("User", circle(12f, 8f, 4f), "M4.5 20c1.2-3.5 4-5 7.5-5s6.3 1.5 7.5 5")
     }
+    val Heart: ImageVector by lazy {
+        lineIcon("Heart", HEART_PATH)
+    }
+    val HeartFill: ImageVector by lazy {
+        lineIcon("HeartFill", HEART_PATH, filled = true)
+    }
+    val Nav: ImageVector by lazy {
+        lineIcon("Nav", "M20 4 4 11l7 2 2 7z")
+    }
+    val Edit: ImageVector by lazy {
+        lineIcon("Edit", "M4 20h4L19 9l-4-4L4 16z", "m13.5 6.5 4 4")
+    }
+    val Grid: ImageVector by lazy {
+        lineIcon("Grid", "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z")
+    }
+    val Trash: ImageVector by lazy {
+        lineIcon("Trash", "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3")
+    }
+
+    // 채운 삼각형에 느낌표를 구멍으로 뺀 것 (삭제 확인창). tint 한 색으로 그리려고 느낌표를 비웠다
+    val Warning: ImageVector by lazy {
+        filledIcon("Warning", "M12 2.5 1.5 21h21z" + "M11 9h2v6h-2z" + "M11 16.5h2v2h-2z")
+    }
+
+    // 비밀번호 보기 · 숨기기 (피그마 icon/eye, 프로토타입 eyeOff)
+    val Eye: ImageVector by lazy {
+        lineIcon(
+            "Eye",
+            "M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0",
+            circle(12f, 12f, 3f),
+        )
+    }
+    val EyeOff: ImageVector by lazy {
+        lineIcon(
+            "EyeOff",
+            "M3 3l18 18M10.6 6.1A9.7 9.7 0 0 1 12 6c5 0 8.5 4.5 9.5 6-.5.8-1.6 2.3-3.2 3.6M6.3 7.6C4.5 8.9 3.2 10.7 2.5 12c1 1.5 4.5 6 9.5 6 1.5 0 2.8-.4 4-1",
+            "M9.9 9.9a3 3 0 0 0 4.2 4.2",
+        )
+    }
+
+    // 온보딩 권한 단계 (lucide check · footprints · bell)
+    val Check: ImageVector by lazy {
+        lineIcon("Check", "M20 6 9 17l-5-5")
+    }
+    val Footprints: ImageVector by lazy {
+        lineIcon(
+            "Footprints",
+            "M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0",
+            "M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0",
+            "M16 17h4M4 13h4",
+        )
+    }
+    val Bell: ImageVector by lazy {
+        lineIcon(
+            "Bell",
+            "M10.27 21a2 2 0 0 0 3.46 0",
+            "M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33",
+        )
+    }
 }
+
+private const val HEART_PATH = "M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"
 
 private const val VIEWPORT = 24f
 private const val STROKE_WIDTH = 2f

@@ -21,6 +21,12 @@ fun WalkLog.toWalkRoute(): WalkRoute = WalkRoute(
     },
 )
 
+/** 카드에 그릴 길. segment 값 순서로 구간을 나누고 좌표가 잘못된 점은 뺀다. 점이 하나도 안 남은 구간은 없앤다. */
+fun List<RoutePoint>.toGeoSegments(): List<List<GeoPoint>> =
+    groupBy(RoutePoint::segment).toSortedMap().values
+        .map { segment -> segment.mapNotNull(RoutePoint::toGeoPoint) }
+        .filter { it.isNotEmpty() }
+
 fun WalkRoute.toLogRoute(): List<RoutePoint> = segments.flatMapIndexed { index, segment ->
     segment.map { RoutePoint(it.position.latitude, it.position.longitude, it.timestampMillis, index) }
 }

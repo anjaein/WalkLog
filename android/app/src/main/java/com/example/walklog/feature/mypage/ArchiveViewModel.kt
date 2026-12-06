@@ -7,10 +7,9 @@ import androidx.lifecycle.viewModelScope
 import com.example.walklog.R
 import com.example.walklog.data.auth.AuthRepository
 import com.example.walklog.data.log.LogRepository
-import com.example.walklog.data.model.User
 import com.example.walklog.data.save.SaveRepository
 import com.example.walklog.data.user.UserRepository
-import com.example.walklog.ui.components.LogCardAuthor
+import com.example.walklog.ui.components.formatHandle
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -28,8 +27,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/** authorHandle 은 '@'까지 붙인 작성자 아이디. 작성자를 못 불러왔으면 null. */
 @Immutable
-data class ArchiveItem(val log: LogItem, val author: LogCardAuthor?)
+data class ArchiveItem(val log: LogItem, val authorHandle: String?)
 
 sealed interface ArchiveUiState {
     data object Loading : ArchiveUiState
@@ -69,7 +69,7 @@ class ArchiveViewModel(
                     flowOf(emptyList())
                 } else {
                     // 지워졌거나 나만 보기로 바뀐 로그는 null 로 와서 목록에서 빠진다
-                    combine(ids.map { logRepository.observeLog(it) }) { logs -> logs.filterNotNull().map { it.toLogItem() } }
+                    combine(ids.map { logRepository.observeLog(it) }) { logs -> logs.filterNotNull().map { it.toLogItem(uid) } }
                 }
             }
             .flatMapLatest { logs ->
@@ -79,7 +79,7 @@ class ArchiveViewModel(
                 } else {
                     combine(authorIds.map { id -> userRepository.observeUser(id).map { id to it } }) { pairs ->
                         val authors = pairs.toMap()
-                        logs.map { ArchiveItem(it, authors[it.authorId]?.toAuthor()) }
+                        logs.map { ArchiveItem(it, formatHandle(authors[it.authorId]?.handle)) }
                     }
                 }
             }
@@ -103,5 +103,3 @@ class ArchiveViewModel(
         }
     }
 }
-
-internal fun User.toAuthor() = LogCardAuthor(name = name, handle = handle, photoUrl = photoUrl)

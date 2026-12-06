@@ -2,6 +2,7 @@ package com.example.walklog.data.log
 
 import com.example.walklog.data.NotFoundException
 import com.example.walklog.data.PermissionDeniedException
+import com.example.walklog.data.cancellationCause
 import com.example.walklog.data.firebase.FirestorePaths
 import com.example.walklog.data.firebase.toFirestore
 import com.example.walklog.data.firebase.walkLogFromFirestore
@@ -13,13 +14,16 @@ import com.example.walklog.data.photo.PhotoRepository
 import com.example.walklog.data.suspendRunCatching
 import com.example.walklog.data.user.UserIds
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.snapshots
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
@@ -41,6 +45,9 @@ class FirebaseLogRepository(
         return logs.document(logId).snapshots().map { snapshot ->
             snapshot.data?.let { walkLogFromFirestore(snapshot.id, it) }
                 ?.takeIf { isVisibleTo(it.visibility, it.authorId, currentUid()) }
+        }.catch { e ->
+            // 보던 로그를 작성자가 나만 보기로 돌리면 보안 규칙이 막는다. 없는 로그와 같게 다뤄 상세는 404, 보관함은 조용히 뺀다
+            if (e.isFirestorePermissionDenied()) emit(null) else throw e
         }.mapDataErrors()
     }
 
@@ -116,9 +123,19 @@ class FirebaseLogRepository(
 
     override suspend fun updateLog(log: WalkLog): Result<Unit> = suspendRunCatching {
         LogIds.requireValid(log.id)
-        val uid = currentUid() ?: throw PermissionDeniedException("Not signed in")
-        val ref = logs.document(log.id)
         val data = log.copy(tags = normalizeTags(log.tags)).toFirestore() - IMMUTABLE_FIELDS + ("updatedAt" to System.currentTimeMillis())
+        updateOwnLog(log.id, data)
+    }
+
+    override suspend fun updateVisibility(logId: String, visibility: Visibility): Result<Unit> = suspendRunCatching {
+        LogIds.requireValid(logId)
+        updateOwnLog(logId, mapOf("visibility" to visibility.name.lowercase(), "updatedAt" to System.currentTimeMillis()))
+    }
+
+    /** 작성자 본인일 때만 data 의 필드만 고친다. 다른 필드는 그대로 둔다. */
+    private suspend fun updateOwnLog(logId: String, data: Map<String, Any?>) {
+        val uid = currentUid() ?: throw PermissionDeniedException("Not signed in")
+        val ref = logs.document(logId)
         val decision = firestore.runTransaction { tx ->
             val existing = tx.get(ref)
             val result = decideChange(existing.exists(), existing.getString("authorId"), uid)
@@ -126,8 +143,8 @@ class FirebaseLogRepository(
             result
         }.await()
         when (decision) {
-            ChangeDecision.NOT_FOUND -> throw NotFoundException("Log not found: ${log.id}")
-            ChangeDecision.NOT_AUTHOR -> throw PermissionDeniedException("Log belongs to another author: ${log.id}")
+            ChangeDecision.NOT_FOUND -> throw NotFoundException("Log not found: $logId")
+            ChangeDecision.NOT_AUTHOR -> throw PermissionDeniedException("Log belongs to another author: $logId")
             ChangeDecision.ALLOWED -> Unit
         }
     }
@@ -172,6 +189,12 @@ class FirebaseLogRepository(
         // 좋아요 · 저장 수는 트랜잭션으로만 바뀌고, 작성자 · 작성 시각은 처음 값을 지킨다
         val IMMUTABLE_FIELDS = setOf("likeCount", "saveCount", "authorId", "createdAt")
     }
+}
+
+// snapshots() 는 리스너 오류를 cancel(cause = 진짜 오류)로 알려서, 원인 사슬까지 본다
+private fun Throwable.isFirestorePermissionDenied(): Boolean {
+    val cause = if (this is CancellationException) cancellationCause() else this
+    return cause is FirebaseFirestoreException && cause.code == FirebaseFirestoreException.Code.PERMISSION_DENIED
 }
 
 /**

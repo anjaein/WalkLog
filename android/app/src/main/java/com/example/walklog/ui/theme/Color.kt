@@ -50,6 +50,19 @@ val MapRoad = Color(0xFFFFFFFF)
 val MapPark = Color(0xFFD9E5C8)
 val MapWater = Color(0xFFD3E1EA)
 
+// 로그 사진 보기 (사진 위 검은 판)
+val ViewerBackground = Color(0xFF0E0D0C)
+val ViewerScrimTop = Color(0x8C000000)
+val ViewerScrimBottom = Color(0xC7000000)
+val ViewerButton = Color(0x661C1B1A)
+val OnDarkSecondary = Color(0xCCFFFFFF)
+val OnDarkFaint = Color(0x59FFFFFF)
+
+// 로그 상세 사진 위 그늘 (잉크 36% · 72%)과 사진 칸 위 +N 덮개 (잉크 55%)
+val LogScrimTop = Color(0x5C1C1B1A)
+val LogScrimBottom = Color(0xB81C1B1A)
+val PhotoMoreOverlay = Color(0x8C1C1B1A)
+
 @Immutable
 data class WalkLogColors(
     val background: Color,
@@ -86,6 +99,15 @@ data class WalkLogColors(
     val mapRoad: Color,
     val mapPark: Color,
     val mapWater: Color,
+    val viewerBackground: Color,
+    val viewerScrimTop: Color,
+    val viewerScrimBottom: Color,
+    val viewerButton: Color,
+    val onDarkSecondary: Color,
+    val onDarkFaint: Color,
+    val logScrimTop: Color,
+    val logScrimBottom: Color,
+    val photoMoreOverlay: Color,
 )
 
 val LightWalkLogColors = WalkLogColors(
@@ -123,4 +145,13 @@ val LightWalkLogColors = WalkLogColors(
     mapRoad = MapRoad,
     mapPark = MapPark,
     mapWater = MapWater,
+    viewerBackground = ViewerBackground,
+    viewerScrimTop = ViewerScrimTop,
+    viewerScrimBottom = ViewerScrimBottom,
+    viewerButton = ViewerButton,
+    onDarkSecondary = OnDarkSecondary,
+    onDarkFaint = OnDarkFaint,
+    logScrimTop = LogScrimTop,
+    logScrimBottom = LogScrimBottom,
+    photoMoreOverlay = PhotoMoreOverlay,
 )

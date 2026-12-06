@@ -37,6 +37,10 @@ class SharedPrefsSearchHistoryRepository(
         update { removeRecentSearch(it, query) }
     }
 
+    override suspend fun clearRecentSearches() {
+        update { emptyList() }
+    }
+
     private suspend fun update(transform: (List<String>) -> List<String>) {
         mutex.withLock {
             val current = loadedLocked()
