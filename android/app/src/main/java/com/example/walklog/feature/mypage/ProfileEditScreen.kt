@@ -87,6 +87,7 @@ fun ProfileEditRoute(
         onNameChange = viewModel::onNameChange,
         onHandleChange = viewModel::onHandleChange,
         onColorPick = viewModel::onColorPick,
+        onAreaChange = viewModel::onAreaChange,
         onPickPhoto = { pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
         onSignIn = onSignIn,
     )
@@ -101,6 +102,7 @@ fun ProfileEditScreen(
     onNameChange: (String) -> Unit,
     onHandleChange: (String) -> Unit,
     onColorPick: (HeaderColor) -> Unit,
+    onAreaChange: (String) -> Unit,
     onPickPhoto: () -> Unit,
     onSignIn: () -> Unit,
     modifier: Modifier = Modifier,
@@ -113,7 +115,7 @@ fun ProfileEditScreen(
     ) {
         when (uiState) {
             is ProfileEditUiState.Editing -> EditingContent(
-                uiState, onBack, onSave, onNameChange, onHandleChange, onColorPick, onPickPhoto,
+                uiState, onBack, onSave, onNameChange, onHandleChange, onColorPick, onAreaChange, onPickPhoto,
             )
             else -> Column(Modifier.statusBarsPadding()) {
                 ListHeader(stringResource(R.string.screen_profile_edit), null, onBack)
@@ -140,6 +142,7 @@ private fun EditingContent(
     onNameChange: (String) -> Unit,
     onHandleChange: (String) -> Unit,
     onColorPick: (HeaderColor) -> Unit,
+    onAreaChange: (String) -> Unit,
     onPickPhoto: () -> Unit,
 ) {
     val form = state.form
@@ -154,56 +157,62 @@ private fun EditingContent(
             .verticalScroll(rememberScrollState())
             .imePadding(),
     ) {
-        Column(
-            modifier = Modifier
+        Box(
+            Modifier
                 .fillMaxWidth()
                 .clip(WalkLogTheme.shapes.plate)
-                .background(plate)
-                .statusBarsPadding()
-                .padding(start = spacing.s12, end = spacing.gutter, top = spacing.s12, bottom = spacing.s20 + spacing.s2),
-            horizontalAlignment = Alignment.CenterHorizontally,
+                .background(plate),
         ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                CircleIconButton(WalkLogIcons.Back, stringResource(R.string.action_back), onBack, style = CircleIconButtonStyle.FLOAT)
-                Text(
-                    stringResource(R.string.screen_profile_edit),
-                    style = WalkLogTheme.typography.title,
-                    color = onPlate,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(start = spacing.s12),
-                )
-                PillButton(
-                    text = stringResource(R.string.link_save),
-                    onClick = onSave,
-                    size = PillSize.SMALL,
-                    style = PillStyle.LINE,
-                    enabled = form.canSave && !state.saving,
-                )
-            }
-            Spacer(Modifier.height(spacing.s4))
-            Box {
-                ArchPhoto(form.previewPhoto, stringResource(R.string.profile_photo))
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .offset(x = spacing.s12 + spacing.s2, y = spacing.s6)
-                        .size(sizes.iconButton)
-                        .shadow(WalkLogTheme.elevation.marker, WalkLogTheme.shapes.pill)
-                        .background(colors.surface, WalkLogTheme.shapes.pill)
-                        .clickable(role = Role.Button, onClick = onPickPhoto),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(WalkLogIcons.Camera, stringResource(R.string.profile_change_photo), tint = colors.ink, modifier = Modifier.size(sizes.iconSmall))
+            PlateRoute(PlateRouteShape.UPHILL, onPlate, sizes.plateRouteStroke, Modifier.matchParentSize())
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(start = spacing.s12, end = spacing.gutter, top = spacing.s12, bottom = spacing.s20 + spacing.s2),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    CircleIconButton(WalkLogIcons.Back, stringResource(R.string.action_back), onBack, style = CircleIconButtonStyle.FLOAT)
+                    Text(
+                        stringResource(R.string.screen_profile_edit),
+                        style = WalkLogTheme.typography.title,
+                        color = onPlate,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = spacing.s12),
+                    )
+                    PillButton(
+                        text = stringResource(R.string.link_save),
+                        onClick = onSave,
+                        size = PillSize.SMALL,
+                        style = PillStyle.LINE,
+                        enabled = form.canSave && !state.saving,
+                    )
                 }
+                Spacer(Modifier.height(spacing.s4))
+                Box {
+                    ArchPhoto(form.previewPhoto, stringResource(R.string.profile_photo))
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .offset(x = spacing.s12 + spacing.s2, y = spacing.s6)
+                            .size(sizes.iconButton)
+                            .shadow(WalkLogTheme.elevation.marker, WalkLogTheme.shapes.pill)
+                            .background(colors.surface, WalkLogTheme.shapes.pill)
+                            .clickable(role = Role.Button, onClick = onPickPhoto),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(WalkLogIcons.Camera, stringResource(R.string.profile_change_photo), tint = colors.ink, modifier = Modifier.size(sizes.iconSmall))
+                    }
+                }
+                Spacer(Modifier.height(spacing.s12 + spacing.s2))
+                Text(form.trimmedName.ifEmpty { form.original.name }, style = WalkLogTheme.typography.title, color = onPlate)
+                Text(
+                    stringResource(R.string.handle_format, form.handle.ifEmpty { form.original.handle }),
+                    style = WalkLogTheme.typography.caption,
+                    color = onPlate,
+                )
             }
-            Spacer(Modifier.height(spacing.s12 + spacing.s2))
-            Text(form.trimmedName.ifEmpty { form.original.name }, style = WalkLogTheme.typography.title, color = onPlate)
-            Text(
-                stringResource(R.string.handle_format, form.handle.ifEmpty { form.original.handle }),
-                style = WalkLogTheme.typography.caption,
-                color = onPlate,
-            )
         }
 
         Column(Modifier.padding(start = spacing.gutter, end = spacing.gutter, top = spacing.s20, bottom = spacing.s32 + spacing.s8)) {
@@ -229,21 +238,7 @@ private fun EditingContent(
                 )
             }
             FieldLabel(stringResource(R.string.profile_area))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(sizes.input)
-                    .background(colors.surface, WalkLogTheme.shapes.chip)
-                    .border(sizes.hairline, colors.hairline, WalkLogTheme.shapes.chip)
-                    .padding(horizontal = spacing.s16),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                Text(
-                    form.original.area.ifEmpty { stringResource(R.string.profile_area_empty) },
-                    style = WalkLogTheme.typography.body,
-                    color = if (form.original.area.isEmpty()) colors.inkTertiary else colors.ink,
-                )
-            }
+            ProfileTextField(form.area, onAreaChange, keyboardType = KeyboardType.Text, placeholder = stringResource(R.string.profile_area_hint))
         }
     }
 }
@@ -304,6 +299,7 @@ internal fun ProfileTextField(
     prefix: String? = null,
     isError: Boolean = false,
     enabled: Boolean = true,
+    placeholder: String? = null,
 ) {
     val colors = WalkLogTheme.colors
     val sizes = WalkLogTheme.sizes
@@ -336,7 +332,12 @@ internal fun ProfileTextField(
                 horizontalArrangement = Arrangement.spacedBy(WalkLogTheme.spacing.s2),
             ) {
                 if (prefix != null) Text(prefix, style = WalkLogTheme.typography.body, color = colors.inkTertiary)
-                Box(Modifier.weight(1f)) { inner() }
+                Box(Modifier.weight(1f)) {
+                    if (placeholder != null && value.isEmpty()) {
+                        Text(placeholder, style = WalkLogTheme.typography.body, color = colors.inkTertiary)
+                    }
+                    inner()
+                }
             }
         },
     )
@@ -348,7 +349,7 @@ private fun ProfileEditScreenPreview() {
     WalkLogTheme {
         ProfileEditScreen(
             ProfileEditUiState.Editing(ProfileForm(PreviewMe, name = "석두 ")),
-            remember { SnackbarHostState() }, {}, {}, {}, {}, {}, {}, {},
+            remember { SnackbarHostState() }, {}, {}, {}, {}, {}, {}, {}, {},
         )
     }
 }

@@ -83,6 +83,9 @@ data class LogItem(
     val distanceText: String,
     val likeCount: Int,
     val isMine: Boolean,
+    val place: String = "",
+    val photoUrls: List<String> = emptyList(),
+    val saveCount: Int = 0,
 )
 
 internal fun WalkLog.toLogItem(currentUid: String?) = LogItem(
@@ -97,6 +100,9 @@ internal fun WalkLog.toLogItem(currentUid: String?) = LogItem(
     distanceText = formatDistanceKm(distanceKm),
     likeCount = likeCount.coerceAtLeast(0),
     isMine = isMyLog(authorId, currentUid),
+    place = place,
+    photoUrls = photos.map { it.url },
+    saveCount = saveCount,
 )
 
 /** 실패 종류마다 화면 문구. 모르는 실패는 일반 오류 문구 하나로 보여 준다. */

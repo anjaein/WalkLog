@@ -96,6 +96,9 @@ object WalkLogIcons {
     val Pin: ImageVector by lazy {
         lineIcon("Pin", "M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z", circle(12f, 10f, 2.3f))
     }
+    val Moon: ImageVector by lazy {
+        lineIcon("Moon", "M19.5 14.5A7.5 7.5 0 1 1 9.5 4.5a6 6 0 0 0 10 10z")
+    }
     val Calendar: ImageVector by lazy {
         lineIcon(
             "Calendar",
