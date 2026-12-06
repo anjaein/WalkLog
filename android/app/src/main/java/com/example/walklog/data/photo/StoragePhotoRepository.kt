@@ -1,6 +1,7 @@
 package com.example.walklog.data.photo
 
 import android.net.Uri
+import androidx.core.net.toUri
 import com.example.walklog.data.model.LogPhoto
 import com.example.walklog.data.suspendRunCatching
 import com.google.firebase.storage.FirebaseStorage
@@ -45,7 +46,7 @@ class StoragePhotoRepository(
 
     override suspend fun delete(photo: LogPhoto): Result<Unit> = suspendRunCatching {
         // getReferenceFromUrl 은 에뮬레이터 주소(http://127.0.0.1:9199/...)를 못 읽는다. 주소 끝의 .../o/{경로} 에서 경로를 꺼낸다
-        val path = Uri.parse(photo.url).lastPathSegment
+        val path = photo.url.toUri().lastPathSegment
         // 주소는 로그 문서에 저장된 값이라 믿을 수 없다. 우리가 올린 photos/ 밖의 파일은 절대 지우지 않는다
         if (path == null || !path.startsWith(UPLOAD_FOLDER)) return@suspendRunCatching
         storage.reference.child(path).delete().await()
