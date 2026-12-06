@@ -195,7 +195,7 @@ internal fun MapDialScreen(
                 horizontalArrangement = Arrangement.spacedBy(spacing.s12),
             ) {
                 PillButton(
-                    stringResource(R.string.walk_map_today_log), onStartRecord, style = PillStyle.TOMATO,
+                    stringResource(R.string.walk_map_today_log), onStartRecord, style = PillStyle.TODAY_LOG,
                     trailingIcon = WalkLogIcons.ChevronRight, horizontalPadding = spacing.s20,
                     iconSize = WalkLogTheme.sizes.iconSmall, iconGap = spacing.s4,
                 )
@@ -510,8 +510,12 @@ private fun CourseDial(dial: CourseDialState, courses: List<Pair<MapCourseGroup,
             val radius = WalkMapDimensions.dialRadius.toPx()
             val center = Offset(size.width / 2, WalkMapDimensions.dialCenterTop.toPx() + radius)
             val limit = Math.toRadians(WalkMapDimensions.dialArcLimitDegrees.toDouble())
-            val from = max(-limit, (0 - dial.pos) * STEP)
-            val to = minOf(limit, (courses.size - 1 - dial.pos) * STEP)
+            val visible = courses.indices.filter { i ->
+                val slot = dial.slot(i, size.width)
+                slot.alpha > .01f && slot.x in 0f..size.width
+            }
+            val from = max(-limit, ((visible.firstOrNull() ?: dial.current) - dial.pos) * STEP)
+            val to = minOf(limit, ((visible.lastOrNull() ?: dial.current) - dial.pos) * STEP)
             if (to > from) {
                 drawArc(
                     colors.mapHairline, (-90 + Math.toDegrees(from)).toFloat(), Math.toDegrees(to - from).toFloat(), false,

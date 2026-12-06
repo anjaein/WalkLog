@@ -1,5 +1,9 @@
 package com.example.walklog.feature.photomap
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -102,7 +106,7 @@ internal fun MapScreen(
                         style = type.caption, color = colors.inkSecondary)
                 }
                 PillButton(stringResource(R.string.walk_map_today_log), onStartRecord, size = PillSize.SMALL,
-                    style = PillStyle.TOMATO, trailingIcon = WalkLogIcons.ChevronRight)
+                    style = PillStyle.TODAY_LOG, trailingIcon = WalkLogIcons.ChevronRight)
             }
             val pinPhotos = selected?.course?.pins?.getOrNull(activePin ?: -1)?.photos.orEmpty()
             if (expanded) {
@@ -204,17 +208,22 @@ internal fun MapViewToggle(map: Boolean, onToggle: (Boolean) -> Unit) {
 }
 
 @Composable
-internal fun MapBottomSheet(modifier: Modifier = Modifier, onHandle: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+internal fun MapBottomSheet(modifier: Modifier = Modifier, onHandle: (() -> Unit)? = null, onExpand: ((Boolean) -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     val colors = WalkLogTheme.colors
     val spacing = WalkLogTheme.spacing
     Column(
-        modifier.fillMaxWidth().shadow(WalkLogTheme.elevation.sheet, WalkLogTheme.shapes.sheet)
+        modifier.fillMaxWidth().animateContentSize().shadow(WalkLogTheme.elevation.sheet, WalkLogTheme.shapes.sheet)
             .clip(WalkLogTheme.shapes.sheet).background(colors.surface)
             .navigationBarsPadding().padding(bottom = mapNavClearance()),
         verticalArrangement = Arrangement.spacedBy(spacing.s12),
     ) {
         Box(
-            Modifier.fillMaxWidth().height(spacing.s20).then(
+            Modifier.fillMaxWidth().height(spacing.s20).pointerInput(onExpand) {
+                var dragged = 0f
+                detectVerticalDragGestures(onDragStart = { dragged = 0f }, onDragEnd = {
+                    if (kotlin.math.abs(dragged) > viewConfiguration.touchSlop) onExpand?.invoke(dragged < 0)
+                }) { change, amount -> change.consume(); dragged += amount }
+            }.then(
                 if (onHandle == null) Modifier else Modifier.clickable(
                     onClickLabel = stringResource(R.string.walk_map_toggle_sheet), onClick = onHandle,
                 ),

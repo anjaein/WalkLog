@@ -20,8 +20,14 @@ import com.example.walklog.data.permission.AndroidPermissionRepository
 import com.example.walklog.data.permission.PermissionRepository
 import com.example.walklog.data.photo.CloudinaryPhotoRepository
 import com.example.walklog.data.photo.PhotoProcessor
+import com.example.walklog.data.photo.WalkMediaRepository
 import com.example.walklog.data.photo.PhotoRepository
 import com.example.walklog.data.photo.StoragePhotoRepository
+import com.example.walklog.data.recording.RecordingRepository
+import com.example.walklog.data.recording.ForegroundRecordingRepository
+import com.example.walklog.data.recording.WalkLocalStore
+import com.example.walklog.data.recording.CourseFollowRepository
+import com.example.walklog.data.recording.ForegroundCourseFollowRepository
 import com.example.walklog.data.save.FirebaseSaveRepository
 import com.example.walklog.data.save.SaveRepository
 import com.example.walklog.data.search.SearchHistoryRepository
@@ -44,9 +50,13 @@ interface AppContainer {
     val logRepository: LogRepository
     val photoRepository: PhotoRepository
     val photoProcessor: PhotoProcessor
+    val walkMediaRepository: WalkMediaRepository
     val likeRepository: LikeRepository
     val saveRepository: SaveRepository
     val locationRepository: LocationRepository
+    val recordingRepository: RecordingRepository
+    val walkLocalStore: WalkLocalStore
+    val courseFollowRepository: CourseFollowRepository
     val permissionRepository: PermissionRepository
     val searchHistoryRepository: SearchHistoryRepository
     val onboardingRepository: OnboardingRepository
@@ -72,7 +82,11 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val likeRepository: LikeRepository by lazy { FirebaseLikeRepository(Firebase.firestore) { authRepository.currentUserIdNow() } }
     override val saveRepository: SaveRepository by lazy { FirebaseSaveRepository(Firebase.firestore) { authRepository.currentUserIdNow() } }
     override val locationRepository: LocationRepository by lazy { FusedLocationRepository(appContext) }
+    override val recordingRepository: RecordingRepository by lazy { ForegroundRecordingRepository(appContext) }
+    override val walkLocalStore: WalkLocalStore by lazy { WalkLocalStore(appContext) }
+    override val courseFollowRepository: CourseFollowRepository by lazy { ForegroundCourseFollowRepository(appContext) }
     override val photoProcessor: PhotoProcessor by lazy { PhotoProcessor(appContext) }
+    override val walkMediaRepository: WalkMediaRepository by lazy { WalkMediaRepository(appContext) }
     override val permissionRepository: PermissionRepository by lazy { AndroidPermissionRepository(appContext) }
     override val searchHistoryRepository: SearchHistoryRepository by lazy { SharedPrefsSearchHistoryRepository(appContext) }
     override val onboardingRepository: OnboardingRepository by lazy { SharedPrefsOnboardingRepository(appContext) }

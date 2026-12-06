@@ -14,15 +14,15 @@ import kotlinx.coroutines.sync.withPermit
 
 private val thumbnailReads = Semaphore(2)
 
-internal suspend fun loadWalkPhotoThumbnail(context: Context, source: Uri): Bitmap? = thumbnailReads.withPermit {
+internal suspend fun loadWalkPhotoThumbnail(context: Context, source: Uri, maxLongSide: Int = WALK_PHOTO_PREVIEW_SIZE): Bitmap? = thumbnailReads.withPermit {
     withContext(Dispatchers.IO) {
         try {
             when (source.scheme) {
-                "content" -> decodeThumbnail { options ->
+                "content", "file" -> decodeThumbnail(maxLongSide) { options ->
                     context.contentResolver.openInputStream(source)?.use { BitmapFactory.decodeStream(it, null, options) }
                 }
                 "https", "http" -> loadUploadedPhoto(source)?.let { bytes ->
-                    decodeThumbnail { options -> BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options) }
+                    decodeThumbnail(maxLongSide) { options -> BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options) }
                 }
                 else -> null
             }
@@ -34,12 +34,12 @@ internal suspend fun loadWalkPhotoThumbnail(context: Context, source: Uri): Bitm
     }
 }
 
-private inline fun decodeThumbnail(decode: (BitmapFactory.Options) -> Bitmap?): Bitmap? {
+private inline fun decodeThumbnail(maxLongSide: Int, decode: (BitmapFactory.Options) -> Bitmap?): Bitmap? {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     decode(bounds)
     if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
     val options = BitmapFactory.Options().apply {
-        inSampleSize = calculateInSampleSize(bounds.outWidth, bounds.outHeight, PREVIEW_LONG_SIDE)
+        inSampleSize = calculateInSampleSize(bounds.outWidth, bounds.outHeight, maxLongSide)
     }
     return decode(options)
 }
@@ -80,4 +80,4 @@ private fun java.io.InputStream.readUpTo(maxBytes: Int): ByteArray? {
 }
 
 private const val MAX_IMAGE_BYTES = 8 * 1024 * 1024
-private const val PREVIEW_LONG_SIDE = 320
+internal const val WALK_PHOTO_PREVIEW_SIZE = 320
