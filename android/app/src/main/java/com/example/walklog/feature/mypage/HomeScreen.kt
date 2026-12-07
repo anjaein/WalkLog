@@ -44,9 +44,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -73,6 +81,10 @@ import com.example.walklog.ui.components.LogCard
 import com.example.walklog.ui.components.WalkLogAvatar
 import com.example.walklog.ui.components.WalkLogIcons
 import com.example.walklog.ui.components.WalkLogPhoto
+import com.example.walklog.domain.GeoPoint
+import com.example.walklog.domain.ShapePoint
+import com.example.walklog.domain.fitFollowProgressToBox
+import com.example.walklog.ui.theme.HomeFollowDimensions
 import com.example.walklog.ui.theme.WalkLogTheme
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.coroutineScope
@@ -89,10 +101,11 @@ fun HomeRoute(
     onOpenArchive: () -> Unit,
     onOpenLog: (String) -> Unit,
     onSignIn: () -> Unit,
+    onOpenFollow: (String) -> Unit,
     viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    HomeScreen(uiState, onOpenProfileEdit, onOpenSettings, onRecord, onOpenMyLogs, onOpenArchive, onOpenLog, onSignIn)
+    HomeScreen(uiState, onOpenProfileEdit, onOpenSettings, onRecord, onOpenMyLogs, onOpenArchive, onOpenLog, onSignIn, onOpenFollow)
 }
 
 @Composable
@@ -105,6 +118,7 @@ fun HomeScreen(
     onOpenArchive: () -> Unit,
     onOpenLog: (String) -> Unit,
     onSignIn: () -> Unit,
+    onOpenFollow: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = WalkLogTheme.spacing
@@ -124,7 +138,12 @@ fun HomeScreen(
             is HomeUiState.Error -> ErrorState(uiState.messageRes, Modifier.padding(top = spacing.s32 * 4))
             is HomeUiState.Ready -> {
                 ProfileRow(uiState.user, onOpenProfileEdit, onOpenSettings)
-                TodayWidget(uiState.user, onRecord)
+                val following = uiState.following
+                if (following != null) {
+                    FollowingWidget(following) { onOpenFollow(following.courseId) }
+                } else {
+                    TodayWidget(uiState.user, onRecord)
+                }
                 Spacer(Modifier.height(spacing.s12))
                 Row(horizontalArrangement = Arrangement.spacedBy(spacing.s12)) {
                     MyLogsWidget(uiState.logs, onOpenMyLogs, Modifier.weight(1f))
@@ -214,6 +233,107 @@ private fun TodayWidget(user: User?, onRecord: () -> Unit) {
     }
 }
 
+/** 따라 걷는 중인 오늘 위젯 (피그마 476:1643). 남의 로그는 코발트, 내 로그는 토마토 바탕이다. */
+@Composable
+private fun FollowingWidget(following: HomeFollowing, onClick: () -> Unit) {
+    val spacing = WalkLogTheme.spacing
+    val colors = WalkLogTheme.colors
+    val type = WalkLogTheme.typography
+    val background = if (following.mine) colors.myLog else colors.othersLog
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(WalkLogTheme.sizes.todayWidgetHeight)
+            .clip(WalkLogTheme.shapes.widget)
+            .background(background)
+            .clickable(role = Role.Button, onClick = onClick),
+    ) {
+        FollowProgressArt(
+            following.routeSegments,
+            following.coveredMeters,
+            background,
+            Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = HomeFollowDimensions.artEndPadding, bottom = spacing.s16)
+                .size(HomeFollowDimensions.artWidth, HomeFollowDimensions.artHeight),
+        )
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(start = spacing.s16, top = spacing.s16, end = spacing.s16, bottom = HomeFollowDimensions.bottomPadding),
+        ) {
+            Row(
+                modifier = Modifier
+                    .background(colors.background, WalkLogTheme.shapes.pill)
+                    .padding(
+                        start = spacing.s8, end = HomeFollowDimensions.chipEndPadding,
+                        top = HomeFollowDimensions.chipVerticalPadding, bottom = HomeFollowDimensions.chipVerticalPadding,
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(spacing.s6),
+            ) {
+                Icon(WalkLogIcons.Nav, contentDescription = null, tint = colors.ink, modifier = Modifier.size(WalkLogTheme.sizes.iconChip))
+                Text(stringResource(R.string.home_following), style = type.labelBold, color = colors.ink)
+            }
+            Spacer(Modifier.height(spacing.s8 + spacing.s2))
+            Text(following.title, style = type.title, color = colors.onDark, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                following.authorHandle?.let { stringResource(R.string.home_following_author, it) }.orEmpty(),
+                Modifier.padding(top = HomeFollowDimensions.handleTop),
+                style = type.caption, color = colors.onDark, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.weight(1f))
+            Row(horizontalArrangement = Arrangement.spacedBy(HomeFollowDimensions.remainingGap)) {
+                Text(following.remainingMinutes.toString(), Modifier.alignByBaseline(), style = type.dotBig, color = colors.onDark)
+                Text(stringResource(R.string.home_following_remaining), Modifier.alignByBaseline(), style = type.label, color = colors.onDark)
+            }
+        }
+    }
+}
+
+/** 코스 진행 그림: 걸은 길은 흰 실선, 남은 길은 흰 점선, 시작은 속 빈 원, 끝은 네모, 지금 자리는 테두리 원과 옅은 둘레. */
+@Composable
+private fun FollowProgressArt(segments: List<List<GeoPoint>>, coveredMeters: Double, background: Color, modifier: Modifier) {
+    val line = WalkLogTheme.colors.onDark
+    Box(
+        modifier.drawWithCache {
+            val inset = HomeFollowDimensions.artInset.toPx()
+            val width = (size.width - inset * 2).coerceAtLeast(1f)
+            val height = (size.height - inset * 2).coerceAtLeast(1f)
+            val shape = fitFollowProgressToBox(segments, coveredMeters, width / height)
+            fun ShapePoint.at() = Offset(inset + x * width, inset + y * height)
+            fun path(lines: List<List<ShapePoint>>) = Path().apply {
+                lines.forEach { points -> points.forEachIndexed { i, p -> if (i == 0) moveTo(p.at().x, p.at().y) else lineTo(p.at().x, p.at().y) } }
+            }
+            val walked = path(shape?.walked.orEmpty())
+            val ahead = path(shape?.ahead.orEmpty())
+            val walkedStyle = Stroke(HomeFollowDimensions.walkedStroke.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+            val aheadStyle = Stroke(
+                HomeFollowDimensions.aheadStroke.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round,
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(HomeFollowDimensions.aheadDash.toPx(), HomeFollowDimensions.aheadGap.toPx())),
+            )
+            val endSize = Size(HomeFollowDimensions.endSize.toPx(), HomeFollowDimensions.endSize.toPx())
+            onDrawBehind {
+                if (shape == null) return@onDrawBehind
+                drawPath(ahead, line.copy(alpha = HomeFollowDimensions.aheadAlpha), style = aheadStyle)
+                drawPath(walked, line, style = walkedStyle)
+                val start = shape.start.at()
+                drawCircle(background, HomeFollowDimensions.startRadius.toPx(), start)
+                drawCircle(line, HomeFollowDimensions.startRadius.toPx(), start, style = Stroke(HomeFollowDimensions.startRing.toPx()))
+                val end = shape.end.at()
+                drawRoundRect(
+                    line, topLeft = end - Offset(endSize.width / 2, endSize.height / 2), size = endSize,
+                    cornerRadius = CornerRadius(HomeFollowDimensions.endCorner.toPx()),
+                )
+                val here = shape.current.at()
+                drawCircle(line.copy(alpha = HomeFollowDimensions.hereHaloAlpha), HomeFollowDimensions.hereHaloRadius.toPx(), here)
+                drawCircle(line, HomeFollowDimensions.hereRadius.toPx(), here)
+                drawCircle(background, HomeFollowDimensions.hereRadius.toPx(), here, style = Stroke(HomeFollowDimensions.hereRing.toPx()))
+            }
+        },
+    )
+}
+
 @Composable
 private fun MyLogsWidget(logs: List<LogItem>, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = WalkLogTheme.colors
@@ -283,7 +403,7 @@ private fun MiniWidget(
     title: String,
     count: Int,
     unit: String,
-    background: androidx.compose.ui.graphics.Color,
+    background: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     decoration: @Composable () -> Unit,
@@ -679,7 +799,7 @@ private const val DASH_OFF_RATIO = 2f
 @Composable
 private fun HomeScreenPreview() {
     WalkLogTheme {
-        HomeScreen(HomeUiState.Ready(PreviewMe, PreviewLogs, savedCount = 11), {}, {}, {}, {}, {}, {}, {})
+        HomeScreen(HomeUiState.Ready(PreviewMe, PreviewLogs, savedCount = 11), {}, {}, {}, {}, {}, {}, {}, {})
     }
 }
 
@@ -687,6 +807,6 @@ private fun HomeScreenPreview() {
 @Composable
 private fun HomeScreenEmptyPreview() {
     WalkLogTheme {
-        HomeScreen(HomeUiState.Ready(PreviewMe, emptyList(), savedCount = 0), {}, {}, {}, {}, {}, {}, {})
+        HomeScreen(HomeUiState.Ready(PreviewMe, emptyList(), savedCount = 0), {}, {}, {}, {}, {}, {}, {}, {})
     }
 }

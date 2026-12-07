@@ -38,6 +38,10 @@ data class WalkLogSizes(
     val navBarItemHeight: Dp = 48.dp,
     // 냅바 아래쪽 띄움. 화면 아래 여백 = navBarItemHeight + navBarPadding * 2 + navBarBottom
     val navBarBottom: Dp = 20.dp,
+    // 따라 걷는 동안 냅바 지도 아이콘 오른쪽 위에 붙는 점
+    val navDot: Dp = 8.dp,
+    val navDotRing: Dp = 2.dp,
+    val navDotOffset: Dp = 11.dp,
     val hairline: Dp = 1.dp,
     val sheetHandleWidth: Dp = 40.dp,
     val sheetHandleHeight: Dp = 4.dp,

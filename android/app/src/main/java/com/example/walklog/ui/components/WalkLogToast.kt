@@ -7,9 +7,12 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -21,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -42,8 +46,8 @@ class WalkLogToastState {
         private set
     private var nextId = 0L
 
-    fun show(message: String) {
-        current = ToastMessage(message, nextId++)
+    fun show(message: String, icon: ImageVector? = null) {
+        current = ToastMessage(message, nextId++, icon)
         visible = true
     }
 
@@ -52,7 +56,7 @@ class WalkLogToastState {
     }
 }
 
-internal data class ToastMessage(val text: String, val id: Long)
+internal data class ToastMessage(val text: String, val id: Long, val icon: ImageVector? = null)
 
 @Composable
 fun rememberWalkLogToastState(): WalkLogToastState = remember { WalkLogToastState() }
@@ -82,22 +86,26 @@ fun WalkLogToastHost(
             slideInVertically(tween(motion.duration, easing = motion.easeOut)) { it / 2 },
         exit = fadeOut(tween(motion.durationFast, easing = motion.easeOut)),
     ) {
-        WalkLogToast(text = message?.text.orEmpty())
+        WalkLogToast(text = message?.text.orEmpty(), icon = message?.icon)
     }
 }
 
 @Composable
-fun WalkLogToast(text: String, modifier: Modifier = Modifier) {
+fun WalkLogToast(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null) {
     val colors = WalkLogTheme.colors
-    Box(
+    Row(
         modifier = modifier
             .height(WalkLogTheme.sizes.toast)
             .clip(WalkLogTheme.shapes.pill)
             .background(colors.ink)
             .padding(horizontal = WalkLogTheme.spacing.s20)
             .semantics { liveRegion = LiveRegionMode.Polite },
-        contentAlignment = Alignment.Center,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(WalkLogTheme.spacing.s6),
     ) {
+        if (icon != null) {
+            Icon(icon, contentDescription = null, tint = colors.background, modifier = Modifier.size(WalkLogTheme.sizes.iconTiny))
+        }
         Text(
             text = text,
             style = WalkLogTheme.typography.label,

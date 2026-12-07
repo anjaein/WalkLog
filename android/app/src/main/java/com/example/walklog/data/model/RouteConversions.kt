@@ -3,6 +3,7 @@ package com.example.walklog.data.model
 import com.example.walklog.domain.GeoPoint
 import com.example.walklog.domain.RoutePoint as GpsPoint
 import com.example.walklog.domain.SharedCourse
+import com.example.walklog.domain.SharedCoursePhoto
 import com.example.walklog.domain.WalkPhoto
 import com.example.walklog.domain.WalkRoute
 import com.example.walklog.domain.buildSharedCourse
@@ -39,12 +40,15 @@ fun LogPhoto.toWalkPhoto(id: String): WalkPhoto = WalkPhoto(
     description = note,
 )
 
+/** 코스 사진 id는 이 로그 photos 의 순번이다. 코스 핀의 사진을 원래 사진으로 되찾을 때는 [photoFor]를 쓴다. */
 fun WalkLog.toSharedCourse(): SharedCourse? {
     if (id.isBlank() || title.isBlank()) return null
     return buildSharedCourse(id, title, toWalkRoute(), photos.mapIndexed { index, photo ->
         photo.toWalkPhoto(index.toString())
     })
 }
+
+fun WalkLog.photoFor(photo: SharedCoursePhoto): LogPhoto? = photo.id.toIntOrNull()?.let(photos::getOrNull)
 
 fun coordinates(lat: Double?, lng: Double?): GeoPoint? {
     if (lat == null || lng == null || lat !in -90.0..90.0 || lng !in -180.0..180.0) return null

@@ -8,6 +8,8 @@ import com.example.walklog.data.auth.AuthRepository
 import com.example.walklog.data.auth.CredentialManagerGoogleIdTokenProvider
 import com.example.walklog.data.auth.FirebaseAuthRepository
 import com.example.walklog.data.auth.GoogleIdTokenProvider
+import com.example.walklog.data.follow.DefaultFollowRepository
+import com.example.walklog.data.follow.FollowRepository
 import com.example.walklog.data.like.FirebaseLikeRepository
 import com.example.walklog.data.like.LikeRepository
 import com.example.walklog.data.location.FusedLocationRepository
@@ -32,6 +34,9 @@ import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.firestore
 import com.google.firebase.storage.storage
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 
 /**
  * 앱 전체가 같이 쓰는 Repository 모음. 앱 시작 때 한 번 만들고, ViewModel은 여기서 꺼내 쓴다.
@@ -50,6 +55,7 @@ interface AppContainer {
     val permissionRepository: PermissionRepository
     val searchHistoryRepository: SearchHistoryRepository
     val onboardingRepository: OnboardingRepository
+    val followRepository: FollowRepository
 }
 
 class DefaultAppContainer(context: Context) : AppContainer {
@@ -76,6 +82,14 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val permissionRepository: PermissionRepository by lazy { AndroidPermissionRepository(appContext) }
     override val searchHistoryRepository: SearchHistoryRepository by lazy { SharedPrefsSearchHistoryRepository(appContext) }
     override val onboardingRepository: OnboardingRepository by lazy { SharedPrefsOnboardingRepository(appContext) }
+
+    // 따라 걷기는 화면을 옮겨도 이어져야 해서, 화면이 아니라 앱과 함께 사는 스코프에서 위치를 받는다
+    override val followRepository: FollowRepository by lazy {
+        DefaultFollowRepository(
+            logRepository, userRepository, authRepository, locationRepository,
+            CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+        )
+    }
 
     // 진짜 Firebase Storage는 카드 등록이 필요해서, 평소(에뮬레이터)엔 에뮬레이터 Storage, 시연 땐 Cloudinary에 올린다
     override val photoRepository: PhotoRepository by lazy {
