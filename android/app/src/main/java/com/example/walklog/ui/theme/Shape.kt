@@ -30,6 +30,8 @@ data class WalkLogShapes(
     // 로그 상세처럼 사진 위로 올라오는 큰 시트
     val sheetLarge: CornerBasedShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
     val photo: CornerBasedShape = RoundedCornerShape(12.dp),
+    // 홈 빈 카드 더미 앞 카드 안의 크림 칸 (프로토타입 .h-deck.is-fresh .h-card.is-empty i)
+    val deckEmptySlot: CornerBasedShape = RoundedCornerShape(14.dp),
 )
 
 internal fun WalkLogShapes.toMaterialShapes() = Shapes(
