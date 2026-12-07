@@ -38,6 +38,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.walklog.R
 import com.example.walklog.data.map.WalkMapPin
+import com.example.walklog.data.model.LogTag
 import com.example.walklog.data.model.Visibility
 import com.example.walklog.domain.GeoPoint
 import com.example.walklog.domain.PhotoPlacement
@@ -296,6 +297,7 @@ internal fun RecordCourseScreen(viewModel: RecordViewModel, editing: Boolean, on
                 }
                 RecordField(R.string.walk_record_title, state.title, state.canEditDraft, viewModel::setTitle, singleLine = true)
                 RecordField(R.string.walk_record_text, state.text, state.canEditDraft, viewModel::setText, height = WalkRecordDimensions.descriptionFieldHeight)
+                TagPicker(state.tags, state.canEditDraft, viewModel::toggleTag)
                 VisibilityPicker(state.visibility, state.canEditDraft, viewModel::setVisibility)
                 var editPlace by rememberSaveable { mutableStateOf(state.place.isNotBlank()) }
                 if (editPlace) RecordField(R.string.walk_record_place, state.place, state.canEditDraft, viewModel::setPlace, singleLine = true)
@@ -410,6 +412,20 @@ private fun UnplacedPhotoNotice(placement: PhotoPlacement, modifier: Modifier = 
             style = WalkLogTheme.typography.labelBold, color = WalkLogTheme.colors.ink)
         Text(stringResource(R.string.walk_record_unplaced_reason),
             style = WalkLogTheme.typography.caption, color = WalkLogTheme.colors.inkSecondary)
+    }
+}
+
+@Composable
+private fun TagPicker(selected: List<String>, enabled: Boolean, onToggle: (String) -> Unit) {
+    val spacing = WalkLogTheme.spacing
+    Column(verticalArrangement = Arrangement.spacedBy(spacing.s8)) {
+        Text(stringResource(R.string.walk_record_tags), style = WalkLogTheme.typography.labelBold, color = WalkLogTheme.colors.inkSecondary)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.s8), verticalArrangement = Arrangement.spacedBy(spacing.s8)) {
+            LogTag.entries.forEach { tag ->
+                WalkLogChip(stringResource(tag.labelRes), tag.value in selected, { onToggle(tag.value) },
+                    enabled = enabled, multiSelect = true)
+            }
+        }
     }
 }
 
