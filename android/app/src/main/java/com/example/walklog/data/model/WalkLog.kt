@@ -23,6 +23,8 @@ data class WalkLog(
     val photos: List<LogPhoto> = emptyList(),
     val createdAt: Long = 0L,
     val updatedAt: Long = 0L,
+    val selectedStartedAt: Long? = null,
+    val selectedEndedAt: Long? = null,
 )
 
 /** 걷는 동안 몇 초마다 찍힌 위치. segment는 GPS가 오래 끊겼다가 다시 이어질 때 늘어난다. */
@@ -42,6 +44,9 @@ data class LogPhoto(
     val takenAt: Long? = null,
     val note: String? = null,
     val title: String? = null,
+    val placedLat: Double? = null,
+    val placedLng: Double? = null,
+    val placedAt: Long? = null,
 )
 
 enum class FeedSort { RECENT, POPULAR }

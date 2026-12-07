@@ -9,22 +9,30 @@ import com.example.walklog.data.AppContainer
 import com.example.walklog.data.NetworkException
 import com.example.walklog.data.NotFoundException
 import com.example.walklog.data.PermissionDeniedException
+import com.example.walklog.data.LocationPermissionException
 import com.example.walklog.data.PhotoUnreadableException
 import com.example.walklog.data.PhotoUploadException
 import com.example.walklog.data.model.LogPhoto
 import com.example.walklog.data.model.Visibility
 import com.example.walklog.data.model.WalkLog
 import com.example.walklog.data.model.coordinates
-import com.example.walklog.data.model.toGpsPoint
 import com.example.walklog.data.model.toLogRoute
 import com.example.walklog.data.model.toWalkRoute
 import com.example.walklog.data.photo.PhotoMetadata
-import com.example.walklog.domain.RoutePoint
+import com.example.walklog.data.photo.LibraryPhoto
+import com.example.walklog.data.photo.WalkAddress
 import com.example.walklog.domain.WalkPhoto
 import com.example.walklog.domain.WalkRoute
+import com.example.walklog.domain.GeoPoint
+import com.example.walklog.domain.RoutePoint
+import com.example.walklog.domain.selection
+import com.example.walklog.data.recording.DraftPhoto
+import com.example.walklog.data.recording.WalkDraft
+import com.example.walklog.data.recording.draft
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import com.example.walklog.domain.cleanGpsRoute
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,6 +42,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
+import com.example.walklog.data.recording.RecordingFailure
 
 internal const val MAX_WALK_PHOTOS = 12
 
@@ -44,21 +53,30 @@ internal data class RecordPhotoDraft(
     val title: String = "",
     val note: String = "",
     val existing: LogPhoto? = null,
+    val placement: RoutePoint? = null,
 ) {
     fun domainPhoto() = WalkPhoto(
-        id, metadata.takenAt?.takeIf { it >= 0 }, coordinates(metadata.lat, metadata.lng), title, note,
+        id, placement?.timestampMillis ?: metadata.takenAt?.takeIf { it >= 0 }, placement?.position ?: coordinates(metadata.lat, metadata.lng), title, note,
     )
 
     fun withLabels(photo: LogPhoto) = photo.copy(
         title = title.trim().ifBlank { null },
         note = note.trim().ifBlank { null },
+        placedLat = placement?.position?.latitude ?: photo.placedLat,
+        placedLng = placement?.position?.longitude ?: photo.placedLng,
+        placedAt = placement?.timestampMillis ?: photo.placedAt,
     )
 }
 
 internal data class RecordUiState(
     val route: WalkRoute = cleanGpsRoute(emptyList()),
     val range: ClosedFloatingPointRange<Float> = 0f..1f,
+    val selectedStartedAt: Long? = null,
+    val selectedEndedAt: Long? = null,
     val recording: Boolean = false,
+    val recordingStarting: Boolean = false,
+    val recordingSessionId: String? = null,
+    val recordingElapsedMillis: Long = 0,
     val loading: Boolean = false,
     val canEditLog: Boolean = true,
     val signedIn: Boolean = false,
@@ -72,8 +90,13 @@ internal data class RecordUiState(
     val pendingRetry: Boolean = false,
     val savedId: String? = null,
     val message: Int? = null,
+    val library: List<LibraryPhoto> = emptyList(),
+    val libraryLoading: Boolean = false,
+    val addresses: List<WalkAddress> = emptyList(),
+    val addressLoading: Boolean = false,
 ) {
-    val canEditDraft: Boolean get() = canEditLog && !loading && !saving && !pendingRetry && savedId == null
+    val canEditDraft: Boolean get() = canEditLog && !loading && !saving && !pendingRetry &&
+        !recording && !recordingStarting && savedId == null
 }
 
 internal fun WalkRoute.cutToFraction(range: ClosedFloatingPointRange<Float>): WalkRoute {
@@ -88,18 +111,59 @@ internal class RecordViewModel(
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(RecordUiState(loading = editLogId != null))
     val state = mutableState.asStateFlow()
-    private val fixes = mutableListOf<RoutePoint>()
     private val logId = editLogId ?: UUID.randomUUID().toString()
-    private var collection: Job? = null
     private var originalLog: WalkLog? = null
     private var pendingWrite: WalkLog? = null
     private var choseVisibility = false
-    private var recordingStartedAt = 0L
+    private var draftOwnerId = container.authRepository.currentUserIdNow()
+    private val draftKey = editLogId?.let { "edit-$it" } ?: "new-draft"
 
     init {
+        if (editLogId == null) {
+            val restored = container.walkLocalStore.draft(draftKey)
+            val sessionId = container.recordingRepository.state.value.sessionId
+            if (restored != null && restored.sessionId == sessionId) {
+                draftOwnerId = restored.ownerId
+                val canOpen = restored.ownerId == null || restored.ownerId == container.authRepository.currentUserIdNow()
+                mutableState.value = restored.applyTo(mutableState.value.copy(recordingSessionId = sessionId,
+                    canEditLog = canOpen, message = if (canOpen) null else R.string.walk_record_draft_owner))
+                choseVisibility = true
+            }
+        }
+        if (editLogId == null) viewModelScope.launch {
+            var previousFailure: RecordingFailure? = null
+            container.recordingRepository.state.collect { snapshot ->
+                val failureChanged = snapshot.failure != previousFailure
+                previousFailure = snapshot.failure
+                mutableState.update { draft ->
+                    if (draft.savedId != null) draft else draft.copy(
+                        route = snapshot.route,
+                        range = if (snapshot.isRecording || snapshot.sessionId != draft.recordingSessionId) 0f..1f else draft.range,
+                        recording = snapshot.isRecording,
+                        recordingStarting = snapshot.isStarting,
+                        recordingSessionId = snapshot.sessionId,
+                        recordingElapsedMillis = snapshot.elapsedMillis,
+                        selectedStartedAt = if (snapshot.isRecording) null else draft.selectedStartedAt,
+                        selectedEndedAt = if (snapshot.isRecording) null else draft.selectedEndedAt,
+                        message = if (failureChanged && snapshot.failure != null) when (snapshot.failure) {
+                            RecordingFailure.LOCATION_PERMISSION -> R.string.walk_precise_location_permission
+                            RecordingFailure.LOCATION_UNAVAILABLE -> R.string.walk_location_unavailable
+                            RecordingFailure.START_FAILED -> R.string.recording_start_failed
+                            RecordingFailure.INTERRUPTED -> R.string.recording_interrupted
+                        } else draft.message,
+                    )
+                }
+            }
+        }
         viewModelScope.launch {
             container.authRepository.currentUserId.collectLatest { uid ->
+                if (editLogId == null && draftOwnerId == null && uid != null) draftOwnerId = uid
                 mutableState.update { it.copy(signedIn = uid != null) }
+                if (editLogId == null) {
+                    val canOpen = draftOwnerId == null || draftOwnerId == uid
+                    mutableState.update { it.copy(canEditLog = canOpen,
+                        message = if (!canOpen) R.string.walk_record_draft_owner else if (it.message == R.string.walk_record_draft_owner) null else it.message) }
+                }
                 if (editLogId != null) {
                     if (originalLog != null && originalLog?.authorId == uid) return@collectLatest
                     readExistingLog(editLogId, uid)
@@ -116,6 +180,11 @@ internal class RecordViewModel(
                     }
                 }
             }
+        }
+        viewModelScope.launch {
+            state.map { draft ->
+                if (draft.savedId != null) null else draft.toStoredDraft()
+            }.distinctUntilChanged().collect { container.walkLocalStore.draft(draftKey, it) }
         }
     }
 
@@ -136,10 +205,15 @@ internal class RecordViewModel(
                 text = log.text,
                 place = log.place,
                 visibility = log.visibility,
+                selectedStartedAt = log.selectedStartedAt,
+                selectedEndedAt = log.selectedEndedAt,
                 photos = log.photos.mapIndexed { index, photo ->
                     RecordPhotoDraft(
                         index.toString(), photo.url.toUri(), PhotoMetadata(photo.lat, photo.lng, photo.takenAt),
                         photo.title.orEmpty(), photo.note.orEmpty(), photo,
+                        coordinates(photo.placedLat, photo.placedLng)?.let { position ->
+                            photo.placedAt?.let { RoutePoint(position, it) }
+                        },
                     )
                 },
             )
@@ -151,38 +225,64 @@ internal class RecordViewModel(
     }
 
     fun startRecording() {
-        if (collection?.isActive == true || pendingWrite != null) return
-        val completedSegments = mutableState.value.route.segments
-        fixes.clear()
-        recordingStartedAt = System.currentTimeMillis()
-        mutableState.update { it.copy(recording = true, message = null) }
-        collection = viewModelScope.launch {
-            try {
-                container.locationRepository.locationUpdates().collect { fix ->
-                    val point = fix.toGpsPoint()?.takeIf { it.timestampMillis >= recordingStartedAt } ?: return@collect
-                    fixes.add(point)
-                    val route = WalkRoute(completedSegments + cleanGpsRoute(fixes).segments)
-                    mutableState.update { it.copy(route = route, range = 0f..1f) }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                mutableState.update { it.copy(recording = false, message = R.string.walk_location_unavailable) }
-            }
+        if (editLogId != null || pendingWrite != null || mutableState.value.saving || mutableState.value.savedId != null) return
+        mutableState.update { it.copy(message = null) }
+        container.recordingRepository.start().onFailure { error ->
+            mutableState.update { it.copy(message = if (error is LocationPermissionException)
+                R.string.walk_precise_location_permission else R.string.recording_start_failed) }
         }
     }
 
     fun stopRecording() {
-        collection?.cancel()
-        collection = null
-        if (mutableState.value.recording) mutableState.update { it.copy(recording = false) }
+        if (editLogId == null) container.recordingRepository.pause()
     }
 
     fun locationDenied() {
         mutableState.update { it.copy(message = R.string.walk_precise_location_permission) }
     }
 
-    fun setRange(range: ClosedFloatingPointRange<Float>) = edit { it.copy(range = range) }
+    fun setRange(range: ClosedFloatingPointRange<Float>) = edit { draft ->
+        val full = draft.route
+        val start = full.startMillis ?: return@edit draft
+        if (full.elapsedMillis <= 0) return@edit draft
+        val lower = draft.selectedStartedAt?.let { ((it - start).toDouble() / full.elapsedMillis).toFloat().coerceIn(0f, 1f) } ?: 0f
+        val upper = draft.selectedEndedAt?.let { ((it - start).toDouble() / full.elapsedMillis).toFloat().coerceIn(0f, 1f) } ?: 1f
+        val from = range.start.coerceIn(lower, upper)
+        val to = range.endInclusive.coerceIn(from, upper)
+        if (from >= to) draft else draft.copy(range = from..to)
+    }
+
+    fun selectHours(start: Long, end: Long, resetTrim: Boolean = false) = edit { draft ->
+        if (!resetTrim && draft.selectedStartedAt == start && draft.selectedEndedAt == end) return@edit draft
+        val selection = draft.route.selection(start, end) ?: return@edit draft
+        val fullStart = checkNotNull(draft.route.startMillis)
+        val elapsed = draft.route.elapsedMillis.toFloat()
+        draft.copy(selectedStartedAt = start, selectedEndedAt = end,
+            range = ((selection.start - fullStart) / elapsed)..((selection.end - fullStart) / elapsed))
+    }
+
+    fun movePhoto(id: String, point: GeoPoint) = edit { draft ->
+        val route = draft.route.cutToFraction(draft.range)
+        val match = route.pointNear(point, Double.MAX_VALUE) ?: return@edit draft
+        draft.copy(photos = draft.photos.map { if (it.id == id) it.copy(placement = match) else it })
+    }
+
+    fun photoBoundary(first: Boolean) {
+        val draft = state.value
+        val times = draft.photos.mapNotNull { it.domainPhoto().capturedAtMillis }.sorted()
+        val time = (if (first) times.firstOrNull() else times.lastOrNull()) ?: return
+        val start = draft.route.startMillis ?: return
+        if (draft.route.elapsedMillis <= 0) return
+        val value = ((time - start).toDouble() / draft.route.elapsedMillis).toFloat()
+        setRange(if (first) value..draft.range.endInclusive else draft.range.start..value)
+    }
+
+    fun recommendRange() {
+        val draft = state.value
+        val start = draft.route.startMillis ?: return
+        val end = draft.route.endMillis ?: return
+        selectHours(draft.selectedStartedAt ?: hourFloor(start), draft.selectedEndedAt ?: hourCeiling(end), resetTrim = true)
+    }
     fun setTitle(value: String) = edit { it.copy(title = value) }
     fun setText(value: String) = edit { it.copy(text = value) }
     fun setPlace(value: String) = edit { it.copy(place = value) }
@@ -202,7 +302,31 @@ internal class RecordViewModel(
 
     fun removePhoto(id: String) = edit { draft -> draft.copy(photos = draft.photos.filterNot { it.id == id }) }
 
-    fun addPhotos(uris: List<Uri>) {
+    fun loadPhotos() {
+        mutableState.update { it.copy(libraryLoading = true) }
+        viewModelScope.launch {
+            val result = container.walkMediaRepository.photos()
+            mutableState.update { it.copy(libraryLoading = false, library = result.getOrDefault(emptyList())) }
+        }
+    }
+
+    private var addressRequest: kotlinx.coroutines.Job? = null
+    fun findAddress(query: String) {
+        addressRequest?.cancel()
+        mutableState.update { it.copy(addressLoading = query.isNotBlank(), addresses = emptyList()) }
+        if (query.isBlank()) return
+        addressRequest = viewModelScope.launch {
+            kotlinx.coroutines.delay(350)
+            val found = container.walkMediaRepository.addresses(query).getOrDefault(emptyList())
+            val route = state.value.route.cutToFraction(state.value.range)
+            val ordered = found.sortedBy { address -> route.pointNear(address.position, Double.MAX_VALUE)?.let {
+                com.example.walklog.domain.distanceMeters(it.position, address.position)
+            } ?: Double.MAX_VALUE }
+            mutableState.update { it.copy(addressLoading = false, addresses = ordered) }
+        }
+    }
+
+    fun addPhotos(uris: List<Uri>, placement: RoutePoint? = null) {
         val draft = mutableState.value
         if (!draft.canEditDraft || draft.importingPhotos) return
         val existingUris = draft.photos.map(RecordPhotoDraft::uri).toSet()
@@ -215,6 +339,7 @@ internal class RecordViewModel(
             var message = if (candidates.size > selected.size) R.string.walk_record_photo_limit else null
             try {
                 for (uri in selected) {
+                    container.photoProcessor.retainAccess(uri)
                     val metadata = try {
                         container.photoProcessor.metadata(uri)
                     } catch (e: CancellationException) {
@@ -223,7 +348,7 @@ internal class RecordViewModel(
                         message = R.string.walk_record_photo_metadata
                         PhotoMetadata(null, null, null)
                     }
-                    val photo = RecordPhotoDraft(UUID.randomUUID().toString(), uri, metadata)
+                    val photo = RecordPhotoDraft(UUID.randomUUID().toString(), uri, metadata, placement = placement)
                     mutableState.update { it.copy(photos = it.photos + photo) }
                 }
             } finally {
@@ -234,7 +359,7 @@ internal class RecordViewModel(
 
     fun save() {
         val draft = mutableState.value
-        if (draft.saving || draft.savedId != null || draft.importingPhotos || !draft.canEditLog) return
+        if (draft.saving || draft.savedId != null || draft.importingPhotos || !draft.canEditLog || draft.recording || draft.recordingStarting) return
         val uid = container.authRepository.currentUserIdNow()
         if (uid == null || (editLogId != null && originalLog?.authorId != uid) ||
             pendingWrite?.let { it.authorId != uid } == true
@@ -264,6 +389,7 @@ internal class RecordViewModel(
                 }
                 pendingWrite = null
                 mutableState.update { it.copy(saving = false, pendingRetry = false, savedId = savedId) }
+                if (original == null) draft.recordingSessionId?.let(container.recordingRepository::clear)
                 val kept = log.photos.map(LogPhoto::url).toSet()
                 removeUploadedPhotos(original?.photos.orEmpty().filterNot { it.url in kept })
             } catch (e: CancellationException) {
@@ -289,7 +415,7 @@ internal class RecordViewModel(
 
     private fun buildLog(draft: RecordUiState, route: WalkRoute, uid: String, original: WalkLog?): WalkLog {
         val base = original ?: WalkLog(
-            id = logId,
+            id = draft.recordingSessionId ?: logId,
             authorId = uid,
             title = draft.title.trim(),
             startedAt = checkNotNull(route.startMillis),
@@ -305,6 +431,13 @@ internal class RecordViewModel(
             text = draft.text.trim(),
             place = draft.place.trim(),
             visibility = draft.visibility,
+            startedAt = route.startMillis ?: base.startedAt,
+            endedAt = route.endMillis ?: base.endedAt,
+            route = if (route.startMillis != null) route.toLogRoute() else base.route,
+            minutes = if (route.startMillis != null) (route.recordedMillis / 60_000).toInt() else base.minutes,
+            distanceKm = if (route.startMillis != null) route.distanceMeters / 1000 else base.distanceKm,
+            selectedStartedAt = draft.selectedStartedAt ?: route.startMillis?.let(::hourFloor),
+            selectedEndedAt = draft.selectedEndedAt ?: route.endMillis?.let(::hourCeiling),
         )
     }
 
@@ -317,4 +450,28 @@ internal class RecordViewModel(
     private inline fun edit(update: (RecordUiState) -> RecordUiState) {
         mutableState.update { if (it.canEditDraft) update(it).copy(message = null) else it }
     }
+
+    override fun onCleared() {
+        val current = state.value
+        if (current.savedId == null && (editLogId != null || current.recordingSessionId == container.recordingRepository.state.value.sessionId)) {
+            container.walkLocalStore.draft(draftKey, current.toStoredDraft())
+        }
+        super.onCleared()
+    }
+
+    private fun RecordUiState.toStoredDraft() = WalkDraft(recordingSessionId, draftOwnerId,
+        selectedStartedAt, selectedEndedAt, range.start, range.endInclusive, title, text, place, visibility,
+        photos.map { photo -> DraftPhoto(photo.id, photo.uri.toString(), photo.withLabels(LogPhoto(photo.uri.toString(),
+            photo.metadata.lat, photo.metadata.lng, photo.metadata.takenAt)), photo.existing != null) })
+
+    private fun WalkDraft.applyTo(state: RecordUiState) = state.copy(selectedStartedAt = start, selectedEndedAt = end,
+        range = rangeStart..rangeEnd, title = title, text = text, place = place, visibility = visibility,
+        photos = photos.map { p -> RecordPhotoDraft(p.id, p.uri.toUri(), PhotoMetadata(p.photo.lat, p.photo.lng, p.photo.takenAt),
+            p.photo.title.orEmpty(), p.photo.note.orEmpty(), p.photo.takeIf { p.uploaded },
+            coordinates(p.photo.placedLat, p.photo.placedLng)?.let { pos -> p.photo.placedAt?.let { RoutePoint(pos, it) } }) })
 }
+
+internal fun hourFloor(time: Long): Long = java.util.Calendar.getInstance().apply {
+    timeInMillis = time; set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
+}.timeInMillis
+internal fun hourCeiling(time: Long): Long = hourFloor(time).let { if (it == time) it else it + 3_600_000L }
