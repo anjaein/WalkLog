@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import com.example.walklog.R
 import com.example.walklog.data.model.FeedSort
+import com.example.walklog.data.model.LogTag
 import com.example.walklog.domain.GeoPoint
 
 /**
@@ -13,11 +14,14 @@ import com.example.walklog.domain.GeoPoint
 enum class ExploreChip(@param:StringRes val labelRes: Int, val tag: String?, val sort: FeedSort) {
     // 최근 7일 공개 로그를 좋아요 순으로. 기간 안 로그를 받아 앱에서 정렬하므로 더 불러오기는 없다(popularThisWeek)
     POPULAR(R.string.explore_chip_popular, tag = null, sort = FeedSort.POPULAR),
-    AUTUMN(R.string.explore_chip_autumn, tag = "단풍", sort = FeedSort.RECENT),
-    NIGHT(R.string.explore_chip_night, tag = "야경", sort = FeedSort.RECENT),
-    HANGANG(R.string.explore_chip_hangang, tag = "한강", sort = FeedSort.RECENT),
-    ALLEY(R.string.explore_chip_alley, tag = "골목", sort = FeedSort.RECENT),
-    CAFE(R.string.explore_chip_cafe, tag = "카페", sort = FeedSort.RECENT),
+    AUTUMN(LogTag.AUTUMN),
+    NIGHT(LogTag.NIGHT),
+    HANGANG(LogTag.HANGANG),
+    ALLEY(LogTag.ALLEY),
+    CAFE(LogTag.CAFE),
+    ;
+
+    constructor(tag: LogTag) : this(tag.labelRes, tag.value, FeedSort.RECENT)
 }
 
 /**
