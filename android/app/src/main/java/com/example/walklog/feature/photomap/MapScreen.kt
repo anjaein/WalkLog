@@ -3,7 +3,9 @@ package com.example.walklog.feature.photomap
 import androidx.compose.foundation.background
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -24,18 +26,18 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import com.example.walklog.ui.theme.WalkMapDimensions
-import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.walklog.R
 import com.example.walklog.data.map.WalkMapPin
@@ -43,6 +45,8 @@ import com.example.walklog.data.model.WalkLog
 import com.example.walklog.data.model.photoFor
 import com.example.walklog.domain.SharedCourse
 import com.example.walklog.ui.components.*
+import com.example.walklog.feature.discover.detail.sheetSettleTarget
+import com.example.walklog.ui.components.SheetHandle
 import com.example.walklog.ui.theme.WalkLogTheme
 
 @Composable
@@ -228,14 +232,26 @@ internal fun MapViewToggle(map: Boolean, onToggle: (Boolean) -> Unit) {
 internal fun MapBottomSheet(
     modifier: Modifier = Modifier,
     onHandle: (() -> Unit)? = null,
-    onHandleDrag: ((up: Boolean) -> Unit)? = null,
+    onHandleDragStart: (() -> Unit)? = null,
+    onHandleDrag: ((delta: Float) -> Unit)? = null,
+    onHandleDragEnd: ((velocity: Float) -> Unit)? = null,
     @StringRes handleLabel: Int = R.string.walk_map_toggle_sheet,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = WalkLogTheme.colors
     val spacing = WalkLogTheme.spacing
+    val latestDrag by rememberUpdatedState(onHandleDrag)
+    val dragState = rememberDraggableState { latestDrag?.invoke(it) }
     Column(
-        modifier.fillMaxWidth().shadow(WalkLogTheme.elevation.sheet, WalkLogTheme.shapes.sheet)
+        modifier.fillMaxWidth()
+            .then(
+                if (onHandleDrag == null) Modifier else Modifier.draggable(
+                    dragState, Orientation.Vertical,
+                    onDragStarted = { onHandleDragStart?.invoke() },
+                    onDragStopped = { velocity -> onHandleDragEnd?.invoke(velocity) },
+                ),
+            )
+            .shadow(WalkLogTheme.elevation.sheet, WalkLogTheme.shapes.sheet)
             .clip(WalkLogTheme.shapes.sheet).background(colors.surface)
             .navigationBarsPadding().padding(bottom = mapNavClearance()),
         verticalArrangement = Arrangement.spacedBy(spacing.s12),
@@ -243,28 +259,42 @@ internal fun MapBottomSheet(
         Box(
             Modifier.fillMaxWidth().height(spacing.s20).then(
                 if (onHandle == null) Modifier else Modifier.clickable(
+                    interactionSource = null, indication = null,
                     onClickLabel = stringResource(handleLabel), onClick = onHandle,
                 ),
-            ).then(
-                if (onHandleDrag == null) Modifier else Modifier.pointerInput(onHandleDrag) {
-                    var dragged = 0f
-                    detectVerticalDragGestures(
-                        onDragStart = { dragged = 0f },
-                        onDragEnd = { onHandleDrag(dragged < 0) },
-                    ) { _, amount -> dragged += amount }
-                },
             ),
             contentAlignment = Alignment.Center,
         ) {
-            Box(Modifier.size(WalkMapDimensions.sheetHandleWidth, WalkLogTheme.sizes.sheetHandleHeight).clip(WalkLogTheme.shapes.pill).background(colors.hairline))
+            SheetHandle()
         }
         content()
     }
 }
 
 /**
+ * 시트를 끌다 놓았을 때 펼칠지. 로그 상세 시트와 같은 규칙([sheetSettleTarget])을 쓰려고, 내려간 거리(접힘 = [moreHeight])를
+ * 올라온 거리(펼침 = dock)로 뒤집어 넘긴다. 끝까지 간 채 놓으면 그 끝 쪽으로 정한다.
+ */
+internal fun sheetOpensAfterDrag(
+    startDrop: Float,
+    drop: Float,
+    moreHeight: Int,
+    velocity: Float,
+    flingThreshold: Float,
+    moveThreshold: Float,
+): Boolean {
+    val dock = moreHeight.toFloat()
+    val target = sheetSettleTarget(dock - startDrop, dock - drop, dock, velocity, flingThreshold, moveThreshold)
+    return (target ?: (dock - drop)) >= dock / 2f
+}
+
+/** 아래 칸은 시트가 내려간 만큼 흐려져서, 끄는 동안에도 손가락을 따라 함께 보였다 사라진다 */
+internal fun sheetMoreAlpha(drop: Float, moreHeight: Int, expanded: Boolean): Float =
+    if (moreHeight > 0) (1f - drop / moreHeight).coerceIn(0f, 1f) else if (expanded) 1f else 0f
+
+/**
  * 접히는 지도 시트(프로토타입 bindSheet · .mp-sheet.is-low). 내용을 빼지 않고 아래 칸([more]) 높이만큼 시트를 내리고,
- * 아래 칸은 흐리게 감춘 뒤 누르기 · 화면 읽기를 막는다. 핸들은 눌러서 여닫고, 위아래로 끌면 끈 쪽으로 여닫는다.
+ * 아래 칸은 흐리게 감춘 뒤 누르기 · 화면 읽기를 막는다. 핸들은 눌러서 여닫고, 시트 어디든 끄는 동안은 손가락을 따라오다 놓으면 튕긴 쪽(느리면 가까운 쪽)으로 붙는다.
  * [onPeekHeight]는 접혔을 때 보이는 높이(px)다. 지도는 이 높이를 피해 코스를 놓아서, 여닫을 때 지도가 뚝 움직이지 않는다.
  */
 @Composable
@@ -285,6 +315,7 @@ internal fun CollapsibleMapSheet(
     val drop = remember { Animatable(0f) }
     // 처음에는 접힌 자리에 바로 놓고, 그 뒤 여닫을 때만 움직인다. 자리를 잡기 전에는 시트를 숨긴다
     var placed by remember { mutableStateOf(false) }
+    var dragging by remember { mutableStateOf(false) }
     var lastExpanded by remember { mutableStateOf(expanded) }
     LaunchedEffect(expanded, moreHeight, ready) {
         if (moreHeight < 0 || !ready) return@LaunchedEffect
@@ -293,7 +324,8 @@ internal fun CollapsibleMapSheet(
         // 다만 움직이는 도중에 아래 칸 높이가 바뀌면(핀을 눌러 펼치며 사진 줄로 바뀔 때) 끊지 않고 이어서 움직인다
         if (placed && (lastExpanded != expanded || drop.value != drop.targetValue)) {
             lastExpanded = expanded
-            drop.animateTo(target, tween(motion.sheetSettle, easing = motion.easeOut))
+            drop.animateTo(target, tween(motion.sheetSettle, easing = motion.sheetSettleEasing))
+            dragging = false
         } else {
             lastExpanded = expanded
             drop.snapTo(target)
@@ -304,7 +336,13 @@ internal fun CollapsibleMapSheet(
     LaunchedEffect(sheetHeight, moreHeight) {
         if (moreHeight >= 0) latestPeek((sheetHeight - moreHeight).coerceAtLeast(0))
     }
-    val moreAlpha by animateFloatAsState(if (expanded) 1f else 0f, tween(motion.duration, easing = motion.easeOut), label = "sheetMore")
+    val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    val flingPx = with(density) { WalkLogTheme.sizes.logSheetFlingVelocity.toPx() }
+    val movePx = with(density) { WalkLogTheme.sizes.logRevealScroll.toPx() }
+    var dragStart by remember { mutableFloatStateOf(0f) }
+    // 끄는 위치는 snapTo 가 늦게 반영돼도 놓는 순간 판정에 빠지지 않게 따로 들고 있는다
+    var dragPos by remember { mutableFloatStateOf(0f) }
     val sheetLabel = stringResource(label)
     MapBottomSheet(
         modifier
@@ -313,23 +351,41 @@ internal fun CollapsibleMapSheet(
             .onSizeChanged { sheetHeight = it.height }
             .semantics { paneTitle = sheetLabel },
         onHandle = { onExpandedChange(!expanded) },
-        onHandleDrag = onExpandedChange,
+        onHandleDragStart = {
+            dragStart = drop.value
+            dragPos = drop.value
+            dragging = true
+        },
+        onHandleDrag = if (!placed) null else { delta ->
+            dragPos = (dragPos + delta).coerceIn(0f, moreHeight.coerceAtLeast(0).toFloat())
+            scope.launch { drop.snapTo(dragPos) }
+        },
+        onHandleDragEnd = { velocity ->
+            val up = sheetOpensAfterDrag(dragStart, dragPos, moreHeight, velocity, flingPx, movePx)
+            if (up != expanded) {
+                onExpandedChange(up)
+            } else {
+                scope.launch {
+                    drop.animateTo(if (expanded) 0f else moreHeight.toFloat(), tween(motion.sheetSettle, easing = motion.sheetSettleEasing))
+                    dragging = false
+                }
+            }
+        },
         handleLabel = handleLabel,
     ) {
         Column(Modifier.fillMaxWidth()) {
             head()
             Box(Modifier.onSizeChanged { moreHeight = it.height }) {
                 Column(
-                    Modifier.graphicsLayer { alpha = moreAlpha }
+                    Modifier.graphicsLayer { alpha = if (expanded || dragging || drop.isRunning) sheetMoreAlpha(drop.value, moreHeight, expanded) else 0f }
                         .then(if (expanded) Modifier else Modifier.clearAndSetSemantics {}),
                     content = more,
                 )
-                // 접힌 아래 칸 일부가 냅바 둘레에 걸쳐 있어서, 보이지 않는 카드가 눌리지 않게 덮는다
+                // 접힌 아래 칸 일부가 냅바 둘레에 걸쳐 있어서, 보이지 않는 카드가 눌리지 않게 위에 덮는다.
+                // 이벤트를 먹지는 않아서 이 자리를 잡고 끌어도 시트가 따라온다
                 if (!expanded) {
                     Box(Modifier.matchParentSize().pointerInput(Unit) {
-                        awaitPointerEventScope {
-                            while (true) awaitPointerEvent().changes.forEach { it.consume() }
-                        }
+                        awaitPointerEventScope { while (true) awaitPointerEvent() }
                     })
                 }
             }

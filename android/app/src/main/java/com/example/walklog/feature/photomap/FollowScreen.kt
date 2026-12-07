@@ -37,10 +37,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -131,17 +133,24 @@ internal fun FollowScreen(
     val drop = remember { Animatable(0f) }
     // 처음에는 접힌 자리에 바로 놓고, 그 뒤 여닫을 때만 움직인다. 자리를 잡기 전에는 시트를 숨긴다
     var placed by remember { mutableStateOf(false) }
+    var dragging by remember { mutableStateOf(false) }
     LaunchedEffect(expanded, moreHeight, state.loading) {
         if (moreHeight < 0 || state.loading) return@LaunchedEffect
         val target = if (expanded) 0f else moreHeight.toFloat()
         if (placed) {
-            drop.animateTo(target, tween(motion.sheetSettle, easing = motion.easeOut))
+            drop.animateTo(target, tween(motion.sheetSettle, easing = motion.sheetSettleEasing))
+            dragging = false
         } else {
             drop.snapTo(target)
             placed = true
         }
     }
-    val moreAlpha by animateFloatAsState(if (expanded) 1f else 0f, tween(motion.duration, easing = motion.easeOut), label = "followMore")
+    val scope = rememberCoroutineScope()
+    val flingPx = with(density) { WalkLogTheme.sizes.logSheetFlingVelocity.toPx() }
+    val movePx = with(density) { WalkLogTheme.sizes.logRevealScroll.toPx() }
+    var dragStart by remember { mutableFloatStateOf(0f) }
+    // 끄는 위치는 snapTo 가 늦게 반영돼도 놓는 순간 판정에 빠지지 않게 따로 들고 있는다
+    var dragPos by remember { mutableFloatStateOf(0f) }
 
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val mapTop = statusTop + spacing.s12
@@ -172,7 +181,26 @@ internal fun FollowScreen(
                 .onSizeChanged { sheetHeight = it.height }
                 .semantics { paneTitle = sheetLabel },
             onHandle = { expanded = !expanded },
-            onHandleDrag = { up -> expanded = up },
+            onHandleDragStart = {
+                dragStart = drop.value
+                dragPos = drop.value
+                dragging = true
+            },
+            onHandleDrag = if (!placed) null else { delta ->
+                dragPos = (dragPos + delta).coerceIn(0f, moreHeight.coerceAtLeast(0).toFloat())
+                scope.launch { drop.snapTo(dragPos) }
+            },
+            onHandleDragEnd = { velocity ->
+                val up = sheetOpensAfterDrag(dragStart, dragPos, moreHeight, velocity, flingPx, movePx)
+                if (up != expanded) {
+                    expanded = up
+                } else {
+                    scope.launch {
+                        drop.animateTo(if (expanded) 0f else moreHeight.toFloat(), tween(motion.sheetSettle, easing = motion.sheetSettleEasing))
+                    dragging = false
+                    }
+                }
+            },
             handleLabel = R.string.walk_follow_toggle_sheet,
         ) {
             Column(Modifier.fillMaxWidth()) {
@@ -183,7 +211,7 @@ internal fun FollowScreen(
                 FollowNextRow(state) { expanded = true }
                 // 접혀 있을 때는 숨은 사진 칸을 화면 읽기에서도 뺀다
                 Column(
-                    Modifier.onSizeChanged { moreHeight = it.height }.graphicsLayer { alpha = moreAlpha }
+                    Modifier.onSizeChanged { moreHeight = it.height }.graphicsLayer { alpha = if (expanded || dragging || drop.isRunning) sheetMoreAlpha(drop.value, moreHeight, expanded) else 0f }
                         .then(if (expanded) Modifier else Modifier.clearAndSetSemantics {}),
                 ) {
                     Box(Modifier.padding(horizontal = spacing.gutter).fillMaxWidth()
