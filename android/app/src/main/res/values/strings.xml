@@ -265,6 +265,7 @@
     <string name="walk_record_title">제목</string>
     <string name="walk_record_place">장소</string>
     <string name="walk_record_text">설명</string>
+    <string name="walk_record_tags">태그</string>
     <string name="walk_record_private">나만 보기</string>
     <string name="walk_record_public">공개</string>
     <string name="walk_record_pick_photos">사진 고르기</string>
