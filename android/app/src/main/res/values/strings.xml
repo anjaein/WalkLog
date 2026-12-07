@@ -154,6 +154,9 @@
     <string name="home_today">오늘</string>
     <string name="home_today_title">오늘의 산책</string>
     <string name="home_today_action">오늘의 로그 남기기</string>
+    <string name="home_following">따라 걷는 중</string>
+    <string name="home_following_author">\@%1$s 님의 로그</string>
+    <string name="home_following_remaining">분 남음</string>
     <string name="home_logs_unit">개 기록</string>
     <string name="home_archive_unit">개 저장함</string>
     <string name="home_deck_empty">걸은 길을 로그로 남기면 여기에 카드로 쌓여요</string>
@@ -243,16 +246,6 @@
     <string name="walk_map_mine">다시 걷기</string>
     <string name="walk_map_my_location">내 위치</string>
     <string name="walk_map_sign_in">로그인하면 내 기록과 저장한 코스를 볼 수 있어요.</string>
-    <string name="walk_follow_ready">시작을 누르면 현재 위치로 진행률을 계산해요.</string>
-    <string name="walk_follow_waiting">GPS 위치를 기다리고 있어요.</string>
-    <string name="walk_follow_on_course">코스를 따라 걷고 있어요</string>
-    <string name="walk_follow_off_course">코스에서 벗어났어요</string>
-    <string name="walk_follow_rejoined">코스로 돌아왔어요</string>
-    <string name="walk_follow_arrived">코스 끝에 도착했어요</string>
-    <string name="walk_follow_paused">따라 걷기를 멈췄어요</string>
-    <string name="walk_follow_pause">잠시 멈추기</string>
-    <string name="walk_follow_progress">진행률 %1$d%% · 남은 거리 %2$d m</string>
-    <string name="walk_follow_distance_to_route">코스까지 %1$d m</string>
     <string name="walk_record_start_prompt">걷기 시작을 누르면 GPS 기록을 남길 수 있어요.</string>
     <string name="walk_record_waiting">GPS 위치를 기다리고 있어요.</string>
     <string name="walk_record_active">산책 경로를 기록하고 있어요.</string>
@@ -299,10 +292,17 @@
     <string name="walk_map_course_next">다음 코스</string>
     <string name="walk_map_follow_course">이 코스 따라 걷기</string>
     <string name="walk_map_toggle_sheet">코스 시트 올리기 또는 내리기</string>
+    <string name="walk_map_sheet_label">오늘과 코스</string>
     <string name="walk_follow_km">%1$.1f</string>
     <string name="walk_follow_remaining">km 남음 · 약 %1$d분</string>
     <string name="walk_follow_next_photo">다음 사진까지 %1$d m</string>
-    <string name="walk_follow_percentage">진행률 %1$d%%</string>
+    <string name="walk_follow_to_finish">도착까지 %1$d m</string>
+    <string name="walk_follow_photo_ahead">%1$d / %2$d · %3$dm 앞</string>
+    <string name="walk_follow_photo_index" translatable="false">%1$d / %2$d</string>
+    <string name="walk_follow_finished">다 걸었어요</string>
+    <string name="walk_follow_sheet_label">남은 길</string>
+    <string name="walk_follow_toggle_sheet">사진 보기 올리고 내리기</string>
+    <string name="walk_follow_photos_label">코스 사진</string>
     <string name="walk_record_when">언제 걸은 걸 남길까요?</string>
     <string name="walk_time_start">시작</string>
     <string name="walk_time_end">끝</string>

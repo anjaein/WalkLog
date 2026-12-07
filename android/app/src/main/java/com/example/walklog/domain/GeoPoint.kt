@@ -97,10 +97,16 @@ internal class RouteGeometry(segments: List<List<GeoPoint>>) {
 
     val distanceMeters: Double = legs.lastOrNull()?.let { it.offsetMeters + it.lengthMeters } ?: 0.0
 
-    fun project(position: GeoPoint, previousDistanceMeters: Double? = null): RouteProjection? {
+    fun project(position: GeoPoint, previousDistanceMeters: Double? = null, earliestWithinMeters: Double = 0.0): RouteProjection? {
         val candidates = legs.map { it.project(position) }
         val nearest = candidates.minByOrNull { it.distanceToRouteMeters } ?: return null
-        if (previousDistanceMeters == null) return nearest
+        if (previousDistanceMeters == null) {
+            if (earliestWithinMeters <= 0.0) return nearest
+            return candidates
+                .filter { it.distanceToRouteMeters <= nearest.distanceToRouteMeters + earliestWithinMeters }
+                .minBy { it.distanceAlongRouteMeters }
+                .copy(distanceToRouteMeters = nearest.distanceToRouteMeters)
+        }
 
         // At a crossing, use the previous progress to distinguish nearly identical matches.
         val match = candidates.asSequence()

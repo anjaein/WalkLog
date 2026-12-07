@@ -1,7 +1,9 @@
 package com.example.walklog.feature.photomap
 
 import androidx.compose.foundation.background
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -16,17 +18,29 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import kotlin.math.roundToInt
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import com.example.walklog.ui.theme.WalkMapDimensions
-import androidx.core.net.toUri
+import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.walklog.R
 import com.example.walklog.data.map.WalkMapPin
-import com.example.walklog.data.model.LogPhoto
+import com.example.walklog.data.model.WalkLog
+import com.example.walklog.data.model.photoFor
 import com.example.walklog.domain.SharedCourse
 import com.example.walklog.ui.components.*
 import com.example.walklog.ui.theme.WalkLogTheme
@@ -77,14 +91,16 @@ internal fun MapScreen(
     }
 
     Box(Modifier.fillMaxSize().background(colors.mapLand)) {
-        val photoPins = selected?.let { rememberCoursePins(it.course, it.log.photos, activePin) }.orEmpty()
+        val photoPins = selected?.let { rememberCoursePins(it.course, it.log, activePin) }.orEmpty()
         WalkRouteMap(
             selected?.course?.routeSegments.orEmpty(),
-            Modifier.fillMaxSize().padding(bottom = if (expanded) WalkMapDimensions.expandedSheetSpace else WalkMapDimensions.collapsedSheetSpace),
+            // 시트를 여닫아도 지도가 뚝 움직이지 않게 접힌 시트 기준으로 고정한다(프로토타입도 지도는 그대로 둔다)
+            Modifier.fillMaxSize().padding(bottom = WalkMapDimensions.collapsedSheetSpace),
             pins = photoPins, position = location.position, focusPosition = location.position,
             topInset = WalkMapDimensions.overlayTopInset,
-            bottomInset = if (expanded) WalkMapDimensions.expandedRouteInset else WalkMapDimensions.collapsedRouteInset,
+            bottomInset = WalkMapDimensions.collapsedRouteInset,
             rounded = false, showEmpty = false, onPinClick = { activePin = it; expanded = true },
+            look = WalkMapLook.FOLLOW,
         )
         Row(
             Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = spacing.gutter).padding(top = spacing.s12),
@@ -94,24 +110,29 @@ internal fun MapScreen(
             else Spacer(Modifier.size(WalkLogTheme.sizes.iconButton))
             MapViewToggle(true) { if (!fixedLog || it) onToggleMap(it) else onBack?.invoke() }
         }
-        MapBottomSheet(Modifier.align(Alignment.BottomCenter), onHandle = { expanded = !expanded }) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = spacing.gutter), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.s4)) {
-                    Text(stringResource(R.string.walk_map_today), style = type.subhead)
-                    Text(stringResource(R.string.walk_map_today_summary, state.todayMinutes, state.todayPhotos),
-                        style = type.caption, color = colors.inkSecondary)
+        CollapsibleMapSheet(
+            expanded, { expanded = it }, R.string.walk_map_sheet_label, Modifier.align(Alignment.BottomCenter),
+            head = {
+                Row(Modifier.fillMaxWidth().padding(horizontal = spacing.gutter), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.s4)) {
+                        Text(stringResource(R.string.walk_map_today), style = type.subhead)
+                        Text(stringResource(R.string.walk_map_today_summary, state.todayMinutes, state.todayPhotos),
+                            style = type.caption, color = colors.inkSecondary)
+                    }
+                    PillButton(stringResource(R.string.walk_map_today_log), onStartRecord, size = PillSize.SMALL,
+                        style = PillStyle.TOMATO, trailingIcon = WalkLogIcons.ChevronRight)
                 }
-                PillButton(stringResource(R.string.walk_map_today_log), onStartRecord, size = PillSize.SMALL,
-                    style = PillStyle.TOMATO, trailingIcon = WalkLogIcons.ChevronRight)
-            }
+            },
+        ) {
             val pinPhotos = selected?.course?.pins?.getOrNull(activePin ?: -1)?.photos.orEmpty()
-            if (expanded) {
+            Column(Modifier.padding(top = spacing.s12), verticalArrangement = Arrangement.spacedBy(spacing.s12)) {
                 if (pinPhotos.isNotEmpty()) {
                     LazyRow(contentPadding = PaddingValues(horizontal = spacing.gutter), horizontalArrangement = Arrangement.spacedBy(spacing.s8)) {
                         items(pinPhotos) { photo ->
-                            selected?.log?.photos?.getOrNull(photo.id.toIntOrNull() ?: -1)?.let { logPhoto ->
+                            selected?.log?.photoFor(photo)?.let { logPhoto ->
                                 Column(Modifier.width(WalkMapDimensions.pinCardWidth)) {
-                                    WalkPhotoThumbnail(logPhoto.url.toUri(), photo.title.orEmpty(), Modifier.fillMaxWidth().height(WalkMapDimensions.pinCardPhotoHeight))
+                                    WalkLogPhoto(logPhoto.url, photo.title.orEmpty(),
+                                        Modifier.fillMaxWidth().height(WalkMapDimensions.pinCardPhotoHeight).clip(WalkLogTheme.shapes.card))
                                     photo.title?.let { Text(it, style = type.labelBold, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                                     photo.description?.let { Text(it, style = type.caption, maxLines = 2, overflow = TextOverflow.Ellipsis) }
                                 }
@@ -135,7 +156,7 @@ internal fun MapScreen(
                                     horizontalArrangement = Arrangement.spacedBy(spacing.s12),
                                 ) {
                                     item.log.photos.firstOrNull()?.let {
-                                        WalkPhotoThumbnail(it.url.toUri(), "", Modifier.size(WalkLogTheme.sizes.pillLarge))
+                                        WalkLogPhoto(it.url, null, Modifier.size(WalkLogTheme.sizes.pillLarge).clip(WalkLogTheme.shapes.card))
                                     }
                                     Column {
                                         Text(item.log.title, style = type.subhead, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -204,7 +225,13 @@ internal fun MapViewToggle(map: Boolean, onToggle: (Boolean) -> Unit) {
 }
 
 @Composable
-internal fun MapBottomSheet(modifier: Modifier = Modifier, onHandle: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+internal fun MapBottomSheet(
+    modifier: Modifier = Modifier,
+    onHandle: (() -> Unit)? = null,
+    onHandleDrag: ((up: Boolean) -> Unit)? = null,
+    @StringRes handleLabel: Int = R.string.walk_map_toggle_sheet,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val colors = WalkLogTheme.colors
     val spacing = WalkLogTheme.spacing
     Column(
@@ -216,14 +243,98 @@ internal fun MapBottomSheet(modifier: Modifier = Modifier, onHandle: (() -> Unit
         Box(
             Modifier.fillMaxWidth().height(spacing.s20).then(
                 if (onHandle == null) Modifier else Modifier.clickable(
-                    onClickLabel = stringResource(R.string.walk_map_toggle_sheet), onClick = onHandle,
+                    onClickLabel = stringResource(handleLabel), onClick = onHandle,
                 ),
+            ).then(
+                if (onHandleDrag == null) Modifier else Modifier.pointerInput(onHandleDrag) {
+                    var dragged = 0f
+                    detectVerticalDragGestures(
+                        onDragStart = { dragged = 0f },
+                        onDragEnd = { onHandleDrag(dragged < 0) },
+                    ) { _, amount -> dragged += amount }
+                },
             ),
             contentAlignment = Alignment.Center,
         ) {
             Box(Modifier.size(WalkMapDimensions.sheetHandleWidth, WalkLogTheme.sizes.sheetHandleHeight).clip(WalkLogTheme.shapes.pill).background(colors.hairline))
         }
         content()
+    }
+}
+
+/**
+ * 접히는 지도 시트(프로토타입 bindSheet · .mp-sheet.is-low). 내용을 빼지 않고 아래 칸([more]) 높이만큼 시트를 내리고,
+ * 아래 칸은 흐리게 감춘 뒤 누르기 · 화면 읽기를 막는다. 핸들은 눌러서 여닫고, 위아래로 끌면 끈 쪽으로 여닫는다.
+ * [onPeekHeight]는 접혔을 때 보이는 높이(px)다. 지도는 이 높이를 피해 코스를 놓아서, 여닫을 때 지도가 뚝 움직이지 않는다.
+ */
+@Composable
+internal fun CollapsibleMapSheet(
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    @StringRes label: Int,
+    modifier: Modifier = Modifier,
+    @StringRes handleLabel: Int = R.string.walk_map_toggle_sheet,
+    ready: Boolean = true,
+    onPeekHeight: (Int) -> Unit = {},
+    head: @Composable ColumnScope.() -> Unit,
+    more: @Composable ColumnScope.() -> Unit,
+) {
+    val motion = WalkLogTheme.motion
+    var sheetHeight by remember { mutableIntStateOf(0) }
+    var moreHeight by remember { mutableIntStateOf(-1) }
+    val drop = remember { Animatable(0f) }
+    // 처음에는 접힌 자리에 바로 놓고, 그 뒤 여닫을 때만 움직인다. 자리를 잡기 전에는 시트를 숨긴다
+    var placed by remember { mutableStateOf(false) }
+    var lastExpanded by remember { mutableStateOf(expanded) }
+    LaunchedEffect(expanded, moreHeight, ready) {
+        if (moreHeight < 0 || !ready) return@LaunchedEffect
+        val target = if (expanded) 0f else moreHeight.toFloat()
+        // 접힌 채 아래 칸 내용만 바뀌면 위 줄이 움직이지 않게 바로 옮긴다.
+        // 다만 움직이는 도중에 아래 칸 높이가 바뀌면(핀을 눌러 펼치며 사진 줄로 바뀔 때) 끊지 않고 이어서 움직인다
+        if (placed && (lastExpanded != expanded || drop.value != drop.targetValue)) {
+            lastExpanded = expanded
+            drop.animateTo(target, tween(motion.sheetSettle, easing = motion.easeOut))
+        } else {
+            lastExpanded = expanded
+            drop.snapTo(target)
+            placed = true
+        }
+    }
+    val latestPeek by rememberUpdatedState(onPeekHeight)
+    LaunchedEffect(sheetHeight, moreHeight) {
+        if (moreHeight >= 0) latestPeek((sheetHeight - moreHeight).coerceAtLeast(0))
+    }
+    val moreAlpha by animateFloatAsState(if (expanded) 1f else 0f, tween(motion.duration, easing = motion.easeOut), label = "sheetMore")
+    val sheetLabel = stringResource(label)
+    MapBottomSheet(
+        modifier
+            .offset { IntOffset(0, drop.value.roundToInt()) }
+            .graphicsLayer { alpha = if (placed) 1f else 0f }
+            .onSizeChanged { sheetHeight = it.height }
+            .semantics { paneTitle = sheetLabel },
+        onHandle = { onExpandedChange(!expanded) },
+        onHandleDrag = onExpandedChange,
+        handleLabel = handleLabel,
+    ) {
+        Column(Modifier.fillMaxWidth()) {
+            head()
+            Box(Modifier.onSizeChanged { moreHeight = it.height }) {
+                Column(
+                    Modifier.graphicsLayer { alpha = moreAlpha }
+                        .then(if (expanded) Modifier else Modifier.clearAndSetSemantics {}),
+                    content = more,
+                )
+                // 접힌 아래 칸 일부가 냅바 둘레에 걸쳐 있어서, 보이지 않는 카드가 눌리지 않게 덮는다
+                if (!expanded) {
+                    Box(Modifier.matchParentSize().pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) awaitPointerEvent().changes.forEach { it.consume() }
+                        }
+                    })
+                }
+            }
+            Spacer(Modifier.height(WalkLogTheme.spacing.s16))
+        }
     }
 }
 
@@ -237,11 +348,12 @@ private fun DirectionButton(text: String, onClick: () -> Unit, modifier: Modifie
 }
 
 @Composable
-internal fun rememberCoursePins(course: SharedCourse, photos: List<LogPhoto>, selected: Int?): List<WalkMapPin> =
-    course.pins.mapIndexed { index, pin ->
-        val source = pin.photos.firstOrNull()?.id?.toIntOrNull()?.let(photos::getOrNull)?.url?.toUri()
-        key(index, source) {
-            val bitmap = rememberWalkPhotoBitmap(source)
-            WalkMapPin(index, pin.position, pin.photoCount, bitmap, selected == index)
+internal fun rememberCoursePins(course: SharedCourse, log: WalkLog, selected: Int?): List<WalkMapPin> {
+    val pinSize = with(LocalDensity.current) { WalkMapDimensions.followPhotoPin.roundToPx() }
+    return course.pins.mapIndexed { index, pin ->
+        val url = pin.photos.firstNotNullOfOrNull { log.photoFor(it) }?.url
+        key(index, url) {
+            WalkMapPin(index, pin.position, pin.photoCount, rememberPhotoBitmap(url, pinSize), selected == index)
         }
     }
+}

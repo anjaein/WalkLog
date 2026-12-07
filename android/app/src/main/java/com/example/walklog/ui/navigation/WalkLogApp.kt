@@ -8,16 +8,25 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.core.view.WindowCompat
+import com.example.walklog.R
 import com.example.walklog.data.AppContainer
 import com.example.walklog.feature.auth.login.AppStart
+import com.example.walklog.ui.components.NavTab
+import com.example.walklog.ui.components.WalkLogIcons
 import com.example.walklog.ui.components.WalkLogNavBar
+import com.example.walklog.ui.components.WalkLogToastHost
+import com.example.walklog.ui.components.rememberWalkLogToastState
 import com.example.walklog.ui.theme.WalkLogTheme
 
 /**
@@ -34,6 +43,23 @@ fun WalkLogApp(container: AppContainer, start: AppStart) {
     val tab = navTabFor(route)
     val dark = route == WalkLogRoutes.MAP
     val window = LocalActivity.current?.window
+    val appToast = rememberWalkLogToastState()
+    val followRepository = container.followRepository
+    val follow by followRepository.session.collectAsStateWithLifecycle()
+    // 따라 걷기 위치는 앱이 앞에 있는 동안만 받는다. 뒤에서 이어 받으려면 포그라운드 서비스가 필요하다
+    LifecycleStartEffect(followRepository) {
+        followRepository.setForeground(true)
+        onStopOrDispose { followRepository.setForeground(false) }
+    }
+    // 따라 걷기 화면 밖(홈 등)에서 도착하면 여기서 알리고 끝낸다. 화면 안이면 화면이 도착 움직임 뒤에 알린다
+    val finished = stringResource(R.string.walk_follow_finished)
+    val arrivedCourse = follow?.takeIf { it.arrived }?.courseId
+    LaunchedEffect(arrivedCourse, route) {
+        if (arrivedCourse != null && route != WalkLogRoutes.FOLLOW) {
+            appToast.show(finished, WalkLogIcons.Check)
+            followRepository.end(arrivedCourse)
+        }
+    }
     SideEffect {
         if (window != null) {
             val controller = WindowCompat.getInsetsController(window, window.decorView)
@@ -53,18 +79,31 @@ fun WalkLogApp(container: AppContainer, start: AppStart) {
             modifier = Modifier.fillMaxSize(),
             startDestination = startDestination,
             startOnboardingStep = startOnboardingStep,
+            appToast = appToast,
         )
         if (tab != null) {
             WalkLogNavBar(
                 selected = tab,
-                onSelect = { navController.navigateToTab(it) },
+                onSelect = { selected ->
+                    val walkingCourse = follow?.takeIf { it.walking }?.courseId
+                    if (selected == NavTab.MAP && walkingCourse != null) navController.openFollow(walkingCourse)
+                    else navController.navigateToTab(selected)
+                },
                 light = usesLightNavBar(route),
+                walkingTab = if (follow?.walking == true) NavTab.MAP else null,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
                     .padding(bottom = WalkLogTheme.sizes.navBarBottom),
             )
         }
+        WalkLogToastHost(
+            state = appToast,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = WalkLogTheme.sizes.run { navBarItemHeight + navBarPadding * 2 + navBarBottom } + WalkLogTheme.spacing.s12),
+        )
     }
 }
 

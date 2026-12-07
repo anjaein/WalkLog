@@ -33,6 +33,12 @@ data class WalkLogMotion(
     // 좋아요 · 저장처럼 아이콘만 있는 버튼은 더 또렷하게 줄인다
     val pressScaleIcon: Float = 0.9f,
     val toastVisibleMillis: Long = 2_000L,
+    // 따라 걷기 도착: 끝점이 커졌다 돌아오는 시간, 그 뒤 지도로 돌아가기까지
+    val arrivePulse: Int = 600,
+    val arrivePulsePeak: Int = 240,
+    val arriveLeaveMillis: Long = 700L,
+    // 따라 걷기 사진 카드를 막 만졌으면 이 시간 동안 다음 사진으로 저절로 넘기지 않는다
+    val followSliderHoldMillis: Long = 2_500L,
 )
 
 /** 기기 설정의 '애니메이션 삭제(움직임 줄이기)'가 켜져 있으면 true. 미리보기에서도 멈춘 그림을 보여 주려고 true. */
