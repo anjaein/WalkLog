@@ -34,12 +34,32 @@ class DefaultFollowRepository(
     private var collection: Job? = null
     private var locationAllowed = false
     private var foreground = false
+    private var sessionUserId: String? = null
+
+    init {
+        // 앱 범위라 로그아웃 · 계정 전환으로는 저절로 끝나지 않는다. 남겨 두면 온보딩에서도 위치를 받고, 다음 계정 홈에 앞 계정의 따라 걷기가 뜬다
+        scope.launch {
+            try {
+                authRepository.currentUserId.collect { userId ->
+                    if (mutableSession.value != null && userId != sessionUserId) {
+                        stop()
+                        mutableSession.value = null
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // 로그인 상태를 더는 못 받으면 지금 따라 걷기는 그대로 둔다. 앱 범위 스코프라 여기서 던지면 앱이 죽는다
+            }
+        }
+    }
 
     override fun open(courseId: String) {
         val current = mutableSession.value
         if (current?.courseId == courseId && current.walking) return
         stop()
         locationAllowed = false
+        sessionUserId = authRepository.currentUserIdNow()
         mutableSession.value = FollowSession(courseId)
         loading = scope.launch { load(courseId) }
     }
@@ -75,7 +95,7 @@ class DefaultFollowRepository(
                 updateIfCurrent(courseId) { it.copy(status = FollowStatus.MISSING) }
                 return
             }
-            val mine = isMyLog(log.authorId, authRepository.currentUserIdNow())
+            val mine = isMyLog(log.authorId, sessionUserId)
             updateIfCurrent(courseId) { it.copy(status = FollowStatus.READY, log = log, course = course, mine = mine) }
             refreshLocation()
         } catch (e: CancellationException) {

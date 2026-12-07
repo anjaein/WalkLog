@@ -34,6 +34,7 @@ data class FollowSession(
 /**
  * 앱 전체에 하나뿐인 따라 걷기. 따라 걷기 화면을 떠나 다른 탭에 가도 이어지고, 홈 위젯 · 냅바 점도 이것을 본다.
  * 위치는 [allowLocation] 뒤, 앱이 앞에 있는 동안만 받는다. 도착하면 위치 받기를 멈추고, [end] 까지 도착한 채로 남는다.
+ * 로그아웃하거나 다른 계정으로 바뀌면 [end] 없이도 끝난다.
  */
 interface FollowRepository {
     /** 따라 걷지 않으면 null. */
