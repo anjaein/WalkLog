@@ -1,6 +1,7 @@
 package com.example.walklog.ui.navigation
 
 import android.os.Build
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
@@ -10,8 +11,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
+import androidx.navigation.compose.DefaultNavTransitions
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
@@ -92,7 +95,19 @@ fun WalkLogNavHost(
         go(if (isMine) WalkLogRoutes.log(course.log.id) else WalkLogRoutes.post(course.log.id))
     }
 
-    NavHost(navController = navController, startDestination = startDestination, modifier = modifier) {
+    NavHost(
+        navController = navController,
+        startDestination = startDestination,
+        modifier = modifier,
+        enterTransition = { if (isTabSwitch()) EnterTransition.None else DefaultNavTransitions.enterTransition(this) },
+        exitTransition = { if (isTabSwitch()) ExitTransition.None else DefaultNavTransitions.exitTransition(this) },
+        predictivePopEnterTransition = { edge ->
+            if (isTabSwitch()) EnterTransition.None else DefaultNavTransitions.predictivePopEnterTransition(this, edge)
+        },
+        predictivePopExitTransition = { edge ->
+            if (isTabSwitch()) ExitTransition.None else DefaultNavTransitions.predictivePopExitTransition(this, edge)
+        },
+    ) {
         // ── 온보딩 (feature/auth) ──────────────────────────
         composable(
             route = WalkLogRoutes.ONBOARDING,
@@ -431,6 +446,16 @@ private fun LogDetailDestination(navController: NavHostController, logId: String
 private fun photoArgument() = navArgument(ARG_PHOTO) {
     type = NavType.IntType
     defaultValue = 0
+}
+
+/**
+ * 냅바가 보이는 화면끼리 다른 탭으로 옮기는 이동(냅바 탭 누르기, 다른 탭으로 돌아가는 뒤로 가기).
+ * 프로토타입처럼 탭 전환은 페이드 없이 즉시 바뀌고, 같은 탭 안 이동이나 상세 · 설정 같은 화면은 기본 전환을 그대로 쓴다.
+ */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.isTabSwitch(): Boolean {
+    val from = navTabFor(initialState.destination.route) ?: return false
+    val to = navTabFor(targetState.destination.route) ?: return false
+    return from != to
 }
 
 /**
