@@ -235,7 +235,7 @@ private fun PermissionCard(
                         modifier = Modifier.offset(x = spacing.s32 + spacing.s16, y = spacing.s6).rotate(PHOTO_FRONT_TILT),
                     )
                 }
-                else -> PermissionTile(kind.icon(), kind.tileColor(), kind.tileTilt())
+                OtherPermission.NOTIFICATIONS -> PermissionTile(WalkLogIcons.Bell, colors.lemon, TILE_TILT_NOTIFICATIONS)
             }
         }
         Column(
@@ -288,41 +288,16 @@ private fun PermissionTile(icon: ImageVector, color: Color, tilt: Float) {
 }
 
 private fun OtherPermission.titleRes(): Int = when (this) {
-    OtherPermission.ACTIVITY -> R.string.onboarding_perm_activity
     OtherPermission.PHOTOS -> R.string.onboarding_perm_photos
-    OtherPermission.CAMERA -> R.string.onboarding_perm_camera
     OtherPermission.NOTIFICATIONS -> R.string.onboarding_perm_notifications
 }
 
 private fun OtherPermission.descriptionRes(): Int = when (this) {
-    OtherPermission.ACTIVITY -> R.string.onboarding_perm_activity_desc
     OtherPermission.PHOTOS -> R.string.onboarding_perm_photos_desc
-    OtherPermission.CAMERA -> R.string.onboarding_perm_camera_desc
     OtherPermission.NOTIFICATIONS -> R.string.onboarding_perm_notifications_desc
 }
 
-private fun OtherPermission.icon(): ImageVector = when (this) {
-    OtherPermission.ACTIVITY -> WalkLogIcons.Footprints
-    OtherPermission.CAMERA -> WalkLogIcons.Camera
-    else -> WalkLogIcons.Bell
-}
-
-@Composable
-private fun OtherPermission.tileColor(): Color = when (this) {
-    OtherPermission.ACTIVITY -> WalkLogTheme.colors.tomato
-    OtherPermission.CAMERA -> WalkLogTheme.colors.mint
-    else -> WalkLogTheme.colors.lemon
-}
-
-private fun OtherPermission.tileTilt(): Float = when (this) {
-    OtherPermission.ACTIVITY -> TILE_TILT_ACTIVITY
-    OtherPermission.CAMERA -> TILE_TILT_CAMERA
-    else -> TILE_TILT_NOTIFICATIONS
-}
-
 // 피그마 793:5145 기울기
-private const val TILE_TILT_ACTIVITY = 7f
-private const val TILE_TILT_CAMERA = -6f
 private const val TILE_TILT_NOTIFICATIONS = 5f
 private const val PHOTO_BACK_TILT = 9f
 private const val PHOTO_FRONT_TILT = -7f
@@ -332,8 +307,8 @@ private const val PHOTO_FRONT_TILT = -7f
 private fun OtherPermissionsScreenPreview() {
     WalkLogTheme {
         OtherPermissionsScreen(
-            selected = setOf(OtherPermission.CAMERA),
-            granted = setOf(OtherPermission.ACTIVITY),
+            selected = setOf(OtherPermission.NOTIFICATIONS),
+            granted = setOf(OtherPermission.PHOTOS),
             allowEnabled = true,
             busy = false,
             onToggle = {},

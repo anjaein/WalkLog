@@ -5,16 +5,13 @@ import android.annotation.SuppressLint
 import android.os.Build
 import com.example.walklog.data.permission.LocationAccess
 
-/** ⑥에서 묻는 권한. 순서가 곧 묻는 순서다(신체 활동 → 사진 → 카메라 → 알림, 개발 메모 795:5493). */
-enum class OtherPermission { ACTIVITY, PHOTOS, CAMERA, NOTIFICATIONS }
+/** ⑥에서 묻는 권한. 순서가 곧 묻는 순서다(사진 → 알림). */
+enum class OtherPermission { PHOTOS, NOTIFICATIONS }
 
 /** 이 OS 버전에서 [OtherPermission]을 받으려고 한 번에 물을 런타임 권한. 이 버전에는 물을 것이 없으면 빈 목록. */
 // 버전은 Build.VERSION.SDK_INT 대신 받은 sdkInt 로 가리므로 Lint 가 알아보지 못한다
 @SuppressLint("InlinedApi")
 internal fun OtherPermission.runtimePermissions(sdkInt: Int): List<String> = when (this) {
-    // 9 이하는 신체 활동이 설치 때 주는 권한이라 물을 것이 없다
-    OtherPermission.ACTIVITY ->
-        if (sdkInt >= Build.VERSION_CODES.Q) listOf(Manifest.permission.ACTIVITY_RECOGNITION) else emptyList()
     OtherPermission.PHOTOS -> when {
         // 14부터는 '일부 사진만 허용'도 고를 수 있어서, 그 결과를 받으려면 둘을 같이 묻는다
         sdkInt >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE ->
@@ -22,7 +19,6 @@ internal fun OtherPermission.runtimePermissions(sdkInt: Int): List<String> = whe
         sdkInt >= Build.VERSION_CODES.TIRAMISU -> listOf(Manifest.permission.READ_MEDIA_IMAGES)
         else -> listOf(Manifest.permission.READ_EXTERNAL_STORAGE)
     }
-    OtherPermission.CAMERA -> listOf(Manifest.permission.CAMERA)
     // 12 이하는 알림 권한이 따로 없다
     OtherPermission.NOTIFICATIONS ->
         if (sdkInt >= Build.VERSION_CODES.TIRAMISU) listOf(Manifest.permission.POST_NOTIFICATIONS) else emptyList()
