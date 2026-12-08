@@ -81,7 +81,7 @@ class DefaultAppContainer(context: Context) : AppContainer {
         FirebaseAuthRepository(
             Firebase.auth,
             AccountDataCleaner(Firebase.firestore, logRepository, likeRepository, saveRepository, photoRepository, searchHistoryRepository),
-        )
+        ) { walkRecordingRepository }
     }
     override val googleIdTokenProvider: GoogleIdTokenProvider by lazy {
         CredentialManagerGoogleIdTokenProvider(appContext.getString(R.string.default_web_client_id))

@@ -4,6 +4,7 @@ import com.example.walklog.data.PermissionDeniedException
 import com.example.walklog.data.RecentLoginRequiredException
 import com.example.walklog.data.log.finishEvenIfCancelled
 import com.example.walklog.data.mapDataErrors
+import com.example.walklog.data.recording.WalkRecordingRepository
 import com.example.walklog.data.suspendRunCatching
 import com.google.firebase.auth.AuthResult
 import com.google.firebase.auth.FirebaseAuth
@@ -18,6 +19,8 @@ import kotlinx.coroutines.tasks.await
 class FirebaseAuthRepository(
     private val auth: FirebaseAuth,
     private val accountDataCleaner: AccountDataCleaner,
+    // 기록 저장소는 처음 쓸 때 만들어지도록 로그아웃할 때에만 꺼낸다
+    private val walkRecordings: () -> WalkRecordingRepository,
 ) : AuthRepository {
 
     override val currentUserId: Flow<String?> = callbackFlow {
@@ -50,7 +53,9 @@ class FirebaseAuthRepository(
     }
 
     override fun signOut() {
+        val wasSignedIn = auth.currentUser != null
         auth.signOut()
+        if (wasSignedIn) walkRecordings().stopAndClear()
     }
 
     override suspend fun deleteAccount(): Result<Unit> = suspendRunCatching {
@@ -65,6 +70,7 @@ class FirebaseAuthRepository(
             accountDataCleaner.deleteProfile(user.uid)
             user.delete().await()
             accountDataCleaner.clearLocalData()
+            walkRecordings().stopAndClear()
         }
     }
 

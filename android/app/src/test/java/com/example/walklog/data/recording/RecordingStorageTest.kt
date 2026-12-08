@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -165,6 +166,58 @@ class RecordingStorageTest {
             setOf("2026-12-07", "2026-12-08", "2026-12-20", "notes"),
             root.listFiles().orEmpty().map { it.name }.toSet(),
         )
+    }
+
+    @Test
+    fun deleteAllDays_removesEveryDayWithPointsAndPhotos() {
+        listOf("2026-12-07", "2026-12-08").forEach { key ->
+            storage.writePhotos(key, listOf(StoredPhoto("content://photo/$key", null, null, null)))
+        }
+        storage.openPointAppender("2026-12-08").use { it.append(RoutePoint(37.556, 126.901, 1_000L, segment = 0)) }
+        File(root, "notes").mkdirs()
+
+        val released = storage.deleteAllDays()
+
+        assertEquals(setOf("content://photo/2026-12-07", "content://photo/2026-12-08"), released.map { it.uri }.toSet())
+        assertEquals(setOf("notes"), root.listFiles().orEmpty().map { it.name }.toSet())
+        assertTrue(storage.read("2026-12-08").points.isEmpty())
+    }
+
+    @Test
+    fun clearPending_staysUntilEveryDayIsDeleted() {
+        val storage = RecordingStorage(File(folder.root, "fresh"))
+        storage.markClearPending()
+        assertTrue(storage.isClearPending())
+        storage.openPointAppender("2026-12-08").use { it.append(RoutePoint(37.556, 126.901, 1_000L, segment = 0)) }
+
+        storage.deleteAllDays()
+
+        assertFalse(storage.isClearPending())
+        assertTrue(storage.read("2026-12-08").points.isEmpty())
+    }
+
+    @Test
+    fun clearPending_isNotADayAndSurvivesFailedDelete() {
+        storage.openPointAppender("2026-12-08").use { it.append(RoutePoint(37.556, 126.901, 1_000L, segment = 0)) }
+        storage.markClearPending()
+        val day = File(root, "2026-12-08")
+        day.setWritable(false)
+        try {
+            // root 로 돌면 쓰기 막기가 듣지 않아 지우기가 실패하지 않는다
+            assumeFalse(day.canWrite())
+
+            storage.deleteAllDays()
+
+            assertTrue(storage.isClearPending())
+            assertTrue(day.isDirectory)
+        } finally {
+            day.setWritable(true)
+        }
+
+        storage.deleteAllDays()
+
+        assertFalse(storage.isClearPending())
+        assertTrue(root.listFiles().orEmpty().isEmpty())
     }
 
     @Test
