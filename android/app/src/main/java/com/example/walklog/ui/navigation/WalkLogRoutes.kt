@@ -46,7 +46,14 @@ object WalkLogRoutes {
     // 로그 상세는 사진을 인스타 스토리처럼 한 장씩 넘겨 본다. photo는 몇 번째 사진(0부터)부터 열지다.
     const val LOG = "log/{$ARG_LOG_ID}?$ARG_PHOTO={$ARG_PHOTO}"
     fun log(logId: String, photo: Int = 0) = "log/$logId?$ARG_PHOTO=$photo"
-    const val RECORD_TIME = "record/time"
+
+    // day가 yesterday면 어제 기록에서, 없거나 today면 오늘 기록에서 로그를 남긴다
+    const val ARG_DAY = "day"
+    const val RECORD_DAY_TODAY = "today"
+    const val RECORD_DAY_YESTERDAY = "yesterday"
+    const val RECORD_TIME = "record/time?$ARG_DAY={$ARG_DAY}"
+    fun recordTime(yesterday: Boolean = false) =
+        if (yesterday) "record/time?$ARG_DAY=$RECORD_DAY_YESTERDAY" else "record/time"
 
     // edit에 로그 id가 있으면 로그 수정, 없으면 새 로그 남기기
     const val RECORD_COURSE = "record/course?edit={$ARG_LOG_ID}"
@@ -54,6 +61,7 @@ object WalkLogRoutes {
         if (editLogId == null) "record/course" else "record/course?edit=$editLogId"
     const val RECORD_DONE = "record/done/{$ARG_LOG_ID}"
     fun recordDone(logId: String) = "record/done/$logId"
+    const val TODAY_LOG = "record/today"
 
     // 지도 탭 (feature/photomap)
     const val MAP = "map"

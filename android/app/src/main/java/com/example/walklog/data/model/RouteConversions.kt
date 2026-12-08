@@ -28,6 +28,10 @@ fun List<RoutePoint>.toGeoSegments(): List<List<GeoPoint>> =
         .map { segment -> segment.mapNotNull(RoutePoint::toGeoPoint) }
         .filter { it.isNotEmpty() }
 
+/** segment 값 순서로 구간을 나눈다. 좌표 · 시각이 잘못된 점은 뺀다. 튐은 거르지 않는다. */
+fun List<RoutePoint>.toGpsSegments(): List<List<GpsPoint>> =
+    groupBy(RoutePoint::segment).toSortedMap().values.map { segment -> segment.mapNotNull(RoutePoint::toGpsPoint) }
+
 fun WalkRoute.toLogRoute(): List<RoutePoint> = segments.flatMapIndexed { index, segment ->
     segment.map { RoutePoint(it.position.latitude, it.position.longitude, it.timestampMillis, index) }
 }

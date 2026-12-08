@@ -152,8 +152,6 @@
 
     <!-- 홈 -->
     <string name="home_today">오늘</string>
-    <string name="home_today_title">오늘의 산책</string>
-    <string name="home_today_action">오늘의 로그 남기기</string>
     <string name="home_following">따라 걷는 중</string>
     <string name="home_following_author">\@%1$s 님의 로그</string>
     <string name="home_following_remaining">분 남음</string>
@@ -246,15 +244,9 @@
     <string name="walk_map_mine">다시 걷기</string>
     <string name="walk_map_my_location">내 위치</string>
     <string name="walk_map_sign_in">로그인하면 내 기록과 저장한 코스를 볼 수 있어요.</string>
-    <string name="walk_record_start_prompt">걷기 시작을 누르면 GPS 기록을 남길 수 있어요.</string>
-    <string name="walk_record_waiting">GPS 위치를 기다리고 있어요.</string>
     <string name="walk_record_active">산책 경로를 기록하고 있어요.</string>
-    <string name="walk_record_trim_prompt">산책 로그에 남길 시간 구간을 골라 주세요.</string>
-    <string name="walk_record_start">걷기 시작</string>
     <string name="walk_record_stop">기록 멈추기</string>
-    <string name="walk_record_resume">기록 이어가기</string>
-    <string name="walk_record_range">%1$s ~ %2$s</string>
-    <string name="walk_record_summary">%1$.2f km · %2$d분 %3$d초</string>
+    <string name="walk_record_range">%1$s – %2$s</string>
     <string name="walk_record_title">제목</string>
     <string name="walk_record_place">장소</string>
     <string name="walk_record_text">설명</string>
@@ -267,11 +259,6 @@
     <string name="walk_record_photo_title">사진 제목</string>
     <string name="walk_record_photo_note">사진 설명</string>
     <string name="walk_record_remove_photo">사진 빼기</string>
-    <string name="walk_record_unplaced_photos">경로의 핀에 연결되지 않은 사진이 %1$d장 있어요.</string>
-    <string name="walk_record_unplaced_reason">촬영 위치·시각이 없거나 선택한 경로 밖인 사진은 핀에 표시되지 않아요. 사진은 로그에 함께 저장돼요.</string>
-    <string name="walk_record_no_pin">핀 없음</string>
-    <string name="walk_record_inspect_route">코스를 누르면 지나간 시각을 볼 수 있어요.</string>
-    <string name="walk_record_route_time">지나간 시각 %1$s</string>
     <string name="walk_record_photo_limit">한 로그에는 사진을 12장까지 넣을 수 있어요.</string>
     <string name="walk_record_photo_metadata">일부 사진에서 촬영 정보를 읽을 수 없었어요.</string>
     <string name="walk_record_photo_upload_failed">사진을 올리지 못했어요. 사진을 열 수 있는지 확인해 주세요.</string>
@@ -285,6 +272,7 @@
     <string name="walk_map_simulated">모의 지도</string>
     <string name="walk_map_today_log">오늘의 로그</string>
     <string name="walk_map_today_summary">%1$d분 걸음 · 사진 %2$d</string>
+    <string name="walk_map_today_summary_hours">%1$d시간 %2$d분 걸음 · 사진 %3$d</string>
     <string name="walk_map_group_position">%1$s · %2$s</string>
     <string name="walk_map_group_count">%1$d / %2$d</string>
     <string name="walk_map_course_meta">%1$.1fkm · %2$d분</string>
@@ -308,12 +296,16 @@
     <string name="walk_time_start">시작</string>
     <string name="walk_time_end">끝</string>
     <string name="walk_record_step">%1$d / 3</string>
-    <string name="walk_record_course_tab">코스</string>
     <string name="walk_record_photos_tab">사진 %1$d</string>
     <string name="walk_record_write_summary">%1$s · 사진 %2$d</string>
     <string name="walk_record_add_place">장소 추가</string>
     <string name="walk_record_add">추가</string>
     <string name="walk_record_visibility">공개 범위</string>
+    <string name="walk_record_fix_hours">고치기</string>
+    <string name="walk_record_place_search">주소로 찾기</string>
+    <string name="walk_record_place_hint">사진을 찍은 곳을 코스 위에 눌러요</string>
+    <string name="walk_record_place_put">이 자리에 사진 넣기</string>
+    <string name="walk_record_photos_added">사진 %1$d장을 넣었어요</string>
 
     <!-- 로그 메뉴 -->
     <string name="log_menu_label">로그 메뉴</string>
@@ -434,4 +426,38 @@
     <string name="onboarding_perm_ready_body">이제 걸으면 길이 그려져요.</string>
     <string name="onboarding_perm_ready_first_course">첫 코스</string>
     <string name="onboarding_perm_ready_first_course_en" translatable="false">your first walk</string>
+    <string name="walk_record_channel">산책 기록</string>
+    <string name="walk_record_notification_minutes">%1$.1f km · %2$d분</string>
+    <string name="walk_record_notification_hours">%1$.1f km · %2$d시간 %3$d분</string>
+    <string name="walk_record_photo_save_failed">사진을 넣지 못했어요. 다시 시도해 주세요.</string>
+    <string name="walk_time_hour_unit">시</string>
+    <string name="walk_time_hour">%1$d시</string>
+    <string name="walk_record_stats">%1$d분 · %2$.1fkm</string>
+    <string name="today_log_yesterday">어제</string>
+    <string name="today_log_register_yesterday">어제 거 등록하기</string>
+    <string name="today_log_register">등록하기</string>
+    <string name="today_log_empty">오늘은 아직 기록이 없어요.</string>
+    <string name="home_walking">걷는 중</string>
+    <string name="walk_hours_unit">시간</string>
+    <string name="today_log_km_value" translatable="false">%1$.1f</string>
+    <string name="today_log_record">오늘 로그를 기록할래요</string>
+    <string name="today_log_yesterday_empty">어제는 기록이 없어요.</string>
+    <string name="recording_stop_title">기록을 멈출까요?</string>
+    <string name="recording_stop_body">지금까지 걸은 길은 오늘의 로그에 남아요.</string>
+    <string name="recording_stop_confirm">멈추기</string>
+    <string name="recording_location_denied">산책을 기록하려면 정확한 위치 권한이 필요해요.</string>
+    <string name="recording_open_settings">설정 열기</string>
+    <string name="walk_map_today_empty">아직 걸은 기록이 없어요</string>
+    <string name="walk_record_pick_near">이 시각 즈음</string>
+    <string name="walk_record_pick_near_range" translatable="false">%1$s – %2$s</string>
+    <string name="walk_record_pick_day_today">%1$d월 %2$d일 · 오늘</string>
+    <string name="walk_record_pick_day_yesterday">%1$d월 %2$d일 · 어제</string>
+    <string name="walk_record_pick_none">사진을 골라요</string>
+    <string name="walk_record_pick_add">%1$d장 넣기</string>
+    <string name="walk_record_address">주소</string>
+    <string name="walk_record_address_sort">코스에서 가까운 순</string>
+    <string name="walk_record_address_meters">코스까지 %1$sm</string>
+    <string name="walk_record_address_km">코스까지 %1$skm</string>
+    <string name="walk_record_address_too_far">코스에서 너무 멀어요. 코스 근처 주소를 골라요</string>
+    <string name="walk_record_address_empty">코스 근처에서 찾지 못했어요. 지도를 눌러 직접 정해요.</string>
 </resources>

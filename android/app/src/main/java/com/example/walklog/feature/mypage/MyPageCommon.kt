@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -159,6 +160,8 @@ internal fun MessageState(
     actionLabel: String? = null,
     onAction: () -> Unit = {},
     actionStyle: PillStyle = PillStyle.INK,
+    actionTrailingIcon: ImageVector? = WalkLogIcons.ChevronRight,
+    actionModifier: Modifier = Modifier,
 ) {
     val spacing = WalkLogTheme.spacing
     Column(
@@ -177,9 +180,14 @@ internal fun MessageState(
             PillButton(
                 text = actionLabel,
                 onClick = onAction,
+                modifier = actionModifier,
                 size = PillSize.SMALL,
                 style = actionStyle,
-                trailingIcon = WalkLogIcons.ChevronRight,
+                trailingIcon = actionTrailingIcon,
+                // 빈 화면 알약 뒤 화살표는 작게 붙이고 끝 여백을 줄인다 (프로토타입 .h-empty-cta)
+                iconSize = WalkLogTheme.sizes.iconTiny,
+                iconGap = spacing.s2,
+                endPadding = if (actionTrailingIcon != null) spacing.s12 else null,
             )
         }
     }

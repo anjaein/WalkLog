@@ -44,6 +44,10 @@ import com.example.walklog.data.map.WalkMapPin
 import com.example.walklog.data.model.WalkLog
 import com.example.walklog.data.model.photoFor
 import com.example.walklog.domain.SharedCourse
+import com.example.walklog.feature.record.RecordPanel
+import com.example.walklog.feature.record.RecordingAction
+import com.example.walklog.feature.record.rememberStopRecordingConfirm
+import com.example.walklog.feature.record.rememberTodayLogSource
 import com.example.walklog.ui.components.*
 import com.example.walklog.feature.discover.detail.sheetSettleTarget
 import com.example.walklog.ui.components.SheetHandle
@@ -56,11 +60,12 @@ internal fun MapScreen(
     fixedLog: Boolean,
     onBack: (() -> Unit)?,
     onToggleMap: (Boolean) -> Unit,
-    onStartRecord: () -> Unit,
+    onOpenTodayLog: () -> Unit,
     onFollow: (String) -> Unit,
     onViewLog: (MapCourse) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val recording by viewModel.recording.collectAsStateWithLifecycle()
     val location by viewModel.location.collectAsStateWithLifecycle()
     val selection by viewModel.selection.collectAsStateWithLifecycle()
     val colors = WalkLogTheme.colors
@@ -80,16 +85,40 @@ internal fun MapScreen(
     var activePin by rememberSaveable(selected?.log?.id) { mutableStateOf<Int?>(null) }
     var expanded by rememberSaveable { mutableStateOf(true) }
     val locate = rememberLocationPermissionRequest(
-        precise = false, onGranted = viewModel::locate, onDenied = viewModel::locationDenied,
+        precise = false, onGranted = viewModel::locate, onDenied = { viewModel.locationDenied() },
     )
+    val confirmStop = rememberStopRecordingConfirm(viewModel::stopRecording)
+    val onTodayAction: () -> Unit = {
+        when (recording.action) {
+            RecordingAction.STOP -> confirmStop()
+            RecordingAction.TODAY_LOG -> onOpenTodayLog()
+        }
+    }
     val error = when {
         state.loadFailed -> R.string.walk_course_load_failed
         selected == null && !state.loading -> R.string.walk_course_empty
         else -> null
     }
+    // 기록 중 지도는 기록할 때만 그려서, 그 안에 두면 프로세스가 다시 살아난 뒤 다음 기록에서 예전 판이 혼자 열린다
+    var placePanel by rememberSaveable { mutableStateOf(RecordPanel.NONE) }
+    var placeTime by rememberSaveable { mutableStateOf<Long?>(null) }
+    LaunchedEffect(recording.recording) {
+        if (!recording.recording) {
+            placePanel = RecordPanel.NONE
+            placeTime = null
+        }
+    }
+    if (recording.recording && !fixedLog) {
+        MapRecordingScreen(
+            recording, confirmStop, viewModel::addRecordedPhotos, viewModel::addPlacedPhotos, viewModel::removeRecordedPhoto,
+            viewModel::moveRecordedPhotos, placePanel, { placePanel = it }, placeTime, { placeTime = it },
+        )
+        return
+    }
     if (!showMap) {
         MapDialScreen(
-            state, candidates, index, error, onToggleMap, viewModel::selectCourse, viewModel::retry, onStartRecord, onFollow,
+            state, candidates, index, error, onToggleMap, viewModel::selectCourse, viewModel::retry,
+            onOpenTodayLog, onFollow,
         )
         return
     }
@@ -117,14 +146,11 @@ internal fun MapScreen(
         CollapsibleMapSheet(
             expanded, { expanded = it }, R.string.walk_map_sheet_label, Modifier.align(Alignment.BottomCenter),
             head = {
-                Row(Modifier.fillMaxWidth().padding(horizontal = spacing.gutter), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.s4)) {
-                        Text(stringResource(R.string.walk_map_today), style = type.subhead)
-                        Text(stringResource(R.string.walk_map_today_summary, state.todayMinutes, state.todayPhotos),
-                            style = type.caption, color = colors.inkSecondary)
-                    }
-                    PillButton(stringResource(R.string.walk_map_today_log), onStartRecord, size = PillSize.SMALL,
-                        style = PillStyle.TOMATO, trailingIcon = WalkLogIcons.ChevronRight)
+                MapTodayRow(
+                    if (recording.walkedToday) todaySummary(recording) else stringResource(R.string.walk_map_today_empty),
+                    empty = !recording.walkedToday,
+                ) {
+                    TodayLogPill(recording.action, onTodayAction)
                 }
             },
         ) {
@@ -190,6 +216,37 @@ internal fun MapScreen(
                     Modifier.size(WalkLogTheme.sizes.iconSmall), tint = colors.ink)
             }
         }
+    }
+}
+
+/** 시트 첫 줄: 오늘 걸은 요약과 오른쪽 알약. [empty]면 요약 대신 '아직 걸은 기록이 없어요'를 조금 크게 쓴다 (.mp-today-sub t-label). */
+@Composable
+internal fun MapTodayRow(summary: String, empty: Boolean = false, action: @Composable () -> Unit) {
+    val spacing = WalkLogTheme.spacing
+    val colors = WalkLogTheme.colors
+    val type = WalkLogTheme.typography
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = spacing.gutter),
+        horizontalArrangement = Arrangement.spacedBy(spacing.s12), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.s6)) {
+            Text(stringResource(R.string.walk_map_today), style = type.subhead, color = colors.ink)
+            if (empty) Text(summary, style = type.label, color = colors.inkSecondary)
+            else Text(summary.withStyledNumbers(type.numberMeta.toSpanStyle().copy(color = colors.ink)),
+                style = type.caption, color = colors.inkSecondary)
+        }
+        action()
+    }
+}
+
+@Composable
+internal fun TodayLogPill(action: RecordingAction, onClick: () -> Unit) {
+    val todayLog = rememberTodayLogSource()
+    when (action) {
+        RecordingAction.STOP -> PillButton(stringResource(R.string.walk_record_stop), onClick, size = PillSize.SMALL, style = PillStyle.INK)
+        RecordingAction.TODAY_LOG -> PillButton(stringResource(R.string.walk_map_today_log), { todayLog.mark(); onClick() }, todayLog.modifier, size = PillSize.SMALL,
+            style = PillStyle.TOMATO, trailingIcon = WalkLogIcons.ChevronRight, iconSize = WalkLogTheme.sizes.iconXSmall,
+            iconGap = WalkLogTheme.spacing.s2, endPadding = WalkLogTheme.spacing.s12)
     }
 }
 
@@ -263,9 +320,9 @@ internal fun MapBottomSheet(
                     onClickLabel = stringResource(handleLabel), onClick = onHandle,
                 ),
             ),
-            contentAlignment = Alignment.Center,
+            contentAlignment = Alignment.TopCenter,
         ) {
-            SheetHandle()
+            SheetHandle(Modifier.padding(top = WalkMapDimensions.sheetHandleTop))
         }
         content()
     }

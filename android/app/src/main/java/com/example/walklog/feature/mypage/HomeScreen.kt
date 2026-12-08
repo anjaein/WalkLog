@@ -76,11 +76,14 @@ import com.example.walklog.R
 import com.example.walklog.data.model.User
 import com.example.walklog.ui.components.CircleIconButton
 import com.example.walklog.ui.components.CircleIconButtonStyle
+import com.example.walklog.ui.components.InkChip
 import com.example.walklog.ui.components.LOG_CARD_ASPECT
 import com.example.walklog.ui.components.LogCard
+import com.example.walklog.ui.components.RecordingGlyphLine
 import com.example.walklog.ui.components.WalkLogAvatar
 import com.example.walklog.ui.components.WalkLogIcons
 import com.example.walklog.ui.components.WalkLogPhoto
+import com.example.walklog.ui.theme.RecordingDimensions
 import com.example.walklog.domain.GeoPoint
 import com.example.walklog.domain.ShapePoint
 import com.example.walklog.domain.fitFollowProgressToBox
@@ -96,7 +99,7 @@ import kotlin.math.abs
 fun HomeRoute(
     onOpenProfileEdit: () -> Unit,
     onOpenSettings: () -> Unit,
-    onRecord: () -> Unit,
+    onOpenMap: () -> Unit,
     onOpenMyLogs: () -> Unit,
     onOpenArchive: () -> Unit,
     onOpenLog: (String) -> Unit,
@@ -105,7 +108,7 @@ fun HomeRoute(
     viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    HomeScreen(uiState, onOpenProfileEdit, onOpenSettings, onRecord, onOpenMyLogs, onOpenArchive, onOpenLog, onSignIn, onOpenFollow)
+    HomeScreen(uiState, onOpenProfileEdit, onOpenSettings, onOpenMap, onOpenMyLogs, onOpenArchive, onOpenLog, onSignIn, onOpenFollow)
 }
 
 @Composable
@@ -113,7 +116,7 @@ fun HomeScreen(
     uiState: HomeUiState,
     onOpenProfileEdit: () -> Unit,
     onOpenSettings: () -> Unit,
-    onRecord: () -> Unit,
+    onOpenMap: () -> Unit,
     onOpenMyLogs: () -> Unit,
     onOpenArchive: () -> Unit,
     onOpenLog: (String) -> Unit,
@@ -138,11 +141,12 @@ fun HomeScreen(
             is HomeUiState.Error -> ErrorState(uiState.messageRes, Modifier.padding(top = spacing.s32 * 4))
             is HomeUiState.Ready -> {
                 ProfileRow(uiState.user, onOpenProfileEdit, onOpenSettings)
-                val following = uiState.following
+                // 기록 중이면 기록 위젯이 먼저다. 기록을 멈추는 길이 이 위젯이라 따라 걷기 카드로 가리지 않는다
+                val following = uiState.following?.takeUnless { uiState.today.recording }
                 if (following != null) {
                     FollowingWidget(following) { onOpenFollow(following.courseId) }
                 } else {
-                    TodayWidget(uiState.user, onRecord)
+                    TodayWidget(uiState.today, onOpenMap)
                 }
                 Spacer(Modifier.height(spacing.s12))
                 Row(horizontalArrangement = Arrangement.spacedBy(spacing.s12)) {
@@ -198,37 +202,86 @@ private fun ProfileRow(user: User?, onOpenProfileEdit: () -> Unit, onOpenSetting
     }
 }
 
-/** 오늘 위젯. 걷는 중 표시(기록 중인 거리 · 시간)는 로그 남기기 기능이 생기면 이어 붙인다. */
+/**
+ * 오늘 위젯 (프로토타입 홈 todayWidget()). 기록 중이면 '● 걷는 중', 아니면 '오늘' 칩.
+ * 동 이름(기록 중에만 안다) · 오늘 걸은 분 · 미리 넣은 사진 수 · 오른쪽 오늘 길(없으면 속 빈 시작 원). 누르면 지도 탭으로 간다.
+ */
 @Composable
-private fun TodayWidget(user: User?, onRecord: () -> Unit) {
+private fun TodayWidget(today: HomeToday, onOpenMap: () -> Unit) {
     val spacing = WalkLogTheme.spacing
     val colors = WalkLogTheme.colors
-    Column(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
             .height(WalkLogTheme.sizes.todayWidgetHeight)
             .clip(WalkLogTheme.shapes.widget)
             .background(colors.tomato)
-            .clickable(role = Role.Button, onClick = onRecord)
-            .padding(spacing.s16),
+            .clickable(role = Role.Button, onClick = onOpenMap),
     ) {
-        Box(
-            modifier = Modifier
-                .background(colors.ink, WalkLogTheme.shapes.pill)
-                .padding(horizontal = spacing.s12, vertical = spacing.s6),
-        ) {
-            Text(stringResource(R.string.home_today), style = WalkLogTheme.typography.labelBold, color = colors.background)
+        if (today.route != null) {
+            RecordingGlyphLine(
+                route = today.route,
+                color = colors.ink,
+                strokeWidth = RecordingDimensions.widgetGlyphStroke,
+                startFill = colors.tomato,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = RecordingDimensions.widgetGlyphTop, end = spacing.s12)
+                    .size(
+                        minOf(maxWidth * RecordingDimensions.widgetGlyphWidthFraction, RecordingDimensions.widgetGlyphMaxWidth),
+                        RecordingDimensions.widgetGlyphHeight,
+                    ),
+            )
+        } else {
+            Box(
+                Modifier
+                    .offset(x = maxWidth * RecordingDimensions.widgetOriginLeftFraction, y = maxHeight / 2)
+                    .size(RecordingDimensions.widgetOrigin)
+                    .border(RecordingDimensions.widgetOriginBorder, colors.ink, WalkLogTheme.shapes.pill),
+            )
         }
-        Spacer(Modifier.height(spacing.s12))
-        Text(
-            user?.area?.takeIf { it.isNotBlank() } ?: stringResource(R.string.home_today_title),
-            style = WalkLogTheme.typography.title,
-            color = colors.ink,
-        )
-        Spacer(Modifier.weight(1f))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.s2)) {
-            Text(stringResource(R.string.home_today_action), style = WalkLogTheme.typography.subhead, color = colors.ink)
-            Icon(WalkLogIcons.ChevronRight, contentDescription = null, tint = colors.ink, modifier = Modifier.size(WalkLogTheme.sizes.iconSmall))
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(start = spacing.s16, top = spacing.s16, end = spacing.s16, bottom = spacing.s20),
+        ) {
+            if (today.recording) {
+                InkChip(stringResource(R.string.home_walking), dotColor = colors.tomato, pulse = true)
+            } else {
+                InkChip(stringResource(R.string.home_today))
+            }
+            today.placeName?.let { place ->
+                Spacer(Modifier.height(spacing.s12))
+                Text(
+                    place,
+                    style = WalkLogTheme.typography.title,
+                    color = colors.ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth(RecordingDimensions.widgetTitleWidthFraction),
+                )
+            }
+            Spacer(Modifier.weight(1f))
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(RecordingDimensions.widgetMetaGap)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(spacing.s4)) {
+                    Text(today.minutes.toString(), style = WalkLogTheme.typography.dotBig, color = colors.ink, modifier = Modifier.alignByBaseline())
+                    Text(
+                        stringResource(R.string.log_minutes_unit),
+                        style = WalkLogTheme.typography.label,
+                        color = colors.ink,
+                        modifier = Modifier.alignByBaseline(),
+                    )
+                }
+                // 분 숫자 줄 높이가 프로토타입(32)보다 4 커서, 바닥에서 2 더 띄워야 사진 수가 같은 자리에 온다
+                Row(
+                    modifier = Modifier.padding(bottom = spacing.s4),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(spacing.s4),
+                ) {
+                    Icon(WalkLogIcons.Camera, contentDescription = null, tint = colors.ink, modifier = Modifier.size(WalkLogTheme.sizes.iconTiny))
+                    Text(today.photoCount.toString(), style = WalkLogTheme.typography.dotStamp, color = colors.ink)
+                }
+            }
         }
     }
 }
@@ -808,5 +861,16 @@ private fun HomeScreenPreview() {
 private fun HomeScreenEmptyPreview() {
     WalkLogTheme {
         HomeScreen(HomeUiState.Ready(PreviewMe, emptyList(), savedCount = 0), {}, {}, {}, {}, {}, {}, {}, {})
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun HomeScreenWalkingPreview() {
+    WalkLogTheme {
+        HomeScreen(
+            HomeUiState.Ready(PreviewMe, PreviewLogs, savedCount = 11, today = HomeToday(recording = true, placeName = "망원동", minutes = 38, photoCount = 3)),
+            {}, {}, {}, {}, {}, {}, {}, {},
+        )
     }
 }

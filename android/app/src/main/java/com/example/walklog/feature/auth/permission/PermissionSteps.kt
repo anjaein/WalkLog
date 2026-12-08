@@ -4,6 +4,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.os.Build
 import com.example.walklog.data.permission.LocationAccess
+import com.example.walklog.data.photo.mediaLocationPermissions
 
 /** ⑥에서 묻는 권한. 순서가 곧 묻는 순서다(사진 → 알림). */
 enum class OtherPermission { PHOTOS, NOTIFICATIONS }
@@ -23,6 +24,10 @@ internal fun OtherPermission.runtimePermissions(sdkInt: Int): List<String> = whe
     OtherPermission.NOTIFICATIONS ->
         if (sdkInt >= Build.VERSION_CODES.TIRAMISU) listOf(Manifest.permission.POST_NOTIFICATIONS) else emptyList()
 }
+
+/** ⑥에서 [OtherPermission]을 물을 때 실제로 띄우는 권한. 사진은 찍은 위치를 읽는 권한도 함께 묻는다(창 없이 같이 받는다). */
+internal fun OtherPermission.requestPermissions(sdkInt: Int): List<String> =
+    runtimePermissions(sdkInt) + if (this == OtherPermission.PHOTOS) mediaLocationPermissions(sdkInt).toList() else emptyList()
 
 /**
  * ⑥에서 아직 물어야 할 권한 묻기(묻는 순서대로). 이 버전에 없는 권한과 이미 받은 권한은 뺀다.

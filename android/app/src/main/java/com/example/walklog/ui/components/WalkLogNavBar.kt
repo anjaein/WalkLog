@@ -15,7 +15,12 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -115,6 +120,25 @@ fun WalkLogNavBar(
                 }
             }
         }
+    }
+}
+
+/** 냅바를 잠깐 내려 둘지. 앱 틀이 하나 만들어 [LocalNavBarVisibility]로 내려 주고, 화면은 [HideNavBar]로 바꾼다. */
+@Stable
+class NavBarVisibility {
+    var hidden by mutableStateOf(false)
+        internal set
+}
+
+val LocalNavBarVisibility = staticCompositionLocalOf { NavBarVisibility() }
+
+/** [hidden]인 동안 냅바를 내린다. 이 화면이 빠지면 다시 보인다. 냅바 위까지 덮는 판(지도 탭 위치 정하기 등)에서 쓴다. */
+@Composable
+fun HideNavBar(hidden: Boolean) {
+    val visibility = LocalNavBarVisibility.current
+    DisposableEffect(visibility, hidden) {
+        visibility.hidden = hidden
+        onDispose { visibility.hidden = false }
     }
 }
 

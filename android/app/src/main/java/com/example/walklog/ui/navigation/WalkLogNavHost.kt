@@ -1,6 +1,7 @@
 package com.example.walklog.ui.navigation
 
 import android.os.Build
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -8,9 +9,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
@@ -19,6 +23,7 @@ import androidx.navigation.compose.DefaultNavTransitions
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.example.walklog.MainActivity
 import com.example.walklog.R
 import com.example.walklog.data.AppContainer
 import com.example.walklog.data.permission.LocationAccess
@@ -51,6 +56,8 @@ import com.example.walklog.feature.record.RecordCourseScreen
 import com.example.walklog.feature.record.RecordDoneScreen
 import com.example.walklog.feature.record.RecordTimeScreen
 import com.example.walklog.feature.record.RecordViewModel
+import com.example.walklog.feature.record.TodayLogScreen
+import com.example.walklog.feature.record.TodayLogViewModel
 import com.example.walklog.ui.components.NavTab
 import com.example.walklog.ui.components.NotFoundScreen
 import com.example.walklog.ui.components.WalkLogIcons
@@ -88,6 +95,8 @@ fun WalkLogNavHost(
     val back: () -> Unit = { navController.popBackStack() }
     val motion = WalkLogTheme.motion
     val go: (String) -> Unit = { route -> navController.navigate(route) }
+    // 기록 버튼을 빠르게 두 번 눌러도 오늘의 로그가 두 겹 쌓이지 않게 한다
+    val openTodayLog: () -> Unit = { navController.navigate(WalkLogRoutes.TODAY_LOG) { launchSingleTop = true } }
     val onboarding = remember(navController) { navController.asOnboardingBackStack() }
     val hasPreciseLocation = { container.permissionRepository.locationAccess() == LocationAccess.PRECISE }
     val markOnboardingFinished: () -> Unit = {
@@ -211,7 +220,7 @@ fun WalkLogNavHost(
             HomeRoute(
                 onOpenProfileEdit = { go(WalkLogRoutes.PROFILE_EDIT) },
                 onOpenSettings = { go(WalkLogRoutes.SETTINGS) },
-                onRecord = { go(WalkLogRoutes.RECORD_TIME) },
+                onOpenMap = { navController.navigateToTab(NavTab.MAP) },
                 onOpenMyLogs = { go(WalkLogRoutes.MY_LOGS) },
                 onOpenArchive = { go(WalkLogRoutes.ARCHIVE) },
                 onOpenLog = { go(WalkLogRoutes.log(it)) },
@@ -223,7 +232,7 @@ fun WalkLogNavHost(
             MyLogsRoute(
                 onBack = back,
                 onOpenLog = { go(WalkLogRoutes.log(it)) },
-                onRecord = { go(WalkLogRoutes.RECORD_TIME) },
+                onOpenTodayLog = openTodayLog,
                 onSignIn = { navController.restartOnboarding() },
             )
         }
@@ -263,9 +272,18 @@ fun WalkLogNavHost(
                 photo = entry.arguments?.getInt(ARG_PHOTO) ?: 0,
             )
         }
-        composable(WalkLogRoutes.RECORD_TIME) { entry ->
+        composable(
+            route = WalkLogRoutes.RECORD_TIME,
+            arguments = listOf(
+                navArgument(WalkLogRoutes.ARG_DAY) {
+                    type = NavType.StringType
+                    defaultValue = WalkLogRoutes.RECORD_DAY_TODAY
+                },
+            ),
+        ) { entry ->
+            val yesterday = entry.arguments?.getString(WalkLogRoutes.ARG_DAY) == WalkLogRoutes.RECORD_DAY_YESTERDAY
             RecordTimeScreen(
-                viewModel = viewModel(viewModelStoreOwner = entry) { RecordViewModel(container) },
+                viewModel = viewModel(viewModelStoreOwner = entry) { RecordViewModel(container, yesterday = yesterday) },
                 onBack = back,
                 onNext = { go(WalkLogRoutes.recordCourse()) },
             )
@@ -309,6 +327,15 @@ fun WalkLogNavHost(
                 onViewLog = logId?.let { id -> { navController.finishRecord(WalkLogRoutes.log(id)) } },
             )
         }
+        // 오늘의 로그는 화면 안에서 토마토 원이 퍼지며 열리므로 기본 전환(페이드)을 겹치지 않는다
+        composable(WalkLogRoutes.TODAY_LOG, enterTransition = { EnterTransition.None }) { entry ->
+            TodayLogScreen(
+                viewModel = viewModel(viewModelStoreOwner = entry) { TodayLogViewModel(container.walkRecordingRepository, container.permissionRepository) },
+                onClose = { if (navController.currentBackStackEntry?.id == entry.id) navController.popBackStack() },
+                onRegister = { yesterday -> go(WalkLogRoutes.recordTime(yesterday)) },
+                onStarted = { navController.leaveTodayLogToMap(entry.id) },
+            )
+        }
 
         // ── 지도 탭 (feature/photomap) ─────────────────────
         composable(WalkLogRoutes.MAP) { entry ->
@@ -316,7 +343,7 @@ fun WalkLogNavHost(
                 viewModel = viewModel(viewModelStoreOwner = entry) { MapViewModel(container, null) },
                 showMap = false, fixedLog = false, onBack = null,
                 onToggleMap = { if (it) go(WalkLogRoutes.mapView()) },
-                onStartRecord = { go(WalkLogRoutes.RECORD_TIME) },
+                onOpenTodayLog = openTodayLog,
                 onFollow = { navController.openFollow(it) },
                 onViewLog = viewLog,
             )
@@ -347,7 +374,7 @@ fun WalkLogNavHost(
                 onToggleMap = {
                     if (!it && !navController.popBackStack(WalkLogRoutes.MAP, inclusive = false)) go(WalkLogRoutes.MAP)
                 },
-                onStartRecord = { go(WalkLogRoutes.RECORD_TIME) },
+                onOpenTodayLog = openTodayLog,
                 onFollow = { navController.openFollow(it) },
                 onViewLog = viewLog,
             )
@@ -433,6 +460,37 @@ fun WalkLogNavHost(
         composable(WalkLogRoutes.NOT_FOUND) {
             NotFoundScreen(onGoHome = { navController.leaveNotFoundToHome() })
         }
+    }
+    OpenMapFromNotification(navController, isRecording = { container.walkRecordingRepository.state.value.recording })
+}
+
+/** 기록 중 알림을 누르고 들어오면 지도 탭을 연다. */
+@Composable
+private fun OpenMapFromNotification(navController: NavHostController, isRecording: () -> Boolean) {
+    val activity = LocalActivity.current as? MainActivity ?: return
+    val requested by activity.openMapRequest.collectAsStateWithLifecycle()
+    LaunchedEffect(requested) {
+        if (!requested) return@LaunchedEffect
+        navController.openMapFromNotification(isRecording())
+        activity.consumeOpenMapRequest()
+    }
+}
+
+/**
+ * 홈이 아래에 없으면 아직 온보딩 중이라 그대로 둔다. 지도 탭에 쌓여 있던 화면(따라 걷기 · 로그 지도)은 비운다.
+ * 기록 중이면 지도 탭 첫 화면이 기록 화면이라 거기서 멈춘다. 지도 화면을 위에 또 쌓으면 기록 화면이 두 겹이 된다.
+ * 기록이 그새 끝났으면 지도 화면을 연다.
+ */
+private fun NavHostController.openMapFromNotification(recording: Boolean) {
+    if (runCatching { getBackStackEntry(WalkLogRoutes.HOME) }.isFailure) return
+    navigateToTab(NavTab.MAP)
+    if (recording) {
+        popBackStack(WalkLogRoutes.MAP, inclusive = false)
+        return
+    }
+    navigate(WalkLogRoutes.mapView()) {
+        popUpTo(WalkLogRoutes.MAP)
+        launchSingleTop = true
     }
 }
 
@@ -530,6 +588,18 @@ private fun NavHostController.leaveNotFoundToHome() {
     navigateToTab(NavTab.HOME)
 }
 
+/**
+ * 오늘의 로그에서 기록을 시작한 뒤: 오늘의 로그를 빼고 지도 탭 첫 화면(기록 화면)으로 간다.
+ * 지도 화면(mapView)은 기록 중이면 기록 화면을 또 그리므로, 그 위에서 열었거나 탭을 옮기며 되살아나도 지도 탭 첫 화면까지 뺀다.
+ * 이미 다른 화면이 올라왔거나 빠졌으면(빠르게 두 번 누름) 아무것도 하지 않는다.
+ */
+private fun NavHostController.leaveTodayLogToMap(entryId: String) {
+    if (currentBackStackEntry?.id != entryId) return
+    popBackStack()
+    navigateToTab(NavTab.MAP)
+    popBackStack(WalkLogRoutes.MAP, inclusive = false)
+}
+
 /** 로그아웃 · 계정 삭제: 지나온 화면을 모두 지우고 온보딩 첫 단계로. */
 private fun NavHostController.restartOnboarding() {
     navigate(WalkLogRoutes.onboarding(WalkLogRoutes.ONBOARDING_FIRST_STEP)) {
@@ -538,16 +608,21 @@ private fun NavHostController.restartOnboarding() {
 }
 
 /**
- * 로그 등록 끝: 로그 남기기 화면들(시간 · 코스 · 완료)을 지운다.
- * logRoute가 있으면 그 로그로 가고, 뒤로 가면 로그 남기기를 시작하기 전 화면으로 돌아간다.
+ * 로그 등록 끝: 오늘의 로그(토마토)와 로그 남기기 화면들(시간 · 코스 · 완료)을 지운다. 프로토타입 record.js 등록 완료와 같다.
+ * 닫으면 지도 탭으로 간다. logRoute가 있으면 내 로그 위에 그 로그를 열어서, 뒤로 가면 끝난 흐름 대신 내 로그로 간다.
+ * 이미 완료 화면을 떠났으면(빠르게 두 번 누름) 아무것도 하지 않는다.
  */
 private fun NavHostController.finishRecord(logRoute: String?) {
+    if (currentDestination?.route != WalkLogRoutes.RECORD_DONE) return
+    if (!popBackStack(WalkLogRoutes.TODAY_LOG, inclusive = true)) popBackStack(WalkLogRoutes.RECORD_TIME, inclusive = true)
     if (logRoute == null) {
-        popBackStack(WalkLogRoutes.RECORD_TIME, inclusive = true)
+        navigateToTab(NavTab.MAP)
         return
     }
-    navigate(logRoute) {
-        popUpTo(WalkLogRoutes.RECORD_TIME) { inclusive = true }
+    navigateToTab(NavTab.HOME)
+    navigate(WalkLogRoutes.MY_LOGS) {
+        popUpTo(WalkLogRoutes.HOME)
         launchSingleTop = true
     }
+    navigate(logRoute)
 }

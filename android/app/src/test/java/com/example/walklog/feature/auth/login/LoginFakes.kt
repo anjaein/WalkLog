@@ -121,4 +121,12 @@ internal class FakePermissionRepository(
     override fun locationAccess(): LocationAccess = access
 
     override fun hasBackgroundLocation(): Boolean = background
+
+    var locationRequested = false
+
+    override fun wasLocationRequested(): Boolean = locationRequested
+
+    override fun markLocationRequested() {
+        locationRequested = true
+    }
 }

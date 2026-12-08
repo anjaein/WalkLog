@@ -33,6 +33,7 @@ android {
         // 그래서 firebase/connect-device.sh(adb reverse)로 포트를 이어 두고 기기 자신(127.0.0.1)으로 접속한다
         buildConfigField("String", "EMULATOR_HOST", "\"${localProperty("EMULATOR_HOST", "127.0.0.1")}\"")
         buildConfigField("String", "KAKAO_NATIVE_APP_KEY", "\"${localProperty("KAKAO_NATIVE_APP_KEY")}\"")
+        buildConfigField("String", "KAKAO_REST_API_KEY", "\"${localProperty("KAKAO_REST_API_KEY")}\"")
         buildConfigField("String", "CLOUDINARY_CLOUD_NAME", "\"${localProperty("CLOUDINARY_CLOUD_NAME")}\"")
         buildConfigField("String", "CLOUDINARY_UPLOAD_PRESET", "\"${localProperty("CLOUDINARY_UPLOAD_PRESET")}\"")
     }
