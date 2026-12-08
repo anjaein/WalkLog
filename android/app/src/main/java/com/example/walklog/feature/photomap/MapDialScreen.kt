@@ -89,6 +89,7 @@ import androidx.compose.ui.unit.min
 import com.example.walklog.R
 import com.example.walklog.domain.CourseShape
 import com.example.walklog.domain.fitCourseToBox
+import com.example.walklog.feature.record.rememberTodayLogSource
 import com.example.walklog.ui.components.PillButton
 import com.example.walklog.ui.components.PillSize
 import com.example.walklog.ui.components.PillStyle
@@ -116,7 +117,7 @@ internal fun MapDialScreen(
     onToggleMap: (Boolean) -> Unit,
     onSelect: (MapCourseGroup, String) -> Unit,
     onRetry: () -> Unit,
-    onStartRecord: () -> Unit,
+    onOpenTodayLog: () -> Unit,
     onFollow: (String) -> Unit,
 ) {
     val colors = WalkLogTheme.colors
@@ -194,10 +195,12 @@ internal fun MapDialScreen(
                 Modifier.fillMaxWidth().padding(horizontal = spacing.gutter).padding(top = spacing.s16),
                 horizontalArrangement = Arrangement.spacedBy(spacing.s12),
             ) {
+                // 기록 중이면 지도 탭 첫 화면이 기록 화면이라 다이얼은 기록 중이 아닐 때만 보인다
+                val todayLog = rememberTodayLogSource()
                 PillButton(
-                    stringResource(R.string.walk_map_today_log), onStartRecord, style = PillStyle.TOMATO,
-                    trailingIcon = WalkLogIcons.ChevronRight, horizontalPadding = spacing.s20,
-                    iconSize = WalkLogTheme.sizes.iconSmall, iconGap = spacing.s4,
+                    stringResource(R.string.walk_map_today_log), { todayLog.mark(); onOpenTodayLog() }, todayLog.modifier,
+                    style = PillStyle.TOMATO, trailingIcon = WalkLogIcons.ChevronRight,
+                    horizontalPadding = spacing.s20, iconSize = WalkLogTheme.sizes.iconSmall, iconGap = spacing.s4,
                 )
                 PillButton(
                     stringResource(R.string.walk_map_follow_course), { current?.let { onFollow(it.second.log.id) } },

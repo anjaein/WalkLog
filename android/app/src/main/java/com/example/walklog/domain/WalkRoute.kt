@@ -57,11 +57,52 @@ class WalkRoute internal constructor(val segments: List<List<RoutePoint>>) {
     fun pointNear(position: GeoPoint, maxDistanceMeters: Double = 30.0): RoutePoint? {
         require(maxDistanceMeters.isFinite() && maxDistanceMeters >= 0.0)
         val match = geometry.project(position)?.takeIf { it.distanceToRouteMeters <= maxDistanceMeters } ?: return null
+        return pointOf(match)
+    }
+
+    /**
+     * 핀을 끄는 동안 [position]에 붙일 길 위 점. [currentMillis]에 있던 자리에서 길을 따라 이어지는 점을 골라서,
+     * 갔다 돌아온 길에서도 시각이 다른 번 지나간 때로 뒤집히지 않는다.
+     * 그 점이 가장 가까운 점보다 [toleranceMeters] 넘게 멀면(손가락이 길의 다른 곳으로 갔으면) 가장 가까운 점을 준다.
+     */
+    fun pointAlong(position: GeoPoint, currentMillis: Long, toleranceMeters: Double): RoutePoint? {
+        require(toleranceMeters.isFinite() && toleranceMeters >= 0.0)
+        val (segmentIndex, pointIndex) = legAt(currentMillis) ?: return null
+        return geometry.projectAlong(position, segmentIndex, pointIndex, toleranceMeters)?.let(::pointOf)
+    }
+
+    // [pointAtTime]과 같이 시각을 길 안으로 당긴 뒤, 그 시각을 지나는 구간(조각 번호, 구간 첫 점 번호)
+    private fun legAt(timestampMillis: Long): Pair<Int, Int>? {
+        val time = pointAtTime(timestampMillis)?.timestampMillis ?: return null
+        val segmentIndex = segments.indexOfFirst { time in it.first().timestampMillis..it.last().timestampMillis }
+        if (segmentIndex < 0) return null
+        val segment = segments[segmentIndex]
+        val after = segment.indexOfFirst { it.timestampMillis > time }
+        val pointIndex = (if (after < 0) segment.lastIndex else after - 1).coerceIn(0, maxOf(segment.lastIndex - 1, 0))
+        return segmentIndex to pointIndex
+    }
+
+    private fun pointOf(match: RouteProjection): RoutePoint {
         val segment = segments[match.segmentIndex]
         val start = segment[match.pointIndex]
         val end = segment.getOrElse(match.pointIndex + 1) { start }
         val timestamp = start.timestampMillis + ((end.timestampMillis - start.timestampMillis) * match.fraction).toLong()
         return RoutePoint(match.position, timestamp)
+    }
+
+    /** [position]에서 가장 가까운 길 위 점과 그 시각. 거리와 상관없이 늘 길에 붙인다. 길이 없으면 null. */
+    fun nearestPoint(position: GeoPoint): RoutePoint? = pointNear(position, Double.MAX_VALUE)
+
+    /**
+     * [timestampMillis]를 길의 처음 ~ 끝 시각 안으로 당긴 뒤 그때 있던 길 위 점.
+     * 기록이 끊긴 틈이면 시각이 더 가까운 쪽 조각 끝에 붙고, 돌려주는 시각도 그 끝의 시각이다.
+     */
+    fun pointAtTime(timestampMillis: Long): RoutePoint? {
+        val start = startMillis ?: return null
+        val time = timestampMillis.coerceIn(start, checkNotNull(endMillis))
+        segments.firstOrNull { time in it.first().timestampMillis..it.last().timestampMillis }
+            ?.let { return it.pointAt(time) }
+        return segments.flatMap { listOf(it.first(), it.last()) }.minBy { kotlin.math.abs(it.timestampMillis - time) }
     }
 }
 
@@ -95,6 +136,15 @@ fun cleanGpsRoute(points: List<RoutePoint>, settings: GpsFilterSettings = GpsFil
     }
     return WalkRoute(segments.map { it.toList() })
 }
+
+/**
+ * "기록하기"를 누를 때마다 나뉜 [segments]를 구간마다 따로 [cleanGpsRoute]로 거른 뒤 이어 붙인다.
+ * 누른 구간끼리는 늘 다른 선이 되고, 한 구간 안에서 GPS가 끊긴 곳도 지금처럼 나뉜다.
+ */
+fun cleanRecordedSegments(
+    segments: List<List<RoutePoint>>,
+    settings: GpsFilterSettings = GpsFilterSettings(),
+): WalkRoute = WalkRoute(segments.flatMap { cleanGpsRoute(it, settings).segments })
 
 private fun canWalkBetween(from: RoutePoint, to: RoutePoint, settings: GpsFilterSettings): Boolean {
     val seconds = (to.timestampMillis - from.timestampMillis) / 1_000.0

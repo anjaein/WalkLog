@@ -198,6 +198,36 @@ class WalkDomainTest {
     }
 
     @Test
+    fun eachRecordPressStartsANewSegmentEvenWhenTheWalkContinues() {
+        val first = listOf(fix(0.0, 0), fix(10.0, 10))
+        val second = listOf(fix(20.0, 15), fix(30.0, 25))
+
+        val route = cleanRecordedSegments(listOf(first, second))
+
+        assertEquals(1, cleanGpsRoute(first + second).segments.size)
+        assertEquals(listOf(first, second), route.segments)
+    }
+
+    @Test
+    fun gpsGapsInsideOnePressStillSplitAndFilteringStillApplies() {
+        val press = listOf(fix(0.0, 0), fix(10.0, 10), fix(15.0, 12, accuracyMeters = 80.0), fix(200.0, 65), fix(210.0, 75))
+        val next = listOf(fix(300.0, 200), fix(310.0, 210))
+
+        val route = cleanRecordedSegments(listOf(press, emptyList(), next))
+
+        assertEquals(
+            listOf(listOf(fix(0.0, 0), fix(10.0, 10)), listOf(fix(200.0, 65), fix(210.0, 75)), next),
+            route.segments,
+        )
+    }
+
+    @Test
+    fun noPressesGiveAnEmptyRoute() {
+        assertTrue(cleanRecordedSegments(emptyList()).segments.isEmpty())
+        assertTrue(cleanRecordedSegments(listOf(emptyList(), emptyList())).segments.isEmpty())
+    }
+
+    @Test
     fun followGuideMeasuresPhotosAlongTheCourseAndRoundsToTenMeters() {
         val route = cleanGpsRoute(listOf(fix(0.0, 0), fix(100.0, 20), fix(200.0, 40)))
         val course = checkNotNull(buildSharedCourse("log", "Walk", route, listOf(WalkPhoto("0", 20_000), WalkPhoto("1", 30_000))))

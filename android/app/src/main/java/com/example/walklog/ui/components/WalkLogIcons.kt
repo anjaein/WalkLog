@@ -30,6 +30,11 @@ object WalkLogIcons {
     val Close: ImageVector by lazy {
         lineIcon("Close", "M6 6l12 12M18 6 6 18")
     }
+
+    // 사진 칸 빼기 버튼처럼 12dp로 작게 그릴 때 쓰는 굵은 X (프로토타입 icon('close', 12, stroke-width 3))
+    val CloseBold: ImageVector by lazy {
+        lineIcon("CloseBold", "M6 6l12 12M18 6 6 18", strokeWidth = BOLD_STROKE_WIDTH)
+    }
     val Search: ImageVector by lazy {
         lineIcon("Search", circle(11f, 11f, 6.5f), "m20 20-4.2-4.2")
     }
@@ -136,6 +141,11 @@ object WalkLogIcons {
         filledIcon("Warning", "M12 2.5 1.5 21h21z" + "M11 9h2v6h-2z" + "M11 16.5h2v2h-2z")
     }
 
+    // 둥근 네모 (기록 멈추기 확인창, 프로토타입 rec.js stopIcon)
+    val Stop: ImageVector by lazy {
+        filledIcon("Stop", "M8 5h8a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3z")
+    }
+
     // 비밀번호 보기 · 숨기기 (피그마 icon/eye, 프로토타입 eyeOff)
     val Eye: ImageVector by lazy {
         lineIcon(
@@ -177,12 +187,13 @@ private const val HEART_PATH = "M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 
 
 private const val VIEWPORT = 24f
 private const val STROKE_WIDTH = 2f
+private const val BOLD_STROKE_WIDTH = 3f
 
 // SVG <circle>을 path로 바꾼 것: 왼쪽 끝에서 시작해 반원 두 개로 한 바퀴
 private fun circle(cx: Float, cy: Float, r: Float): String =
     "M${cx - r} ${cy}a$r $r 0 1 0 ${2 * r} 0a$r $r 0 1 0 ${-2 * r} 0"
 
-private fun lineIcon(name: String, vararg paths: String, filled: Boolean = false): ImageVector =
+private fun lineIcon(name: String, vararg paths: String, filled: Boolean = false, strokeWidth: Float = STROKE_WIDTH): ImageVector =
     ImageVector.Builder(
         name = name,
         defaultWidth = VIEWPORT.dp,
@@ -195,7 +206,7 @@ private fun lineIcon(name: String, vararg paths: String, filled: Boolean = false
                 pathData = addPathNodes(d),
                 fill = if (filled) SolidColor(Color.Black) else null,
                 stroke = SolidColor(Color.Black),
-                strokeLineWidth = STROKE_WIDTH,
+                strokeLineWidth = strokeWidth,
                 strokeLineCap = StrokeCap.Round,
                 strokeLineJoin = StrokeJoin.Round,
             )

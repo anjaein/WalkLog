@@ -22,6 +22,10 @@ data class WalkLogMotion(
     // 전체 화면 위에 덮는 판(사진 보기)이 열리고 닫히는 시간
     val overlayEnter: Int = 220,
     val overlayExit: Int = 200,
+    // 로그 남기기 ② → ③ 에서 지도 칸이 작은 미리보기로 접히고 다시 펴지는 시간 (.rc-mapwrap transition 520ms)
+    val recordMapCollapse: Int = 520,
+    // 둘 중 하나를 고르는 칸에서 먹색 판이 옆으로 미끄러지는 시간 (.rc-seg::before transition 280ms)
+    val segmentSlide: Int = 280,
     // 사진 보기(스토리)에서 사진 한 장을 보여 주는 시간. 위 막대가 이 시간 동안 차고 다음 사진으로 넘어간다
     val storyPhotoMillis: Int = 5_000,
     // 이만큼 누르고 있으면 넘기기가 아니라 멈춤으로 본다

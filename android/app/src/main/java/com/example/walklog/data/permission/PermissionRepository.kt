@@ -12,6 +12,14 @@ interface PermissionRepository {
 
     /** '항상 허용'을 받았는지. 9 이하는 앱 사용 중 허용이 곧 항상 허용이라 true. */
     fun hasBackgroundLocation(): Boolean
+
+    /**
+     * 앱 안에서 위치 권한 창을 띄운 적이 있는지. 첫 창을 아무것도 고르지 않고 닫으면 '이유 안내' 값이 그대로 false 라서,
+     * 그 값만으로는 처음 묻는 것과 시스템이 더 묻지 않는 것을 가를 수 없다.
+     */
+    fun wasLocationRequested(): Boolean
+
+    fun markLocationRequested()
 }
 
 enum class LocationAccess {

@@ -140,8 +140,6 @@
 
     <!-- 홈 -->
     <string name="home_today">Today</string>
-    <string name="home_today_title">Today’s walk</string>
-    <string name="home_today_action">Log today’s walk</string>
     <string name="home_following">Following</string>
     <string name="home_following_author">\@%1$s’s log</string>
     <string name="home_following_remaining">min left</string>
@@ -236,16 +234,10 @@
     <string name="walk_map_mine">Walk again</string>
     <string name="walk_map_my_location">My location</string>
     <string name="walk_map_sign_in">Log in to see your walks and saved courses.</string>
-    <string name="walk_record_start_prompt">Tap Start walking to record your route with GPS.</string>
-    <string name="walk_record_waiting">Waiting for GPS…</string>
     <string name="walk_record_active">Recording your route.</string>
-    <string name="walk_record_trim_prompt">Pick the part of your walk to keep in the log.</string>
-    <string name="walk_record_start">Start walking</string>
     <string name="walk_record_stop">Stop recording</string>
-    <string name="walk_record_resume">Keep recording</string>
     <string name="walk_record_range">%1$s – %2$s</string>
     <!-- min · sec 는 약어라 수에 따라 바뀌지 않는다 -->
-    <string name="walk_record_summary" tools:ignore="PluralsCandidate">%1$.2f km · %2$d min %3$d sec</string>
     <string name="walk_record_title">Title</string>
     <string name="walk_record_place">Place</string>
     <string name="walk_record_text">Description</string>
@@ -258,11 +250,6 @@
     <string name="walk_record_photo_title">Photo title</string>
     <string name="walk_record_photo_note">Photo description</string>
     <string name="walk_record_remove_photo">Remove this photo</string>
-    <string name="walk_record_unplaced_photos">Photos not pinned to the route: %1$d</string>
-    <string name="walk_record_unplaced_reason">Only photos with a location and time, taken along this route, can be pinned. The rest are still saved in your log.</string>
-    <string name="walk_record_no_pin">No pin</string>
-    <string name="walk_record_inspect_route">Tap the course to see when you passed each point.</string>
-    <string name="walk_record_route_time">Passed at %1$s</string>
     <string name="walk_record_photo_limit">You can add up to 12 photos per log.</string>
     <string name="walk_record_photo_metadata">Couldn’t read when or where some photos were taken.</string>
     <string name="walk_record_photo_upload_failed">Couldn’t upload photos. Check that they can be opened.</string>
@@ -276,6 +263,7 @@
     <string name="walk_map_simulated">Simulated map</string>
     <string name="walk_map_today_log">Today’s log</string>
     <string name="walk_map_today_summary">Walked %1$d min · Photos %2$d</string>
+    <string name="walk_map_today_summary_hours">Walked %1$d h %2$d min · Photos %3$d</string>
     <string name="walk_map_group_position">%1$s · %2$s</string>
     <string name="walk_map_group_count">%1$d / %2$d</string>
     <string name="walk_map_course_meta">%1$.1f km · %2$d min</string>
@@ -298,12 +286,16 @@
     <string name="walk_time_start">Start</string>
     <string name="walk_time_end">End</string>
     <string name="walk_record_step">%1$d / 3</string>
-    <string name="walk_record_course_tab">Course</string>
     <string name="walk_record_photos_tab">Photos %1$d</string>
     <string name="walk_record_write_summary">%1$s · Photos %2$d</string>
     <string name="walk_record_add_place">Add place</string>
     <string name="walk_record_add">Add</string>
     <string name="walk_record_visibility">Visibility</string>
+    <string name="walk_record_fix_hours">Change</string>
+    <string name="walk_record_place_search">Search by address</string>
+    <string name="walk_record_place_hint">Tap the spot on the course where you took the photo</string>
+    <string name="walk_record_place_put">Place photo here</string>
+    <string name="walk_record_photos_added">Photos added: %1$d</string>
 
     <!-- 로그 메뉴 -->
     <string name="log_menu_label">Log menu</string>
@@ -416,4 +408,36 @@
     <string name="onboarding_perm_ready_title">You’re all set</string>
     <string name="onboarding_perm_ready_body">Your path appears as you walk.</string>
     <string name="onboarding_perm_ready_first_course">First course</string>
+    <string name="walk_record_channel">Walk recording</string>
+    <string name="walk_record_notification_minutes">%1$.1f km · %2$d min</string>
+    <string name="walk_record_notification_hours">%1$.1f km · %2$d h %3$d min</string>
+    <string name="walk_record_photo_save_failed">Couldn’t add the photo. Please try again.</string>
+    <string name="walk_time_hour_unit">:00</string>
+    <string name="walk_time_hour">%1$d:00</string>
+    <string name="walk_record_stats">%1$d min · %2$.1f km</string>
+    <string name="today_log_yesterday">Yesterday</string>
+    <string name="today_log_register_yesterday">Post yesterday’s walk</string>
+    <string name="today_log_register">Post</string>
+    <string name="today_log_empty">No walks recorded today yet.</string>
+    <string name="home_walking">Walking</string>
+    <string name="walk_hours_unit">h</string>
+    <string name="today_log_record">Record today’s log</string>
+    <string name="today_log_yesterday_empty">No walks recorded yesterday.</string>
+    <string name="recording_stop_title">Stop recording?</string>
+    <string name="recording_stop_body">The route you’ve walked so far stays in today’s log.</string>
+    <string name="recording_stop_confirm">Stop</string>
+    <string name="recording_location_denied">Precise location access is needed to record your walk.</string>
+    <string name="recording_open_settings">Open settings</string>
+    <string name="walk_map_today_empty">No walks yet</string>
+    <string name="walk_record_pick_near">Around this time</string>
+    <string name="walk_record_pick_day_today">%1$d/%2$d · Today</string>
+    <string name="walk_record_pick_day_yesterday">%1$d/%2$d · Yesterday</string>
+    <string name="walk_record_pick_none">Choose photos</string>
+    <string name="walk_record_pick_add">Add %1$d</string>
+    <string name="walk_record_address">Address</string>
+    <string name="walk_record_address_sort">Closest to the course</string>
+    <string name="walk_record_address_meters">%1$s m from the course</string>
+    <string name="walk_record_address_km">%1$s km from the course</string>
+    <string name="walk_record_address_too_far">Too far from the course. Pick an address near it.</string>
+    <string name="walk_record_address_empty">Nothing found near the course. Tap the map to set it yourself.</string>
 </resources>

@@ -16,20 +16,34 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.walklog.R
+import com.example.walklog.feature.record.RecordingAction
+import com.example.walklog.feature.record.rememberStopRecordingConfirm
+import com.example.walklog.feature.record.rememberTodayLogSource
 import com.example.walklog.ui.components.LogCard
 import com.example.walklog.ui.components.PillStyle
+import com.example.walklog.ui.components.WalkLogIcons
 import com.example.walklog.ui.theme.WalkLogTheme
 
+/**
+ * 로그가 없을 때의 버튼은 지도 탭 기록 버튼과 같은 규칙([RecordingAction])을 따른다.
+ * 기록 중이면 확인창을 거쳐 기록을 멈추고, 그 밖에는(기록이 없어도) 오늘의 로그로 간다.
+ */
 @Composable
 fun MyLogsRoute(
     onBack: () -> Unit,
     onOpenLog: (String) -> Unit,
-    onRecord: () -> Unit,
+    onOpenTodayLog: () -> Unit,
     onSignIn: () -> Unit,
     viewModel: MyLogsViewModel = viewModel(factory = MyLogsViewModel.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    MyLogsScreen(uiState, onBack, onOpenLog, onRecord, onSignIn)
+    val confirmStop = rememberStopRecordingConfirm(viewModel::stopRecording)
+    MyLogsScreen(uiState, onBack, onOpenLog, onSignIn, onRecordingAction = { action ->
+        when (action) {
+            RecordingAction.STOP -> confirmStop()
+            RecordingAction.TODAY_LOG -> onOpenTodayLog()
+        }
+    })
 }
 
 @Composable
@@ -37,8 +51,8 @@ fun MyLogsScreen(
     uiState: MyLogsUiState,
     onBack: () -> Unit,
     onOpenLog: (String) -> Unit,
-    onRecord: () -> Unit,
     onSignIn: () -> Unit,
+    onRecordingAction: (RecordingAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = WalkLogTheme.spacing
@@ -69,12 +83,24 @@ fun MyLogsScreen(
                 item { ListHeader(title, uiState.logs.size, onBack) }
                 if (uiState.logs.isEmpty()) {
                     item {
+                        val action = uiState.recordingAction
+                        val todayLog = rememberTodayLogSource()
                         MessageState(
                             title = stringResource(R.string.my_logs_empty_title),
                             body = stringResource(R.string.my_logs_empty_body),
-                            actionLabel = stringResource(R.string.my_logs_empty_action),
-                            onAction = onRecord,
+                            actionLabel = stringResource(
+                                when (action) {
+                                    RecordingAction.STOP -> R.string.walk_record_stop
+                                    RecordingAction.TODAY_LOG -> R.string.my_logs_empty_action
+                                },
+                            ),
+                            onAction = {
+                                if (action == RecordingAction.TODAY_LOG) todayLog.mark()
+                                onRecordingAction(action)
+                            },
+                            actionModifier = todayLog.modifier,
                             actionStyle = PillStyle.TOMATO,
+                            actionTrailingIcon = if (action == RecordingAction.TODAY_LOG) WalkLogIcons.ChevronRight else null,
                         )
                     }
                 }
