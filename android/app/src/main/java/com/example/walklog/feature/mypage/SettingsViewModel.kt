@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.example.walklog.R
 import com.example.walklog.data.RecentLoginRequiredException
 import com.example.walklog.data.auth.AuthRepository
+import com.example.walklog.data.language.AppLanguage
+import com.example.walklog.data.language.LanguageRepository
 import com.example.walklog.data.model.User
 import com.example.walklog.data.model.Visibility
 import com.example.walklog.data.user.UserRepository
@@ -20,9 +22,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -33,7 +35,7 @@ sealed interface SettingsUiState {
     data class Error(@param:StringRes val messageRes: Int) : SettingsUiState
 
     /** 로그인은 했지만 프로필을 아직 안 만들었으면 user 가 null 이다. */
-    data class Ready(val user: User?) : SettingsUiState
+    data class Ready(val user: User?, val language: AppLanguage) : SettingsUiState
 }
 
 sealed interface SettingsEvent {
@@ -47,11 +49,13 @@ sealed interface SettingsEvent {
 class SettingsViewModel(
     private val authRepository: AuthRepository,
     private val userRepository: UserRepository,
+    private val languageRepository: LanguageRepository,
     // 테스트는 Dispatchers.Main 이 없어서 바로 실행되는 scope 를 넘긴다. 앱에서는 viewModelScope 와 같은 구성이다
     scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
 ) : ViewModel(scope) {
     private val messageChannel = Channel<Int>(Channel.BUFFERED)
     val messages: Flow<Int> = messageChannel.receiveAsFlow()
+    private val selectedLanguage = MutableStateFlow(languageRepository.current())
 
     private val eventChannel = Channel<SettingsEvent>(Channel.BUFFERED)
     val events: Flow<SettingsEvent> = eventChannel.receiveAsFlow()
@@ -66,7 +70,7 @@ class SettingsViewModel(
                 flowOf(SettingsUiState.SignedOut)
             } else {
                 userRepository.observeUser(uid)
-                    .map<_, SettingsUiState> { SettingsUiState.Ready(it) }
+                    .combine<User?, AppLanguage, SettingsUiState>(selectedLanguage) { user, language -> SettingsUiState.Ready(user, language) }
                     .catch { emit(SettingsUiState.Error(it.toMessageRes())) }
             }
         }
@@ -80,6 +84,17 @@ class SettingsViewModel(
                 .onSuccess { messageChannel.send(R.string.settings_visibility_saved) }
                 .onFailure { messageChannel.send(it.toMessageRes()) }
         }
+    }
+
+    // 같은 값이어도 저장소에 맡긴다. 앱이 모르는 언어가 저장돼 있으면 화면엔 SYSTEM 이지만 실제로는 비워야 하기 때문
+    fun setLanguage(language: AppLanguage) {
+        selectedLanguage.value = language
+        languageRepository.set(language)
+    }
+
+    // ViewModel 은 액티비티가 다시 만들어져도 남아서, 휴대폰 설정에서 앱 언어를 바꾸고 돌아오면 다시 읽어야 한다
+    fun refreshLanguage() {
+        selectedLanguage.value = languageRepository.current()
     }
 
     fun signOut() = authRepository.signOut()
@@ -102,6 +117,6 @@ class SettingsViewModel(
     }
 
     companion object {
-        val Factory = myPageViewModelFactory { SettingsViewModel(it.authRepository, it.userRepository) }
+        val Factory = myPageViewModelFactory { SettingsViewModel(it.authRepository, it.userRepository, it.languageRepository) }
     }
 }

@@ -11,6 +11,8 @@ import com.example.walklog.data.auth.GoogleIdTokenProvider
 import com.example.walklog.data.follow.DefaultFollowRepository
 import com.example.walklog.data.follow.FollowRepository
 import com.example.walklog.data.like.FirebaseLikeRepository
+import com.example.walklog.data.language.AppCompatLanguageRepository
+import com.example.walklog.data.language.LanguageRepository
 import com.example.walklog.data.like.LikeRepository
 import com.example.walklog.data.location.FusedLocationRepository
 import com.example.walklog.data.location.LocationRepository
@@ -63,6 +65,7 @@ interface AppContainer {
     val permissionRepository: PermissionRepository
     val searchHistoryRepository: SearchHistoryRepository
     val onboardingRepository: OnboardingRepository
+    val languageRepository: LanguageRepository
     val walkRecordingRepository: WalkRecordingRepository
     val galleryRepository: GalleryRepository
     val addressSearchRepository: AddressSearchRepository
@@ -96,6 +99,7 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val addressSearchRepository: AddressSearchRepository by lazy { KakaoAddressSearchRepository(BuildConfig.KAKAO_REST_API_KEY) }
     override val searchHistoryRepository: SearchHistoryRepository by lazy { SharedPrefsSearchHistoryRepository(appContext) }
     override val onboardingRepository: OnboardingRepository by lazy { SharedPrefsOnboardingRepository(appContext) }
+    override val languageRepository: LanguageRepository by lazy { AppCompatLanguageRepository() }
     override val placeNameLookup: PlaceNameLookup by lazy { GeocoderPlaceNameLookup(appContext) }
     override val walkRecordingRepository: WalkRecordingRepository by lazy {
         AndroidWalkRecordingRepository(appContext, locationRepository, photoProcessor, placeNameLookup, System::currentTimeMillis)

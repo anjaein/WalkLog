@@ -57,6 +57,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.walklog.BuildConfig
 import com.example.walklog.R
+import com.example.walklog.data.language.AppLanguage
 import com.example.walklog.data.model.User
 import com.example.walklog.data.model.Visibility
 import com.example.walklog.ui.components.PillButton
@@ -86,8 +87,11 @@ fun SettingsRoute(
     val resources = LocalResources.current
     val snackbar = remember { SnackbarHostState() }
     var location by remember { mutableStateOf(context.locationAccess()) }
-    // 휴대폰 설정에서 권한을 바꾸고 돌아오면 다시 읽는다
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { location = context.locationAccess() }
+    // 휴대폰 설정에서 권한 · 앱 언어를 바꾸고 돌아오면 다시 읽는다
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        location = context.locationAccess()
+        viewModel.refreshLanguage()
+    }
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { snackbar.showSnackbar(resources.getString(it)) }
     }
@@ -111,6 +115,7 @@ fun SettingsRoute(
         onOpenProfileEdit = onOpenProfileEdit,
         onOpenAppSettings = { context.openAppSettings() },
         onSetVisibility = viewModel::setDefaultVisibility,
+        onSetLanguage = viewModel::setLanguage,
         onSignOut = {
             viewModel.signOut()
             onSignedOut()
@@ -142,6 +147,7 @@ fun SettingsScreen(
     onOpenProfileEdit: () -> Unit,
     onOpenAppSettings: () -> Unit,
     onSetVisibility: (Visibility) -> Unit,
+    onSetLanguage: (AppLanguage) -> Unit,
     onSignOut: () -> Unit,
     onSignIn: () -> Unit,
     onOpenTerms: () -> Unit,
@@ -155,9 +161,9 @@ fun SettingsScreen(
     val colors = WalkLogTheme.colors
     val scope = rememberCoroutineScope()
     var showVisibilitySheet by remember { mutableStateOf(false) }
+    var showLanguageSheet by remember { mutableStateOf(false) }
     var showSignOutDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
-    val languageMessage = stringResource(R.string.settings_language_only_korean)
     val aboutMessage = stringResource(R.string.settings_about_message, BuildConfig.VERSION_NAME)
     fun show(message: String) = scope.launch { snackbar.showSnackbar(message) }
 
@@ -199,7 +205,7 @@ fun SettingsScreen(
                             onClick = { if (uiState.user != null) showVisibilitySheet = true },
                         )
                         RowDivider()
-                        SettingsRow(stringResource(R.string.settings_language), stringResource(R.string.settings_language_korean), onClick = { show(languageMessage) })
+                        SettingsRow(stringResource(R.string.settings_language), stringResource(uiState.language.labelRes()), onClick = { showLanguageSheet = true })
                         RowDivider()
                         SettingsRow(stringResource(R.string.screen_terms), null, onClick = onOpenTerms)
                         RowDivider()
@@ -231,9 +237,36 @@ fun SettingsScreen(
             containerColor = colors.surface,
             shape = WalkLogTheme.shapes.sheet,
         ) {
-            VisibilitySheet(user.defaultVisibility) {
+            OptionSheet(
+                title = stringResource(R.string.settings_default_visibility),
+                hint = stringResource(R.string.settings_visibility_hint),
+                options = Visibility.entries,
+                current = user.defaultVisibility,
+                label = { stringResource(it.labelRes()) },
+                icon = { it.icon() },
+            ) {
                 onSetVisibility(it)
                 showVisibilitySheet = false
+            }
+        }
+    }
+    val language = (uiState as? SettingsUiState.Ready)?.language
+    if (showLanguageSheet && language != null) {
+        ModalBottomSheet(
+            onDismissRequest = { showLanguageSheet = false },
+            containerColor = colors.surface,
+            shape = WalkLogTheme.shapes.sheet,
+        ) {
+            OptionSheet(
+                title = stringResource(R.string.settings_language),
+                hint = null,
+                options = AppLanguage.entries,
+                current = language,
+                label = { stringResource(it.labelRes()) },
+                icon = null,
+            ) {
+                showLanguageSheet = false
+                onSetLanguage(it)
             }
         }
     }
@@ -356,15 +389,25 @@ private fun RowDivider() {
 }
 
 @Composable
-private fun VisibilitySheet(current: Visibility, onPick: (Visibility) -> Unit) {
+private fun <T> OptionSheet(
+    title: String,
+    hint: String?,
+    options: List<T>,
+    current: T,
+    label: @Composable (T) -> String,
+    icon: ((T) -> ImageVector)?,
+    onPick: (T) -> Unit,
+) {
     val spacing = WalkLogTheme.spacing
     val colors = WalkLogTheme.colors
     Column(Modifier.padding(start = spacing.gutter, end = spacing.gutter, bottom = spacing.s32)) {
-        Text(stringResource(R.string.settings_default_visibility), style = WalkLogTheme.typography.title, color = colors.ink)
-        Spacer(Modifier.height(spacing.s4))
-        Text(stringResource(R.string.settings_visibility_hint), style = WalkLogTheme.typography.label, color = colors.inkTertiary)
+        Text(title, style = WalkLogTheme.typography.title, color = colors.ink)
+        if (hint != null) {
+            Spacer(Modifier.height(spacing.s4))
+            Text(hint, style = WalkLogTheme.typography.label, color = colors.inkTertiary)
+        }
         Spacer(Modifier.height(spacing.s8))
-        Visibility.entries.forEach { option ->
+        options.forEach { option ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -373,8 +416,10 @@ private fun VisibilitySheet(current: Visibility, onPick: (Visibility) -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(spacing.s12 + spacing.s2),
             ) {
-                Icon(option.icon(), contentDescription = null, tint = colors.ink, modifier = Modifier.size(WalkLogTheme.sizes.icon))
-                Text(stringResource(option.labelRes()), style = WalkLogTheme.typography.body, color = colors.ink, modifier = Modifier.weight(1f))
+                if (icon != null) {
+                    Icon(icon(option), contentDescription = null, tint = colors.ink, modifier = Modifier.size(WalkLogTheme.sizes.icon))
+                }
+                Text(label(option), style = WalkLogTheme.typography.body, color = colors.ink, modifier = Modifier.weight(1f))
                 RadioButton(
                     selected = option == current,
                     onClick = null,
@@ -418,6 +463,12 @@ private fun Visibility.labelRes(): Int = when (this) {
     Visibility.PRIVATE -> R.string.visibility_private
 }
 
+private fun AppLanguage.labelRes(): Int = when (this) {
+    AppLanguage.SYSTEM -> R.string.settings_language_system
+    AppLanguage.KOREAN -> R.string.settings_language_korean
+    AppLanguage.ENGLISH -> R.string.settings_language_english
+}
+
 private fun Visibility.icon(): ImageVector = when (this) {
     Visibility.PUBLIC -> WalkLogIcons.Globe
     Visibility.PRIVATE -> WalkLogIcons.Lock
@@ -445,9 +496,9 @@ private fun Context.openAppSettings() {
 private fun SettingsScreenPreview() {
     WalkLogTheme {
         SettingsScreen(
-            SettingsUiState.Ready(PreviewMe), LocationAccess.PRECISE, remember { SnackbarHostState() },
+            SettingsUiState.Ready(PreviewMe, AppLanguage.SYSTEM), LocationAccess.PRECISE, remember { SnackbarHostState() },
             isDeletingAccount = false, showReloginDialog = false,
-            onBack = {}, onOpenProfileEdit = {}, onOpenAppSettings = {}, onSetVisibility = {}, onSignOut = {}, onSignIn = {},
+            onBack = {}, onOpenProfileEdit = {}, onOpenAppSettings = {}, onSetVisibility = {}, onSetLanguage = {}, onSignOut = {}, onSignIn = {},
             onOpenTerms = {}, onOpenPrivacy = {}, onDeleteAccount = {}, onRelogin = {}, onDismissRelogin = {},
         )
     }

@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- 온보딩: 로그인 -->
     <string name="onboarding_start_eyebrow" translatable="false">WALK · PHOTO · COURSE</string>
     <string name="onboarding_start_title">걸은 길이\n코스가 돼요</string>
@@ -10,15 +10,15 @@
     <string name="onboarding_google_email_in_use">이 이메일은 이미 이메일 로그인으로 가입돼 있어요</string>
     <string name="onboarding_deck_year">\'26</string>
     <string name="onboarding_deck_area">· %1$s</string>
-    <string name="onboarding_deck_sangsu">상수 당인리 골목</string>
-    <string name="onboarding_deck_gyeongui">경의선 숲길 산책</string>
-    <string name="onboarding_deck_yeonnam">연남동 골목 한 바퀴</string>
-    <string name="onboarding_deck_seongmi">성미산 둘레길</string>
-    <string name="onboarding_deck_mangwon">망원 한강 노을</string>
-    <string name="onboarding_area_sangsu">상수동</string>
-    <string name="onboarding_area_yeonnam">연남동</string>
-    <string name="onboarding_area_seongsan">성산동</string>
-    <string name="onboarding_area_mangwon">망원동</string>
+    <string name="onboarding_deck_sangsu" tools:ignore="MissingTranslation">상수 당인리 골목</string>
+    <string name="onboarding_deck_gyeongui" tools:ignore="MissingTranslation">경의선 숲길 산책</string>
+    <string name="onboarding_deck_yeonnam" tools:ignore="MissingTranslation">연남동 골목 한 바퀴</string>
+    <string name="onboarding_deck_seongmi" tools:ignore="MissingTranslation">성미산 둘레길</string>
+    <string name="onboarding_deck_mangwon" tools:ignore="MissingTranslation">망원 한강 노을</string>
+    <string name="onboarding_area_sangsu" tools:ignore="MissingTranslation">상수동</string>
+    <string name="onboarding_area_yeonnam" tools:ignore="MissingTranslation">연남동</string>
+    <string name="onboarding_area_seongsan" tools:ignore="MissingTranslation">성산동</string>
+    <string name="onboarding_area_mangwon" tools:ignore="MissingTranslation">망원동</string>
     <string name="onboarding_email_eyebrow" translatable="false">EMAIL</string>
     <string name="onboarding_email_title">이메일로\n계속하기</string>
     <string name="onboarding_email_label">이메일</string>
@@ -60,18 +60,11 @@
     <string name="screen_profile_edit">프로필 편집</string>
     <string name="screen_terms">이용약관</string>
     <string name="screen_privacy">개인정보 처리방침</string>
-    <string name="screen_log">로그 상세</string>
     <string name="screen_record_time">로그 남기기</string>
-    <string name="screen_record_course">코스와 사진 · 글쓰기</string>
     <string name="screen_record_edit">로그 수정</string>
-    <string name="screen_record_done">등록 완료</string>
     <string name="screen_map">지도</string>
-    <string name="screen_map_view">지도 화면</string>
-    <string name="screen_follow">따라 걷는 중</string>
     <string name="screen_explore">탐색</string>
     <string name="screen_search">검색</string>
-    <string name="screen_post">남의 로그</string>
-    <string name="screen_user">남의 프로필</string>
     <string name="screen_not_found">찾을 수 없어요</string>
 
     <!-- 탐색 (feature/discover) -->
@@ -97,8 +90,9 @@
     <string name="search_clear">검색어 지우기</string>
     <string name="search_recent_empty">최근 검색어가 없어요</string>
     <string name="search_recent_remove">%1$s 지우기</string>
-    <string name="search_count_label">로그</string>
-    <string name="search_count_unit">개</string>
+    <plurals name="search_count">
+        <item quantity="other">로그 %1$d개</item>
+    </plurals>
     <string name="search_sort_recent">최근 순</string>
     <string name="search_empty_title">‘%1$s’에 맞는 로그가 없어요</string>
     <string name="search_empty_hint">동네 이름이나 장소로 다시 찾아보세요</string>
@@ -155,7 +149,9 @@
     <string name="home_following">따라 걷는 중</string>
     <string name="home_following_author">\@%1$s 님의 로그</string>
     <string name="home_following_remaining">분 남음</string>
-    <string name="home_logs_unit">개 기록</string>
+    <plurals name="home_logs_unit">
+        <item quantity="other">개 기록</item>
+    </plurals>
     <string name="home_archive_unit">개 저장함</string>
     <string name="home_deck_empty">걸은 길을 로그로 남기면 여기에 카드로 쌓여요</string>
 
@@ -182,8 +178,9 @@
     <string name="settings_visibility_hint">새로 남기는 로그에 먼저 적용돼요</string>
     <string name="settings_visibility_saved">기본 공개 범위를 바꿨어요</string>
     <string name="settings_language">언어</string>
-    <string name="settings_language_korean">한국어</string>
-    <string name="settings_language_only_korean">지금은 한국어만 쓸 수 있어요</string>
+    <string name="settings_language_system">시스템 설정</string>
+    <string name="settings_language_korean" translatable="false">한국어</string>
+    <string name="settings_language_english" translatable="false">English</string>
     <string name="settings_about">앱 정보</string>
     <string name="settings_about_message">WalkLog %1$s</string>
     <string name="settings_logout_title">로그아웃할까요?</string>
@@ -231,19 +228,16 @@
     <string name="walk_route_empty">아직 표시할 경로가 없어요</string>
     <string name="walk_location_unavailable">위치를 받지 못했어요. 기기의 위치 설정을 확인해 주세요.</string>
     <string name="walk_location_permission">현재 위치를 보려면 위치 권한을 허용해 주세요.</string>
-    <string name="walk_precise_location_permission">걷는 경로를 확인하려면 정확한 위치 권한을 허용해 주세요.</string>
     <string name="walk_course_load_failed">코스를 불러오지 못했어요.</string>
     <string name="walk_course_empty">걸을 수 있는 코스가 없어요.</string>
     <string name="walk_course_summary">%1$.2f km · %2$d분</string>
     <string name="walk_photo">사진</string>
-    <string name="walk_photo_group">핀 %1$d · 사진 %2$d장</string>
     <string name="walk_map_cards">카드로 보기</string>
     <string name="walk_map_all">지도로 보기</string>
     <string name="walk_map_public">공개 코스</string>
     <string name="walk_map_saved">저장한 코스</string>
     <string name="walk_map_mine">다시 걷기</string>
     <string name="walk_map_my_location">내 위치</string>
-    <string name="walk_map_sign_in">로그인하면 내 기록과 저장한 코스를 볼 수 있어요.</string>
     <string name="walk_record_active">산책 경로를 기록하고 있어요.</string>
     <string name="walk_record_stop">기록 멈추기</string>
     <string name="walk_record_range">%1$s – %2$s</string>
@@ -254,7 +248,6 @@
     <string name="walk_record_private">나만 보기</string>
     <string name="walk_record_public">공개</string>
     <string name="walk_record_pick_photos">사진 고르기</string>
-    <string name="walk_record_photo_number">사진 %1$d</string>
     <string name="walk_record_photo_time">촬영 시각 %1$s</string>
     <string name="walk_record_photo_title">사진 제목</string>
     <string name="walk_record_photo_note">사진 설명</string>
@@ -360,8 +353,12 @@
     <string name="log_detail_separator">·</string>
     <string name="log_detail_visibility_public">공개</string>
     <string name="log_detail_visibility_private">나만 보기</string>
-    <string name="log_detail_like_count">좋아요 %1$d</string>
-    <string name="log_detail_save_count">저장 %1$d</string>
+    <plurals name="log_detail_like_count">
+        <item quantity="other">좋아요 %1$d</item>
+    </plurals>
+    <plurals name="log_detail_save_count">
+        <item quantity="other">저장 %1$d</item>
+    </plurals>
     <string name="log_detail_photo">사진 %1$d 크게 보기</string>
     <string name="log_detail_photo_more">사진 %1$d장 더 있음</string>
     <string name="log_detail_more_count">+%1$d</string>
@@ -394,11 +391,11 @@
     <string name="onboarding_perm_stamp_walked" translatable="false">WALKED</string>
     <string name="onboarding_perm_stamp_date" translatable="false">%1$02d.%2$02d</string>
     <string name="onboarding_perm_time" translatable="false">%1$02d:%2$02d</string>
-    <string name="onboarding_perm_area_mangwon">망원동</string>
-    <string name="onboarding_perm_area_yeonnam">연남동</string>
-    <string name="onboarding_perm_area_sangsu">상수동</string>
-    <string name="onboarding_perm_area_seongsan">성산동</string>
-    <string name="onboarding_perm_area_hapjeong">합정동</string>
+    <string name="onboarding_perm_area_mangwon" tools:ignore="MissingTranslation">망원동</string>
+    <string name="onboarding_perm_area_yeonnam" tools:ignore="MissingTranslation">연남동</string>
+    <string name="onboarding_perm_area_sangsu" tools:ignore="MissingTranslation">상수동</string>
+    <string name="onboarding_perm_area_seongsan" tools:ignore="MissingTranslation">성산동</string>
+    <string name="onboarding_perm_area_hapjeong" tools:ignore="MissingTranslation">합정동</string>
     <string name="onboarding_perm_location_eyebrow" translatable="false">AUTO TRACKING</string>
     <string name="onboarding_perm_location_title">걸은 길을\n자동으로 그릴까요?</string>
     <string name="onboarding_perm_location_allow">위치 허용하기</string>
