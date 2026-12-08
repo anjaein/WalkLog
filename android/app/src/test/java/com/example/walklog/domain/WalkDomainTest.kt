@@ -197,6 +197,36 @@ class WalkDomainTest {
         assertEquals(100.0, gap.distanceToCourseMeters, 0.01)
     }
 
+    @Test
+    fun eachRecordPressStartsANewSegmentEvenWhenTheWalkContinues() {
+        val first = listOf(fix(0.0, 0), fix(10.0, 10))
+        val second = listOf(fix(20.0, 15), fix(30.0, 25))
+
+        val route = cleanRecordedSegments(listOf(first, second))
+
+        assertEquals(1, cleanGpsRoute(first + second).segments.size)
+        assertEquals(listOf(first, second), route.segments)
+    }
+
+    @Test
+    fun gpsGapsInsideOnePressStillSplitAndFilteringStillApplies() {
+        val press = listOf(fix(0.0, 0), fix(10.0, 10), fix(15.0, 12, accuracyMeters = 80.0), fix(200.0, 65), fix(210.0, 75))
+        val next = listOf(fix(300.0, 200), fix(310.0, 210))
+
+        val route = cleanRecordedSegments(listOf(press, emptyList(), next))
+
+        assertEquals(
+            listOf(listOf(fix(0.0, 0), fix(10.0, 10)), listOf(fix(200.0, 65), fix(210.0, 75)), next),
+            route.segments,
+        )
+    }
+
+    @Test
+    fun noPressesGiveAnEmptyRoute() {
+        assertTrue(cleanRecordedSegments(emptyList()).segments.isEmpty())
+        assertTrue(cleanRecordedSegments(listOf(emptyList(), emptyList())).segments.isEmpty())
+    }
+
     private fun straightRoute(): WalkRoute = cleanGpsRoute(listOf(fix(0.0, 0), fix(100.0, 20)))
 
     private fun fix(east: Double, seconds: Long, accuracyMeters: Double? = null): RoutePoint =

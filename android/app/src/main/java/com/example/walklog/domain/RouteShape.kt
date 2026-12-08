@@ -92,7 +92,11 @@ private fun fractionAlong(lines: List<List<ShapePoint>>, mark: ShapePoint, aspec
     return if (walked == 0f) 0f else bestAt / walked
 }
 
-private class BoxFit(
+/**
+ * 평면 좌표(x = 경도 × [lngScale], y = -위도. 단위는 위도 1도)를 상자 안 0..1 좌표로 바꾼다.
+ * 가로 · 세로를 같은 비율로 줄이고 가운데에 둔다.
+ */
+internal class BoxFit private constructor(
     private val lngScale: Double,
     private val minX: Double,
     private val minY: Double,
@@ -101,27 +105,42 @@ private class BoxFit(
     private val offsetY: Double,
     private val boxAspect: Float,
 ) {
-    fun place(point: GeoPoint) = ShapePoint(
-        x = (((point.longitude * lngScale - minX) * scale + offsetX) / boxAspect).toFloat(),
-        y = ((-point.latitude - minY) * scale + offsetY).toFloat(),
+    fun place(point: GeoPoint) = place(point.longitude * lngScale, -point.latitude)
+
+    fun place(x: Double, y: Double) = ShapePoint(
+        x = (((x - minX) * scale + offsetX) / boxAspect).toFloat(),
+        y = ((y - minY) * scale + offsetY).toFloat(),
     )
 
     companion object {
-        fun of(points: List<GeoPoint>, boxAspect: Float): BoxFit? {
-            // 좁은 범위라 평면으로 펴도 된다. 경도 1도의 실제 길이는 위도에 따라 줄어서 cos(위도)를 곱한다
-            val meanLat = points.sumOf { it.latitude } / points.size
-            val lngScale = cos(meanLat * PI / 180.0)
-            val xs = points.map { it.longitude * lngScale }
-            val ys = points.map { -it.latitude }
+        /** 경도에 곱할 값. 좁은 범위라 평면으로 펴도 되고, 경도 1도의 실제 길이는 위도에 따라 줄어서 cos(위도)를 곱한다. */
+        fun lngScaleFor(points: List<GeoPoint>): Double = cos(points.sumOf { it.latitude } / points.size * PI / 180.0)
 
+        fun of(points: List<GeoPoint>, boxAspect: Float): BoxFit? {
+            val lngScale = lngScaleFor(points)
+            return ofPlane(points.map { it.longitude * lngScale }, points.map { -it.latitude }, lngScale, boxAspect)
+        }
+
+        /**
+         * [minLongerSide]가 0보다 크면 상자 긴 변이 평면 좌표로 그만큼은 보이게 해서, 작은 모양을 상자 가득 키우지 않는다.
+         * 모든 점이 한곳에 있고 [minLongerSide]가 0이면 null.
+         */
+        fun ofPlane(
+            xs: List<Double>,
+            ys: List<Double>,
+            lngScale: Double,
+            boxAspect: Float,
+            minLongerSide: Double = 0.0,
+        ): BoxFit? {
             val minX = xs.min()
             val minY = ys.min()
             val width = xs.max() - minX
             val height = ys.max() - minY
-            if (width == 0.0 && height == 0.0) return null
+            if (width == 0.0 && height == 0.0 && minLongerSide <= 0.0) return null
 
             // 상자 가로를 boxAspect, 세로를 1로 두고 그 안에 맞춘 뒤 0..1 로 되돌린다
-            val scale = 1.0 / max(width / boxAspect, height)
+            var scale = 1.0 / max(width / boxAspect, height)
+            if (minLongerSide > 0.0) scale = minOf(scale, max(boxAspect, 1f) / minLongerSide)
             val offsetX = (boxAspect - width * scale) / 2.0
             val offsetY = (1.0 - height * scale) / 2.0
             return BoxFit(lngScale, minX, minY, scale, offsetX, offsetY, boxAspect)

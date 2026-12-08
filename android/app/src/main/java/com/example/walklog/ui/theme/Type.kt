@@ -56,6 +56,15 @@ data class WalkLogTypography(
     val eyebrow: TextStyle,
     // 좋아요 버튼 옆 숫자처럼 버튼 안에 들어가는 숫자
     val numberAction: TextStyle,
+    // 오늘의 로그(토마토) 거리 · 시간 숫자: 오늘(크게) · 어제(작게)와 오늘 숫자 옆 단위
+    val numberHero: TextStyle,
+    val numberMedium: TextStyle,
+    val unitLarge: TextStyle,
+    // 로그 남기기 ① 시간 고르기 휠의 시 숫자와 '시'
+    val dotWheel: TextStyle,
+    val wheelUnit: TextStyle,
+    // 사진 칸 위 찍은 시각
+    val dotTag: TextStyle,
 )
 
 val DefaultWalkLogTypography = WalkLogTypography(
@@ -183,6 +192,45 @@ val DefaultWalkLogTypography = WalkLogTypography(
         fontSize = 15.sp,
         lineHeight = 20.sp,
         letterSpacing = (-0.02).em,
+    ),
+    numberHero = TextStyle(
+        fontFamily = BricolageGrotesque,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 38.sp,
+        lineHeight = 44.sp,
+        letterSpacing = (-0.03).em,
+    ),
+    numberMedium = TextStyle(
+        fontFamily = BricolageGrotesque,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 22.sp,
+        lineHeight = 24.sp,
+        letterSpacing = (-0.03).em,
+    ),
+    unitLarge = TextStyle(
+        fontFamily = Pretendard,
+        fontWeight = FontWeight.Bold,
+        fontSize = 18.sp,
+        lineHeight = 24.sp,
+    ),
+    dotWheel = TextStyle(
+        fontFamily = Doto,
+        fontWeight = FontWeight.Black,
+        fontSize = 30.sp,
+        lineHeight = 30.sp,
+    ),
+    wheelUnit = TextStyle(
+        fontFamily = Pretendard,
+        fontWeight = FontWeight.Bold,
+        fontSize = 20.sp,
+        lineHeight = 28.sp,
+    ),
+    dotTag = TextStyle(
+        fontFamily = Doto,
+        fontWeight = FontWeight.Bold,
+        fontSize = 10.sp,
+        lineHeight = 12.sp,
+        letterSpacing = 0.04.em,
     ),
 )
 

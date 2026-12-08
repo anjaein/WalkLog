@@ -90,7 +90,7 @@ fun OtherPermissionsRoute(permissions: PermissionRepository, onBack: () -> Unit,
             is OtherPermissionsAction.Ask -> {
                 asking = action.permission
                 paused = false
-                request.launch(action.permission.runtimePermissions(sdkInt).toTypedArray())
+                request.launch(action.permission.requestPermissions(sdkInt).toTypedArray())
             }
             OtherPermissionsAction.Next -> latestNext()
             OtherPermissionsAction.OpenAppSettings -> try {

@@ -1,0 +1,437 @@
+package com.example.walklog.data.recording
+
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.location.Location
+import android.net.Uri
+import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
+import com.example.walklog.data.location.LocationRepository
+import com.example.walklog.data.model.RoutePoint
+import com.example.walklog.data.photo.PhotoProcessor
+import com.example.walklog.data.photo.photoKey
+import com.example.walklog.data.suspendRunCatching
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileNotFoundException
+import java.io.IOException
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * 기록 파일 · 위치 수집 · 사진 목록을 한 줄로 세운 작업([serial])에서만 고친다. 그래서 아래 var 들에는 잠금이 없다.
+ * [start] · [stop]은 버튼에서 바로 불리므로 [recordingRequested]만 그 자리에서 바꾸고, 나머지는 [serial]에 맡긴다.
+ */
+class AndroidWalkRecordingRepository internal constructor(
+    context: Context,
+    private val locationRepository: LocationRepository,
+    private val photoProcessor: PhotoProcessor,
+    private val placeNames: PlaceNameLookup,
+    private val clock: () -> Long,
+) : WalkRecordingRepository {
+
+    constructor(context: Context, locationRepository: LocationRepository, photoProcessor: PhotoProcessor) :
+        this(context, locationRepository, photoProcessor, GeocoderPlaceNameLookup(context), System::currentTimeMillis)
+
+    private val appContext = context.applicationContext
+    private val storage = RecordingStorage(File(appContext.filesDir, STORAGE_DIR))
+    private val notifications = RecordingNotifications(appContext)
+    private val serial = Dispatchers.IO.limitedParallelism(1)
+    private val scope = CoroutineScope(SupervisorJob() + serial)
+
+    private val mutableState = MutableStateFlow(RecordingState())
+    override val state: StateFlow<RecordingState> = mutableState.asStateFlow()
+    private val recordingRequested = AtomicBoolean(false)
+
+    private var todayKey: String? = null
+    private var yesterdayKey: String? = null
+    private var today = LoadedDay(0L, emptyList(), emptyList())
+    private var yesterday = LoadedDay(0L, emptyList(), emptyList())
+    private var session: Session? = null
+    private var placeName: String? = null
+
+    private class Session(val dayKey: String, val rules: RecordingSegment, val appender: PointAppender) {
+        var collection: Job? = null
+        var placeLookup: Job? = null
+        var lastLookupAt: Long? = null
+        var lastLookupPoint: RoutePoint? = null
+    }
+
+    private class LoadedDay(val dayStartMillis: Long, val points: List<RoutePoint>, val photos: List<StoredPhoto>) {
+        val summary: RecordedDaySummary? = summarizeRecordedDay(points)
+    }
+
+    init {
+        scope.launch {
+            reloadDays()
+            watchDayChange()
+        }
+    }
+
+    override fun start(): Boolean {
+        if (!hasLocationPermission()) return false
+        if (!recordingRequested.compareAndSet(false, true)) return true
+        mutableState.update { it.copy(recording = true) }
+        try {
+            ContextCompat.startForegroundService(appContext, WalkRecordingService.startIntent(appContext))
+        } catch (e: IllegalStateException) {
+            // API 31+ 에서 앱이 백그라운드일 때 부르면 ForegroundServiceStartNotAllowedException(IllegalStateException)
+            recordingRequested.set(false)
+            mutableState.update { it.copy(recording = false) }
+            return false
+        }
+        scope.launch { beginSession() }
+        return true
+    }
+
+    override fun stop() {
+        recordingRequested.set(false)
+        mutableState.update { it.copy(recording = false, placeName = null) }
+        scope.launch { endSession() }
+    }
+
+    override suspend fun addPhotos(uris: List<Uri>, placedAt: Long?): Result<Int> = suspendRunCatching {
+        val known = withContext(serial) {
+            ensureCurrentDay()
+            today.photos.map(StoredPhoto::uri).toSet()
+        }
+        val requested = uris.map(Uri::toString).distinct().filter { it !in known }
+        val (read, unreadable) = readPhotos(requested, placedAt)
+        withContext(serial) {
+            ensureCurrentDay()
+            // 권한은 주소마다 하나라서, 어제 기록이 같은 사진을 쓰고 있으면 놓지 않는다
+            val inUse = (today.photos + yesterday.photos).map(StoredPhoto::uri).toSet()
+            val otherDay = placedAt != null && dayStartOf(placedAt) != today.dayStartMillis
+            (if (otherDay) unreadable + read.map(StoredPhoto::uri) else unreadable)
+                .filter { it !in inUse }.forEach { releaseReadPermission(it.toUri()) }
+            val fresh = if (otherDay) emptyList() else read.filter { photo -> today.photos.none { it.uri == photo.uri } }
+            if (fresh.isNotEmpty()) {
+                val key = checkNotNull(todayKey)
+                val photos = today.photos + fresh
+                try {
+                    storage.writePhotos(key, photos)
+                } catch (e: Exception) {
+                    val kept = (today.photos + yesterday.photos).map(StoredPhoto::uri).toSet()
+                    fresh.filter { it.uri !in kept }.forEach { releaseReadPermission(it.uri.toUri()) }
+                    throw e
+                }
+                today = LoadedDay(today.dayStartMillis, today.points, photos)
+                publish()
+            }
+        }
+        requested.size - read.size
+    }
+
+    override suspend fun placePhotos(dayStartMillis: Long, uris: List<Uri>, placedAt: Long, attach: Boolean): Result<Unit> = suspendRunCatching {
+        if (dayStartOf(placedAt) != dayStartMillis) return@suspendRunCatching
+        val requested = uris.map(Uri::toString).distinctBy(::photoKey)
+        val missing = withContext(serial) {
+            ensureCurrentDay()
+            val known = recordedDay(dayStartMillis)?.second?.photos?.mapTo(HashSet()) { photoKey(it.uri) } ?: return@withContext null
+            requested.filter { photoKey(it) !in known }
+        } ?: return@suspendRunCatching
+        val (read, unreadable) = if (attach) readPhotos(missing, placedAt) else emptyList<StoredPhoto>() to emptyList()
+        withContext(serial) {
+            ensureCurrentDay()
+            val target = recordedDay(dayStartMillis)
+            try {
+                if (target != null) {
+                    val (key, day) = target
+                    val photos = day.photos.withPlacedAt(requested, placedAt, read)
+                    if (photos != day.photos) writeDayPhotos(key, photos)
+                }
+            } finally {
+                releaseUnused(unreadable + read.map(StoredPhoto::uri))
+            }
+        }
+    }
+
+    override suspend fun removePhoto(uri: Uri): Result<Unit> = suspendRunCatching {
+        val uriText = uri.toString()
+        withContext(serial) {
+            ensureCurrentDay()
+            val todayKey = checkNotNull(todayKey)
+            if (today.photos.any { it.uri == uriText }) {
+                val photos = today.photos.filterNot { it.uri == uriText }
+                storage.writePhotos(todayKey, photos)
+                today = LoadedDay(today.dayStartMillis, today.points, photos)
+            }
+            if (yesterday.photos.any { it.uri == uriText }) {
+                val photos = yesterday.photos.filterNot { it.uri == uriText }
+                storage.writePhotos(checkNotNull(yesterdayKey), photos)
+                yesterday = LoadedDay(yesterday.dayStartMillis, yesterday.points, photos)
+            }
+            publish()
+        }
+        releaseReadPermission(uri)
+    }
+
+    /** 사진을 읽어 기록에 넣을 줄로 만든다. 앱이 꺼져도 읽게 계속 읽기 권한을 먼저 받는다. 못 읽은 주소는 따로 돌려준다. */
+    private suspend fun readPhotos(uriTexts: List<String>, placedAt: Long?): Pair<List<StoredPhoto>, List<String>> {
+        val unreadable = mutableListOf<String>()
+        val read = uriTexts.mapNotNull { uriText ->
+            val uri = uriText.toUri()
+            takeReadPermission(uri)
+            try {
+                val metadata = photoProcessor.metadata(uri)
+                StoredPhoto(uriText, metadata.takenAt, metadata.lat, metadata.lng, placedAt)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                unreadable += uriText
+                null
+            }
+        }
+        return read to unreadable
+    }
+
+    /** [dayStartMillis]가 오늘 · 어제 중 하나이고 그날 점이나 사진이 남아 있으면 그날 열쇠와 기록. */
+    private fun recordedDay(dayStartMillis: Long): Pair<String, LoadedDay>? {
+        val found = when (dayStartMillis) {
+            today.dayStartMillis -> todayKey?.let { it to today }
+            yesterday.dayStartMillis -> yesterdayKey?.let { it to yesterday }
+            else -> null
+        }
+        return found?.takeIf { (_, day) -> day.points.isNotEmpty() || day.photos.isNotEmpty() }
+    }
+
+    private fun writeDayPhotos(key: String, photos: List<StoredPhoto>) {
+        storage.writePhotos(key, photos)
+        if (key == todayKey) {
+            today = LoadedDay(today.dayStartMillis, today.points, photos)
+        } else {
+            yesterday = LoadedDay(yesterday.dayStartMillis, yesterday.points, photos)
+        }
+        publish()
+    }
+
+    // 권한은 주소마다 하나라서, 오늘 · 어제 기록이 쓰고 있는 주소는 놓지 않는다
+    private fun releaseUnused(uriTexts: List<String>) {
+        val inUse = (today.photos + yesterday.photos).mapTo(HashSet(), StoredPhoto::uri)
+        uriTexts.distinct().filter { it !in inUse }.forEach { releaseReadPermission(it.toUri()) }
+    }
+
+    private fun beginSession() {
+        if (!recordingRequested.get() || session != null) return
+        // 시작할 때마다 날짜를 다시 보고 오래된 날을 지운다
+        reloadDays()
+        val key = checkNotNull(todayKey)
+        val appender = try {
+            storage.openPointAppender(key)
+        } catch (e: IOException) {
+            failSession()
+            return
+        }
+        // reloadDays 뒤에 자정이 지났어도 조각은 key 날의 자정에 끝나야 새 날 점이 어제 파일에 붙지 않는다
+        val dayEnd = nextDayStartAfter(checkNotNull(dayStartOfKey(key)))
+        val started = Session(key, startSegment(minOf(clock(), dayEnd - 1), today.points), appender)
+        session = started
+        started.collection = scope.launch {
+            try {
+                locationRepository.locationUpdates().collect { onFix(started, it) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // 위치 권한이 꺼졌거나 위치를 못 받음. 받은 점까지는 이미 저장돼 있다
+                if (session === started) failSession()
+            }
+        }
+        publish()
+    }
+
+    private fun onFix(current: Session, fix: RoutePoint) {
+        if (session !== current) return
+        val point = when (val decision = current.rules.decide(fix, clock())) {
+            FixDecision.End -> {
+                failSession()
+                return
+            }
+            FixDecision.Skip -> return
+            is FixDecision.Keep -> decision.point
+        }
+        try {
+            current.appender.append(point)
+        } catch (e: IOException) {
+            // 저장 공간이 꽉 찼을 때 등. 더 받아도 남길 수 없으니 여기서 끝낸다
+            failSession()
+            return
+        }
+        today = LoadedDay(today.dayStartMillis, today.points + point, today.photos)
+        publish()
+        notifications.update(today.summary)
+        refreshPlaceName(current, point)
+    }
+
+    private fun refreshPlaceName(current: Session, point: RoutePoint) {
+        if (current.placeLookup?.isActive == true) return
+        val moved = current.lastLookupPoint?.let { distanceMeters(it, point) }
+        if (!shouldRefreshPlaceName(current.lastLookupAt, clock(), moved)) return
+        current.lastLookupAt = clock()
+        current.lastLookupPoint = point
+        current.placeLookup = scope.launch {
+            val name = try {
+                placeNames.dongName(point.lat, point.lng)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
+            if (session === current) {
+                placeName = name
+                publish()
+            }
+        }
+    }
+
+    /** 기록을 끝낸다. 버튼 말고도 자정 · 위치 실패 · 저장 실패로 끝날 때 쓴다. */
+    private fun failSession() {
+        recordingRequested.set(false)
+        endSession()
+    }
+
+    private fun endSession() {
+        val ended = session ?: run {
+            publish()
+            return
+        }
+        session = null
+        ended.collection?.cancel()
+        ended.placeLookup?.cancel()
+        try {
+            ended.appender.close()
+        } catch (e: IOException) {
+            // 점은 쓸 때마다 바로 써 두어서 닫다가 실패해도 잃는 것이 없다
+        }
+        placeName = null
+        publish()
+        notifications.cancel()
+    }
+
+    private suspend fun watchDayChange(): Nothing {
+        while (true) {
+            val now = clock()
+            session?.let { if (now >= it.rules.endsAt) failSession() }
+            if (dayKeyOf(now) != todayKey) reloadDays()
+            // 잠든 동안 멈추는 시계로 기다리므로, 한 번에 길게 기다리지 않고 1분마다 벽시계를 다시 본다
+            delay((nextDayStartAfter(now) - now).coerceIn(MIN_DAY_CHECK_MS, MAX_DAY_CHECK_MS))
+        }
+    }
+
+    private fun ensureCurrentDay() {
+        if (todayKey == null || dayKeyOf(clock()) != todayKey) reloadDays()
+    }
+
+    private fun reloadDays() {
+        val now = clock()
+        val key = dayKeyOf(now)
+        val previousKey = previousDayKeyOf(now)
+        // 기록은 자정에 끝난다. 시계를 바꿔 날짜가 넘어간 경우에도 지난 날 파일에 이어 쓰지 않게 여기서 끊는다
+        session?.let { if (it.dayKey != key) failSession() }
+        today = loadDay(key, now)
+        yesterday = loadDay(previousKey, now)
+        todayKey = key
+        yesterdayKey = previousKey
+        val kept = (today.photos + yesterday.photos).map(StoredPhoto::uri).toSet()
+        // 기기는 앱마다 계속 읽기 권한 수에 한도(512개)가 있어서, 지운 날의 사진 권한은 놓아 준다
+        storage.deleteDaysBefore(previousKey).map(StoredPhoto::uri).filter { it !in kept }.distinct()
+            .forEach { releaseReadPermission(it.toUri()) }
+        publish()
+    }
+
+    private fun loadDay(key: String, now: Long): LoadedDay {
+        val dayStart = dayStartOfKey(key) ?: dayStartOf(now)
+        val stored = try {
+            storage.read(key)
+        } catch (e: IOException) {
+            return LoadedDay(dayStart, emptyList(), emptyList())
+        }
+        val (readable, gone) = stored.photos.partition { canOpen(it.uri.toUri()) }
+        // 못 여는 사진은 목록에서 빠지므로 읽기 권한도 놓아 준다(앱마다 권한 수 한도가 있다)
+        gone.map(StoredPhoto::uri).distinct().forEach { releaseReadPermission(it.toUri()) }
+        return LoadedDay(dayStart, stored.points, readable)
+    }
+
+    private fun publish() {
+        val todayRecording = today.toDayRecording()
+        val yesterdayRecording = yesterday.toDayRecording()
+        val name = placeName
+        // stop() 이 다른 스레드에서 recording 을 먼저 내릴 수 있다. update 는 그 사이 바뀌면 다시 계산해서 recording 을 되살리지 않는다
+        mutableState.update {
+            RecordingState(
+                recording = recordingRequested.get(),
+                today = todayRecording,
+                yesterday = yesterdayRecording,
+                placeName = name.takeIf { recordingRequested.get() },
+            )
+        }
+    }
+
+    private fun LoadedDay.toDayRecording(): DayRecording? {
+        if (points.isEmpty() && photos.isEmpty()) return null
+        return DayRecording(
+            dayStartMillis = dayStartMillis,
+            points = points,
+            photos = photos.map { photo -> RecordedPhoto(photo.uri.toUri(), photo.takenAt, photo.lat, photo.lng, photo.placedAt) },
+            hasWalk = summary != null,
+        )
+    }
+
+    private fun hasLocationPermission(): Boolean =
+        listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION).any {
+            ContextCompat.checkSelfPermission(appContext, it) == PackageManager.PERMISSION_GRANTED
+        }
+
+    private fun canOpen(uri: Uri): Boolean = try {
+        appContext.contentResolver.openFileDescriptor(uri, "r")?.use { true } ?: true
+    } catch (e: FileNotFoundException) {
+        false
+    } catch (e: SecurityException) {
+        false
+    } catch (e: IllegalArgumentException) {
+        false
+    } catch (e: Exception) {
+        // 부팅 직후 미디어 저장소가 덜 뜬 경우처럼 잠깐 못 여는 것일 수 있어 목록과 권한을 그대로 둔다
+        true
+    }
+
+    // 사진 고르기 창이 준 주소만 계속 읽기 권한을 받을 수 있다. 못 받는 주소는 앱이 켜져 있는 동안만 읽힌다
+    private fun takeReadPermission(uri: Uri) {
+        try {
+            appContext.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        } catch (e: SecurityException) {
+            // 위 설명대로 넘어간다
+        }
+    }
+
+    private fun releaseReadPermission(uri: Uri) {
+        try {
+            appContext.contentResolver.releasePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        } catch (e: SecurityException) {
+            // 처음부터 계속 읽기 권한을 못 받은 주소
+        }
+    }
+
+    private fun distanceMeters(from: RoutePoint, to: RoutePoint): Double {
+        val result = FloatArray(1)
+        Location.distanceBetween(from.lat, from.lng, to.lat, to.lng, result)
+        return result[0].toDouble()
+    }
+
+    private companion object {
+        const val STORAGE_DIR = "recording"
+        const val MIN_DAY_CHECK_MS = 1_000L
+        const val MAX_DAY_CHECK_MS = 60_000L
+    }
+}

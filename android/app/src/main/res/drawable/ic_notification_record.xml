@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- splash_icon 의 48 그리드 좌표를 그대로 쓰고, 둘레 2dp 를 남기도록 줄여 가운데에 놓는다 -->
+    <group
+        android:pivotX="24"
+        android:pivotY="24.85"
+        android:scaleX="0.633"
+        android:scaleY="0.633"
+        android:translateX="-12"
+        android:translateY="-12.85">
+        <!-- 알림 아이콘은 알파만 쓰여 링 안을 바탕색으로 덮을 수 없으므로, 선을 링 바깥에서 끊는다 -->
+        <path
+            android:pathData="M17.95,37.27 L10.4,27.8 L13.09,16 L24,10.75 L34.91,16 L37.6,27.8 L30.05,37.27 L28.5,37.27"
+            android:strokeWidth="3.4"
+            android:strokeColor="@android:color/white"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:fillColor="@android:color/white"
+            android:pathData="M15.06,37.27 a2.89,2.89 0 1,0 5.78,0 a2.89,2.89 0 1,0 -5.78,0 Z" />
+        <path
+            android:pathData="M22.76,37.27 a2.45,2.45 0 1,0 4.9,0 a2.45,2.45 0 1,0 -4.9,0 Z"
+            android:strokeWidth="1.87"
+            android:strokeColor="@android:color/white" />
+    </group>
+</vector>

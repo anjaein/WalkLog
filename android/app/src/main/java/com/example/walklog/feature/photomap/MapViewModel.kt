@@ -1,5 +1,6 @@
 package com.example.walklog.feature.photomap
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.walklog.R
@@ -7,26 +8,34 @@ import com.example.walklog.data.AppContainer
 import com.example.walklog.data.model.WalkLog
 import com.example.walklog.data.model.toGeoPoint
 import com.example.walklog.data.model.toSharedCourse
+import com.example.walklog.data.recording.dayStartOf
 import com.example.walklog.domain.GeoPoint
 import com.example.walklog.domain.SharedCourse
 import com.example.walklog.feature.discover.observeAuthors
-import java.util.Calendar
+import com.example.walklog.feature.record.MAX_WALK_PHOTOS
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 internal data class MapCourse(val log: WalkLog, val course: SharedCourse)
 
@@ -38,8 +47,6 @@ internal data class MapUiState(
     val selectedCourse: MapCourse? = null,
     val loadFailed: Boolean = false,
     val signedIn: Boolean = false,
-    val todayMinutes: Int = 0,
-    val todayPhotos: Int = 0,
     val handles: Map<String, String> = emptyMap(),
 )
 
@@ -80,7 +87,75 @@ internal class MapViewModel(
     val state = (if (logId == null) observeCatalog() else observeFixedLog(logId))
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MapUiState())
 
+    private val photoWork = MutableStateFlow(PhotoWork())
+    private val recordings = container.walkRecordingRepository
+    private val moves = Mutex()
+
+    /** 직접 기록. 기록 중이면 지도 탭은 오늘 기록과 미리 넣은 사진만 보여 준다. */
+    val recording: StateFlow<MapRecordingUiState> = combine(recordings.state, photoWork) { recording, work ->
+        recording.toMapRecording(work.adding, work.message)
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), recordings.state.value.toMapRecording(false, null))
+
     fun retry() = requests.update { it + 1 }
+
+    fun stopRecording() {
+        photoWork.value = PhotoWork()
+        recordings.stop()
+    }
+
+    fun addRecordedPhotos(uris: List<Uri>) = addPhotos(uris, placedAt = null)
+
+    /**
+     * 위치 정하기에서 고른 사진을 [placedAt] 시각의 코스 위 자리로 붙인다.
+     * 판이 열린 사이 기록이 멈췄거나 날이 바뀌었으면 붙이지 않는다(다른 날 코스에서 고른 시각이 오늘 사진에 적히지 않게).
+     */
+    fun addPlacedPhotos(uris: List<Uri>, placedAt: Long) {
+        val current = recordings.state.value
+        val today = current.today ?: return
+        if (!current.recording || dayStartOf(placedAt) != today.dayStartMillis) return
+        addPhotos(uris, placedAt)
+    }
+
+    private fun addPhotos(uris: List<Uri>, placedAt: Long?) {
+        if (photoWork.value.adding) return
+        val existing = recordings.state.value.today?.photos.orEmpty().map { it.uri }.toSet()
+        val candidates = uris.distinct().filterNot(existing::contains)
+        val selected = candidates.take((MAX_WALK_PHOTOS - existing.size).coerceAtLeast(0))
+        val limited = candidates.size > selected.size
+        if (selected.isEmpty()) {
+            photoWork.value = PhotoWork(message = if (limited) R.string.walk_record_photo_limit else null)
+            return
+        }
+        photoWork.value = PhotoWork(adding = true)
+        viewModelScope.launch {
+            val unreadable = recordings.addPhotos(selected, placedAt).getOrNull()
+            photoWork.value = PhotoWork(
+                message = when {
+                    unreadable == null -> R.string.walk_record_photo_save_failed
+                    unreadable > 0 -> R.string.error_photo_unreadable
+                    limited -> R.string.walk_record_photo_limit
+                    else -> null
+                },
+            )
+        }
+    }
+
+    /** 지도에서 끌어 옮긴 핀의 사진들을 [placedAt] 시각의 코스 위 자리로 기록에 적는다(로그 남기기 ②와 같은 자리). */
+    fun moveRecordedPhotos(uris: List<Uri>, placedAt: Long) {
+        val today = recordings.state.value.today ?: return
+        if (uris.isEmpty()) return
+        viewModelScope.launch {
+            // 지도 탭을 바로 떠나도 쓰던 것은 끝내고, 빠르게 여러 번 옮겨도 마지막 자리가 남게 차례로 쓴다
+            withContext(NonCancellable) {
+                moves.withLock { recordings.placePhotos(today.dayStartMillis, uris, placedAt, attach = false) }
+            }
+        }
+    }
+
+    fun removeRecordedPhoto(uri: Uri) {
+        photoWork.update { it.copy(message = null) }
+        viewModelScope.launch { recordings.removePhoto(uri) }
+    }
 
     fun selectCourse(group: MapCourseGroup, logId: String) {
         selection.value = MapSelection(group, logId)
@@ -114,27 +189,16 @@ internal class MapViewModel(
         when {
             load.request != request -> MapUiState()
             load !is CatalogLoad.Loaded -> MapUiState(loading = false, loadFailed = true)
-            else -> {
-                val midnight = Calendar.getInstance().apply {
-                    set(Calendar.HOUR_OF_DAY, 0)
-                    set(Calendar.MINUTE, 0)
-                    set(Calendar.SECOND, 0)
-                    set(Calendar.MILLISECOND, 0)
-                }.timeInMillis
-                val today = load.ownLogs.filter { it.startedAt >= midnight }
-                MapUiState(
-                    loading = false,
-                    groups = mapOf(
-                        MapCourseGroup.PUBLIC to load.publicLogs.mapNotNull(WalkLog::toMapCourse),
-                        MapCourseGroup.SAVED to load.savedLogs.mapNotNull(WalkLog::toMapCourse),
-                        MapCourseGroup.MINE to load.ownLogs.mapNotNull(WalkLog::toMapCourse),
-                    ),
-                    signedIn = load.uid != null,
-                    todayMinutes = today.sumOf(WalkLog::minutes),
-                    todayPhotos = today.sumOf { it.photos.size },
-                    handles = users.mapNotNull { (id, user) -> user?.let { id to it.handle } }.toMap(),
-                )
-            }
+            else -> MapUiState(
+                loading = false,
+                groups = mapOf(
+                    MapCourseGroup.PUBLIC to load.publicLogs.mapNotNull(WalkLog::toMapCourse),
+                    MapCourseGroup.SAVED to load.savedLogs.mapNotNull(WalkLog::toMapCourse),
+                    MapCourseGroup.MINE to load.ownLogs.mapNotNull(WalkLog::toMapCourse),
+                ),
+                signedIn = load.uid != null,
+                handles = users.mapNotNull { (id, user) -> user?.let { id to it.handle } }.toMap(),
+            )
         }
     }
 
@@ -144,6 +208,8 @@ internal class MapViewModel(
             if (logs.isEmpty()) flowOf(emptyList()) else combine(logs) { found -> found.filterNotNull() }
         }
 }
+
+private data class PhotoWork(val adding: Boolean = false, val message: Int? = null)
 
 private sealed interface CatalogLoad {
     val request: Int

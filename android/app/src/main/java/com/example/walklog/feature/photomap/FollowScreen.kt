@@ -27,7 +27,7 @@ internal fun FollowScreen(viewModel: FollowViewModel, onBack: () -> Unit) {
     val colors = WalkLogTheme.colors
     val type = WalkLogTheme.typography
     val spacing = WalkLogTheme.spacing
-    val requestLocation = rememberLocationPermissionRequest(onGranted = viewModel::start, onDenied = viewModel::locationDenied)
+    val requestLocation = rememberLocationPermissionRequest(onGranted = viewModel::start, onDenied = { viewModel.locationDenied() })
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.pause() }
     var expanded by rememberSaveable { mutableStateOf(false) }
     var selectedPin by rememberSaveable { mutableStateOf<Int?>(null) }

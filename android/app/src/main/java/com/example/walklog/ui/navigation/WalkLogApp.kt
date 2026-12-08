@@ -2,21 +2,33 @@ package com.example.walklog.ui.navigation
 
 import androidx.activity.compose.LocalActivity
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.core.view.WindowCompat
 import com.example.walklog.data.AppContainer
 import com.example.walklog.feature.auth.login.AppStart
+import com.example.walklog.feature.record.LocalTodayLogRevealOrigin
+import com.example.walklog.feature.record.TodayLogRevealOrigin
+import com.example.walklog.ui.components.LocalNavBarVisibility
+import com.example.walklog.ui.components.NavBarVisibility
 import com.example.walklog.ui.components.WalkLogNavBar
 import com.example.walklog.ui.theme.WalkLogTheme
 
@@ -32,7 +44,12 @@ fun WalkLogApp(container: AppContainer, start: AppStart) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val route = backStackEntry?.destination?.route
     val tab = navTabFor(route)
-    val dark = route == WalkLogRoutes.MAP
+    // 기록 중에는 지도 탭 첫 화면도 어두운 다이얼 대신 밝은 지도를 보여 준다
+    val recordingState by container.walkRecordingRepository.state.collectAsStateWithLifecycle()
+    // 기록 점이 들어올 때마다 앱 전체를 다시 그리지 않게, 기록 중 여부가 바뀔 때만 읽는다
+    val recording by remember { derivedStateOf { recordingState.recording } }
+    val dark = route == WalkLogRoutes.MAP && !recording
+    val navBarVisibility = remember { NavBarVisibility() }
     val window = LocalActivity.current?.window
     SideEffect {
         if (window != null) {
@@ -47,23 +64,36 @@ fun WalkLogApp(container: AppContainer, start: AppStart) {
             .fillMaxSize()
             .background(if (dark) WalkLogTheme.colors.mapBackground else WalkLogTheme.colors.background),
     ) {
-        WalkLogNavHost(
-            navController = navController,
-            container = container,
-            modifier = Modifier.fillMaxSize(),
-            startDestination = startDestination,
-            startOnboardingStep = startOnboardingStep,
-        )
+        CompositionLocalProvider(
+            LocalTodayLogRevealOrigin provides remember { TodayLogRevealOrigin() },
+            LocalNavBarVisibility provides navBarVisibility,
+        ) {
+            WalkLogNavHost(
+                navController = navController,
+                container = container,
+                modifier = Modifier.fillMaxSize(),
+                startDestination = startDestination,
+                startOnboardingStep = startOnboardingStep,
+            )
+        }
         if (tab != null) {
-            WalkLogNavBar(
-                selected = tab,
-                onSelect = { navController.navigateToTab(it) },
-                light = usesLightNavBar(route),
+            // 화면이 냅바 위까지 덮는 판을 여는 동안 내린다. 판이 열리고 닫히는 빠르기에 맞춘다
+            val motion = WalkLogTheme.motion
+            AnimatedVisibility(
+                visible = !navBarVisibility.hidden,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
                     .padding(bottom = WalkLogTheme.sizes.navBarBottom),
-            )
+                enter = fadeIn(tween(motion.overlayExit, easing = motion.easeOut)),
+                exit = fadeOut(tween(motion.duration, easing = motion.easeOut)),
+            ) {
+                WalkLogNavBar(
+                    selected = tab,
+                    onSelect = { navController.navigateToTab(it) },
+                    light = usesLightNavBar(route) && !recording,
+                )
+            }
         }
     }
 }

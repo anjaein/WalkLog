@@ -30,6 +30,10 @@ data class WalkLogShapes(
     // 로그 상세처럼 사진 위로 올라오는 큰 시트
     val sheetLarge: CornerBasedShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
     val photo: CornerBasedShape = RoundedCornerShape(12.dp),
+    // 사진 칸 위 찍은 시각 꼬리표
+    val tag: CornerBasedShape = RoundedCornerShape(6.dp),
+    // 40 × 40 작은 사진 (.rc-mini img)
+    val thumb: CornerBasedShape = RoundedCornerShape(8.dp),
 )
 
 internal fun WalkLogShapes.toMaterialShapes() = Shapes(

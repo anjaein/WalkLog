@@ -18,7 +18,11 @@ import com.example.walklog.data.onboarding.OnboardingRepository
 import com.example.walklog.data.onboarding.SharedPrefsOnboardingRepository
 import com.example.walklog.data.permission.AndroidPermissionRepository
 import com.example.walklog.data.permission.PermissionRepository
+import com.example.walklog.data.place.AddressSearchRepository
+import com.example.walklog.data.place.KakaoAddressSearchRepository
 import com.example.walklog.data.photo.CloudinaryPhotoRepository
+import com.example.walklog.data.photo.GalleryRepository
+import com.example.walklog.data.photo.MediaStoreGalleryRepository
 import com.example.walklog.data.photo.PhotoProcessor
 import com.example.walklog.data.photo.PhotoRepository
 import com.example.walklog.data.photo.StoragePhotoRepository
@@ -29,6 +33,10 @@ import com.example.walklog.data.search.SharedPrefsSearchHistoryRepository
 import com.example.walklog.data.user.FirebaseUserRepository
 import com.example.walklog.data.user.UserRepository
 import com.google.firebase.Firebase
+import com.example.walklog.data.recording.AndroidWalkRecordingRepository
+import com.example.walklog.data.recording.GeocoderPlaceNameLookup
+import com.example.walklog.data.recording.PlaceNameLookup
+import com.example.walklog.data.recording.WalkRecordingRepository
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.firestore
 import com.google.firebase.storage.storage
@@ -50,6 +58,10 @@ interface AppContainer {
     val permissionRepository: PermissionRepository
     val searchHistoryRepository: SearchHistoryRepository
     val onboardingRepository: OnboardingRepository
+    val walkRecordingRepository: WalkRecordingRepository
+    val galleryRepository: GalleryRepository
+    val addressSearchRepository: AddressSearchRepository
+    val placeNameLookup: PlaceNameLookup
 }
 
 class DefaultAppContainer(context: Context) : AppContainer {
@@ -74,8 +86,14 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val locationRepository: LocationRepository by lazy { FusedLocationRepository(appContext) }
     override val photoProcessor: PhotoProcessor by lazy { PhotoProcessor(appContext) }
     override val permissionRepository: PermissionRepository by lazy { AndroidPermissionRepository(appContext) }
+    override val galleryRepository: GalleryRepository by lazy { MediaStoreGalleryRepository(appContext) }
+    override val addressSearchRepository: AddressSearchRepository by lazy { KakaoAddressSearchRepository(BuildConfig.KAKAO_REST_API_KEY) }
     override val searchHistoryRepository: SearchHistoryRepository by lazy { SharedPrefsSearchHistoryRepository(appContext) }
     override val onboardingRepository: OnboardingRepository by lazy { SharedPrefsOnboardingRepository(appContext) }
+    override val placeNameLookup: PlaceNameLookup by lazy { GeocoderPlaceNameLookup(appContext) }
+    override val walkRecordingRepository: WalkRecordingRepository by lazy {
+        AndroidWalkRecordingRepository(appContext, locationRepository, photoProcessor, placeNameLookup, System::currentTimeMillis)
+    }
 
     // 진짜 Firebase Storage는 카드 등록이 필요해서, 평소(에뮬레이터)엔 에뮬레이터 Storage, 시연 땐 Cloudinary에 올린다
     override val photoRepository: PhotoRepository by lazy {
