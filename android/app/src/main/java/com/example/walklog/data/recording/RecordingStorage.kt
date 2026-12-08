@@ -72,6 +72,20 @@ internal class RecordingStorage(private val root: File) {
         }
     }
 
+    /**
+     * 하루 기록(점 · 사진 목록)을 통째로 지우고, 그날 있던 사진을 돌려준다(읽기 권한을 놓아 주려고).
+     * 사진 목록은 갤러리 주소만 적어 둔 것이라 원본 사진은 건드리지 않는다.
+     */
+    fun deleteDay(dayKey: String): List<StoredPhoto> {
+        // 빈 키 등이면 root 를 통째로 지우게 되므로 날짜 꼴만 받는다
+        if (!isDayKey(dayKey)) return emptyList()
+        val dir = File(root, dayKey)
+        if (!dir.isDirectory) return emptyList()
+        val photos = readLines(File(dir, PHOTOS_FILE)).mapNotNull(::decodePhoto)
+        dir.deleteRecursively()
+        return photos
+    }
+
     private fun dayDir(dayKey: String): File {
         val dir = File(root, dayKey)
         if (!dir.isDirectory && !dir.mkdirs()) throw IOException("Cannot create $dir")

@@ -441,6 +441,8 @@
     <string name="today_log_yesterday_empty">어제는 기록이 없어요.</string>
     <string name="recording_stop_title">기록을 멈출까요?</string>
     <string name="recording_stop_body">지금까지 걸은 길은 오늘의 로그에 남아요.</string>
+    <string name="recording_stop_body_no_walk">아직 걸은 길이 없어요.</string>
+    <string name="recording_stop_body_no_walk_photos">아직 걸은 길이 없어서 넣은 사진은 남지 않아요.</string>
     <string name="recording_stop_confirm">멈추기</string>
     <string name="recording_location_denied">산책을 기록하려면 정확한 위치 권한이 필요해요.</string>
     <string name="recording_open_settings">설정 열기</string>

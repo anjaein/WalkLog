@@ -87,7 +87,7 @@ internal fun MapScreen(
     val locate = rememberLocationPermissionRequest(
         precise = false, onGranted = viewModel::locate, onDenied = { viewModel.locationDenied() },
     )
-    val confirmStop = rememberStopRecordingConfirm(viewModel::stopRecording)
+    val confirmStop = rememberStopRecordingConfirm(recording.stopOutcome, viewModel::stopRecording)
     val onTodayAction: () -> Unit = {
         when (recording.action) {
             RecordingAction.STOP -> confirmStop()

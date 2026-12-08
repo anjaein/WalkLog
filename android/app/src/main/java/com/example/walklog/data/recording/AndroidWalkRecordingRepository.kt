@@ -96,10 +96,11 @@ class AndroidWalkRecordingRepository internal constructor(
         return true
     }
 
-    override fun stop() {
-        recordingRequested.set(false)
+    override fun stop(discardIfNoWalk: Boolean) {
+        // 이미 멈춘 뒤 다시 불린 것이면(버튼 두 번 등) 그날을 지우지 않는다
+        val wasRecording = recordingRequested.getAndSet(false)
         mutableState.update { it.copy(recording = false, placeName = null) }
-        scope.launch { endSession() }
+        scope.launch { endSession(discardIfNoWalk = discardIfNoWalk && wasRecording) }
     }
 
     override suspend fun addPhotos(uris: List<Uri>, placedAt: Long?): Result<Int> = suspendRunCatching {
@@ -255,7 +256,7 @@ class AndroidWalkRecordingRepository internal constructor(
         if (session !== current) return
         val point = when (val decision = current.rules.decide(fix, clock())) {
             FixDecision.End -> {
-                failSession()
+                failSession(midnight = true)
                 return
             }
             FixDecision.Skip -> return
@@ -295,14 +296,19 @@ class AndroidWalkRecordingRepository internal constructor(
         }
     }
 
-    /** 기록을 끝낸다. 버튼 말고도 자정 · 위치 실패 · 저장 실패로 끝날 때 쓴다. */
-    private fun failSession() {
+    /**
+     * 기록을 끝낸다. 버튼 말고도 자정 · 위치 실패 · 저장 실패로 끝날 때 쓴다.
+     * 자정이면 버튼으로 멈출 때처럼 0m 인 그날을 지우고, 실패로 끝날 때는 지우지 않는다(사용자가 멈춘 것이 아니라서 다시 시작하면 이어 붙는다).
+     */
+    private fun failSession(midnight: Boolean = false) {
         recordingRequested.set(false)
-        endSession()
+        endSession(discardIfNoWalk = midnight)
     }
 
-    private fun endSession() {
+    private fun endSession(discardIfNoWalk: Boolean = false) {
         val ended = session ?: run {
+            // 버튼을 눌렀지만 조각이 아직 열리기 전이면 오늘이 그날이다
+            if (discardIfNoWalk) todayKey?.let(::discardDayWithoutWalk)
             publish()
             return
         }
@@ -314,6 +320,7 @@ class AndroidWalkRecordingRepository internal constructor(
         } catch (e: IOException) {
             // 점은 쓸 때마다 바로 써 두어서 닫다가 실패해도 잃는 것이 없다
         }
+        if (discardIfNoWalk) discardDayWithoutWalk(ended.dayKey)
         placeName = null
         publish()
         notifications.cancel()
@@ -322,7 +329,7 @@ class AndroidWalkRecordingRepository internal constructor(
     private suspend fun watchDayChange(): Nothing {
         while (true) {
             val now = clock()
-            session?.let { if (now >= it.rules.endsAt) failSession() }
+            session?.let { if (now >= it.rules.endsAt) failSession(midnight = true) }
             if (dayKeyOf(now) != todayKey) reloadDays()
             // 잠든 동안 멈추는 시계로 기다리므로, 한 번에 길게 기다리지 않고 1분마다 벽시계를 다시 본다
             delay((nextDayStartAfter(now) - now).coerceIn(MIN_DAY_CHECK_MS, MAX_DAY_CHECK_MS))
@@ -338,7 +345,7 @@ class AndroidWalkRecordingRepository internal constructor(
         val key = dayKeyOf(now)
         val previousKey = previousDayKeyOf(now)
         // 기록은 자정에 끝난다. 시계를 바꿔 날짜가 넘어간 경우에도 지난 날 파일에 이어 쓰지 않게 여기서 끊는다
-        session?.let { if (it.dayKey != key) failSession() }
+        session?.let { if (it.dayKey != key) failSession(midnight = true) }
         today = loadDay(key, now)
         yesterday = loadDay(previousKey, now)
         todayKey = key
@@ -348,6 +355,29 @@ class AndroidWalkRecordingRepository internal constructor(
         storage.deleteDaysBefore(previousKey).map(StoredPhoto::uri).filter { it !in kept }.distinct()
             .forEach { releaseReadPermission(it.toUri()) }
         publish()
+    }
+
+    /**
+     * [dayKey] 날(오늘 · 어제)을 조각 모두 걸러도 걸은 길이 없으면 그날 점 · 사진 목록 파일을 지운다.
+     * 사진은 갤러리 주소만 적어 두므로 원본은 그대로 두고, 다른 날이 쓰지 않는 사진의 읽기 권한만 놓아 준다.
+     */
+    private fun discardDayWithoutWalk(dayKey: String) {
+        val day = when (dayKey) {
+            todayKey -> today
+            yesterdayKey -> yesterday
+            else -> return
+        }
+        if (day.summary != null || (day.points.isEmpty() && day.photos.isEmpty())) return
+        val removed = try {
+            storage.deleteDay(dayKey)
+        } catch (e: IOException) {
+            // 사진 목록을 못 읽었어도 아래에서 다시 읽으므로, 파일에 남은 사진은 권한을 놓지 않는다
+            emptyList()
+        }
+        // 지우다 일부만 남았을 수 있어 파일에서 다시 읽는다
+        val reloaded = loadDay(dayKey, clock())
+        if (dayKey == todayKey) today = reloaded else yesterday = reloaded
+        releaseUnused((removed + day.photos).map(StoredPhoto::uri))
     }
 
     private fun loadDay(key: String, now: Long): LoadedDay {
