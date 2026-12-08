@@ -63,10 +63,20 @@ internal class RecordingStorage(private val root: File) {
     fun openPointAppender(dayKey: String): PointAppender = PointAppender(File(dayDir(dayKey), POINTS_FILE))
 
     /** [oldestKeptKey]보다 오래된 날 폴더를 지우고, 지운 날에 있던 사진을 돌려준다(읽기 권한을 놓아 주려고). */
-    fun deleteDaysBefore(oldestKeptKey: String): List<StoredPhoto> {
-        val old = root.listFiles().orEmpty().filter { it.isDirectory && isDayKey(it.name) && it.name < oldestKeptKey }
+    fun deleteDaysBefore(oldestKeptKey: String): List<StoredPhoto> = deleteDays { it < oldestKeptKey }
+
+    /** 모든 날 폴더를 지우고, 지운 날에 있던 사진을 돌려준다(읽기 권한을 놓아 주려고). */
+    fun deleteAllDays(): List<StoredPhoto> = deleteDays { true }
+
+    private fun deleteDays(shouldDelete: (String) -> Boolean): List<StoredPhoto> {
+        val old = root.listFiles().orEmpty().filter { it.isDirectory && isDayKey(it.name) && shouldDelete(it.name) }
         return old.flatMap { dir ->
-            val photos = readLines(File(dir, PHOTOS_FILE)).mapNotNull(::decodePhoto)
+            // 사진 목록을 못 읽어도 폴더는 지운다. 그 사진의 읽기 권한만 남는다
+            val photos = try {
+                readLines(File(dir, PHOTOS_FILE)).mapNotNull(::decodePhoto)
+            } catch (e: IOException) {
+                emptyList()
+            }
             dir.deleteRecursively()
             photos
         }

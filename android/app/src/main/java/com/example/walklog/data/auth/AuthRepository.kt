@@ -45,11 +45,12 @@ interface AuthRepository {
      */
     suspend fun sendPasswordReset(email: String): Result<Unit>
 
+    /** 로그인한 채였으면 이 기기의 산책 기록도 멈추고 지운다([com.example.walklog.data.recording.WalkRecordingRepository.stopAndClear]). */
     fun signOut()
 
     /**
      * 계정과 이 사용자가 남긴 것을 모두 지운다: 내 좋아요 · 저장 표시(로그의 좋아요 · 저장 수도 줄인다), 나만 보기를 포함한 내 로그와 그 사진,
-     * 프로필 사진, 아이디(handles 문서) · 프로필 문서, 마지막으로 로그인 계정. 성공하면 로그아웃 상태가 되고 이 기기의 최근 검색어도 지운다.
+     * 프로필 사진, 아이디(handles 문서) · 프로필 문서, 마지막으로 로그인 계정. 성공하면 로그아웃 상태가 되고 이 기기의 최근 검색어와 산책 기록도 지운다.
      * 로그인하지 않았으면 [PermissionDeniedException].
      * 마지막 로그인이 오래됐으면(서버 시각 기준) 아무것도 지우기 전에 [RecentLoginRequiredException]으로 실패하므로, 다시 로그인한 뒤 불러야 한다.
      * 로그를 지우느라 오래 걸리면 프로필(아이디 · 프로필 문서 · 프로필 사진)을 지우기 전에 한 번 더 확인해 같은 실패로 멈춘다.

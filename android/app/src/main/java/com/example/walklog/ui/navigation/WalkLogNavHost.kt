@@ -605,6 +605,9 @@ private fun NavHostController.restartOnboarding() {
     navigate(WalkLogRoutes.onboarding(WalkLogRoutes.ONBOARDING_FIRST_STEP)) {
         popUpTo(graph.id) { inclusive = true }
     }
+    // 탭 이동이 기억해 둔 화면(과 그 ViewModel)은 그래프를 다 빼도 남아서, 다음 계정이 탭을 누르면 앞 계정 화면이 되살아난다.
+    // clearBackStack 은 기억된 화면을 쌓았다가 빼는 방식이라, 화면이 모두 빠져 온보딩만 남은 뒤에 지운다
+    graph.forEach { clearBackStack(it.id) }
 }
 
 /**

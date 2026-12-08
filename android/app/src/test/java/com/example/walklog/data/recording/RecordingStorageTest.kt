@@ -145,6 +145,21 @@ class RecordingStorageTest {
     }
 
     @Test
+    fun deleteAllDays_removesEveryDayWithPointsAndPhotos() {
+        listOf("2026-12-07", "2026-12-08").forEach { key ->
+            storage.writePhotos(key, listOf(StoredPhoto("content://photo/$key", null, null, null)))
+        }
+        storage.openPointAppender("2026-12-08").use { it.append(RoutePoint(37.556, 126.901, 1_000L, segment = 0)) }
+        File(root, "notes").mkdirs()
+
+        val released = storage.deleteAllDays()
+
+        assertEquals(setOf("content://photo/2026-12-07", "content://photo/2026-12-08"), released.map { it.uri }.toSet())
+        assertEquals(setOf("notes"), root.listFiles().orEmpty().map { it.name }.toSet())
+        assertTrue(storage.read("2026-12-08").points.isEmpty())
+    }
+
+    @Test
     fun placedAt_movesSamePhotoByKeyAndAttachesOnlyNewOnes() {
         val stored = StoredPhoto("content://media/external/images/media/7", 1_000L, null, null)
         val other = StoredPhoto("content://media/external/images/media/8", 2_000L, 37.5, 126.9)

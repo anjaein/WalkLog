@@ -62,6 +62,9 @@ class AndroidWalkRecordingRepository internal constructor(
     private var session: Session? = null
     private var placeName: String? = null
 
+    // 사진을 읽는 동안에는 serial 을 놓으므로, 그 사이 [stopAndClear]가 지웠는지 이 수로 알아챈다
+    private var clearCount = 0
+
     private class Session(val dayKey: String, val rules: RecordingSegment, val appender: PointAppender) {
         var collection: Job? = null
         var placeLookup: Job? = null
@@ -102,15 +105,25 @@ class AndroidWalkRecordingRepository internal constructor(
         scope.launch { endSession() }
     }
 
+    override fun stopAndClear() {
+        recordingRequested.set(false)
+        mutableState.value = RecordingState()
+        scope.launch { clearAll() }
+    }
+
     override suspend fun addPhotos(uris: List<Uri>, placedAt: Long?): Result<Int> = suspendRunCatching {
-        val known = withContext(serial) {
+        val (known, clearsBefore) = withContext(serial) {
             ensureCurrentDay()
-            today.photos.map(StoredPhoto::uri).toSet()
+            today.photos.map(StoredPhoto::uri).toSet() to clearCount
         }
         val requested = uris.map(Uri::toString).distinct().filter { it !in known }
         val (read, unreadable) = readPhotos(requested, placedAt)
         withContext(serial) {
             ensureCurrentDay()
+            if (clearCount != clearsBefore) {
+                releaseUnused(unreadable + read.map(StoredPhoto::uri))
+                return@withContext
+            }
             // 권한은 주소마다 하나라서, 어제 기록이 같은 사진을 쓰고 있으면 놓지 않는다
             val inUse = (today.photos + yesterday.photos).map(StoredPhoto::uri).toSet()
             val otherDay = placedAt != null && dayStartOf(placedAt) != today.dayStartMillis
@@ -137,15 +150,15 @@ class AndroidWalkRecordingRepository internal constructor(
     override suspend fun placePhotos(dayStartMillis: Long, uris: List<Uri>, placedAt: Long, attach: Boolean): Result<Unit> = suspendRunCatching {
         if (dayStartOf(placedAt) != dayStartMillis) return@suspendRunCatching
         val requested = uris.map(Uri::toString).distinctBy(::photoKey)
-        val missing = withContext(serial) {
+        val (missing, clearsBefore) = withContext(serial) {
             ensureCurrentDay()
             val known = recordedDay(dayStartMillis)?.second?.photos?.mapTo(HashSet()) { photoKey(it.uri) } ?: return@withContext null
-            requested.filter { photoKey(it) !in known }
+            requested.filter { photoKey(it) !in known } to clearCount
         } ?: return@suspendRunCatching
         val (read, unreadable) = if (attach) readPhotos(missing, placedAt) else emptyList<StoredPhoto>() to emptyList()
         withContext(serial) {
             ensureCurrentDay()
-            val target = recordedDay(dayStartMillis)
+            val target = recordedDay(dayStartMillis)?.takeIf { clearCount == clearsBefore }
             try {
                 if (target != null) {
                     val (key, day) = target
@@ -317,6 +330,17 @@ class AndroidWalkRecordingRepository internal constructor(
         placeName = null
         publish()
         notifications.cancel()
+    }
+
+    private fun clearAll() {
+        val photos = today.photos + yesterday.photos
+        today = LoadedDay(today.dayStartMillis, emptyList(), emptyList())
+        yesterday = LoadedDay(yesterday.dayStartMillis, emptyList(), emptyList())
+        clearCount++
+        // 세션을 먼저 끝내 위치 수집과 점 쓰기를 멈춘 뒤 지운다. 둘 다 serial 에서만 돌아서 지운 폴더에 늦게 온 점이 다시 쓰이지 않는다
+        failSession()
+        (photos + storage.deleteAllDays()).map(StoredPhoto::uri).distinct().forEach { releaseReadPermission(it.toUri()) }
+        reloadDays()
     }
 
     private suspend fun watchDayChange(): Nothing {
