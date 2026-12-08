@@ -40,6 +40,9 @@ internal data class FollowUiState(
     val remainingMeters: Double get() = (course?.distanceMeters ?: 0.0) - coveredMeters
     val arrived: Boolean get() = progress?.hasArrived() == true
 
+    /** 코스에서 벗어나 있으면 코스까지 거리. 벗어난 동안은 진행 거리가 멈추므로 다음 사진까지 대신 이것을 보여 준다. */
+    val metersToCourse: Double? get() = progress?.takeIf { it.isOffCourse }?.distanceToCourseMeters
+
     fun isPassed(photo: FollowPhoto): Boolean = course?.hasPassed(photo.distanceMeters, coveredMeters) == true
 
     /** 아직 지나지 않은 첫 사진. 다 지났으면 -1. */

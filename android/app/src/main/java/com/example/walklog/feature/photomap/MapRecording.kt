@@ -1,6 +1,8 @@
 package com.example.walklog.feature.photomap
 
 import com.example.walklog.data.recording.RecordingState
+import com.example.walklog.data.recording.RecordingStopOutcome
+import com.example.walklog.data.recording.stopOutcome
 import com.example.walklog.data.recording.walkedRoute
 import com.example.walklog.domain.GeoPoint
 import com.example.walklog.domain.PhotoPlacement
@@ -30,6 +32,7 @@ internal data class MapRecordingUiState(
     val walkedToday: Boolean = false,
     val addingPhotos: Boolean = false,
     val message: Int? = null,
+    val stopOutcome: RecordingStopOutcome = RecordingStopOutcome.DROPS_NO_WALK,
 ) {
     val recording: Boolean get() = action == RecordingAction.STOP
     val position: GeoPoint? get() = route.segments.lastOrNull()?.lastOrNull()?.position
@@ -40,7 +43,8 @@ internal fun walkedToday(distanceMeters: Double, photoCount: Int): Boolean = dis
 
 internal fun RecordingState.toMapRecording(addingPhotos: Boolean, message: Int?): MapRecordingUiState {
     val action = recordingAction()
-    val day = today ?: return MapRecordingUiState(action = action, addingPhotos = addingPhotos, message = message)
+    val stopOutcome = stopOutcome()
+    val day = today ?: return MapRecordingUiState(action = action, addingPhotos = addingPhotos, message = message, stopOutcome = stopOutcome)
     val route = day.walkedRoute()
     val photos = day.photos.map { it.toDraft() }.byTime()
     val walked = MapRecordingUiState(
@@ -51,6 +55,7 @@ internal fun RecordingState.toMapRecording(addingPhotos: Boolean, message: Int?)
         walkedToday = walkedToday(route.distanceMeters, photos.size),
         addingPhotos = addingPhotos,
         message = message,
+        stopOutcome = stopOutcome,
     )
     if (action != RecordingAction.STOP) return walked
     // 로그 남기기 ②와 같은 규칙: 코스 위에 놓은 시각이 있으면 그 시각의 코스 위 자리, 없으면 찍은 시각 · 위치로 핀을 꽂는다

@@ -49,7 +49,12 @@ interface WalkRecordingRepository {
      */
     fun start(): Boolean
 
-    fun stop()
+    /**
+     * 기록을 멈춘다. 그날 조각을 모두 걸러도 걸은 길이 없으면(0m, [RecordingStopOutcome]) 그날 점과 붙인 사진 연결을 지운다.
+     * 갤러리 원본 사진은 지우지 않는다. [discardIfNoWalk]가 false 면 지우지 않는다(기록을 시작하다 실패해 멈출 때).
+     * 자정에 저절로 멈출 때도 끝난 그날을 같은 기준으로 지운다.
+     */
+    fun stop(discardIfNoWalk: Boolean = true)
 
     /**
      * 오늘 기록에 사진을 붙인다. 앱이 꺼져도 읽을 수 있게 계속 읽기 권한을 받아 둔다. 못 읽어서 빠진 장수를 돌려준다(이미 있던 사진은 빼지 않는다).

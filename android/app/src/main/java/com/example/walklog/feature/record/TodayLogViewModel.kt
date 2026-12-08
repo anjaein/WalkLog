@@ -6,7 +6,9 @@ import androidx.lifecycle.viewModelScope
 import com.example.walklog.data.permission.PermissionRepository
 import com.example.walklog.data.recording.DayRecording
 import com.example.walklog.data.recording.RecordingState
+import com.example.walklog.data.recording.RecordingStopOutcome
 import com.example.walklog.data.recording.WalkRecordingRepository
+import com.example.walklog.data.recording.stopOutcome
 import com.example.walklog.data.recording.walkedRoute
 import com.example.walklog.domain.WalkRoute
 import kotlinx.coroutines.Dispatchers
@@ -35,12 +37,14 @@ internal data class TodayLogUiState(
     val today: WalkedDay? = null,
     val yesterday: WalkedDay? = null,
     val locationDenial: LocationDenial? = null,
+    val stopOutcome: RecordingStopOutcome = RecordingStopOutcome.DROPS_NO_WALK,
 )
 
 internal fun RecordingState.toTodayLogUiState() = TodayLogUiState(
     recording = recording,
     today = today?.toWalkedDay(),
     yesterday = yesterday?.toWalkedDay(),
+    stopOutcome = stopOutcome(),
 )
 
 /** 오늘의 로그(토마토 화면). 기록 시작은 기록을 지우지 않고 오늘 기록에 새 조각을 이어 붙인다. */

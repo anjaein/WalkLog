@@ -111,7 +111,7 @@ internal fun TodayLogScreen(
         onStart = { if (viewModel.startRecording()) onStarted() },
         onDenied = viewModel::locationDenied,
     )
-    val confirmStop = rememberStopRecordingConfirm(viewModel::stopRecording)
+    val confirmStop = rememberStopRecordingConfirm(state.stopOutcome, viewModel::stopRecording)
     val origin = LocalTodayLogRevealOrigin.current
     val revealFrom = remember(origin) { origin.bounds }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {

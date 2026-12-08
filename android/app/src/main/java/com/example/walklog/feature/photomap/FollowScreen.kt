@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.walklog.R
+import com.example.walklog.feature.record.courseDistance
 import com.example.walklog.data.map.WalkMapPin
 import com.example.walklog.ui.components.PillButton
 import com.example.walklog.ui.components.PillSize
@@ -263,11 +264,18 @@ private fun FollowNextRow(state: FollowUiState, onExpand: () -> Unit) {
     val next = state.nextPhoto
     // 사진을 다 지나면 마지막으로 보던 사진을 그대로 둔다(프로토타입과 같음)
     val photo = state.photos.getOrNull(next) ?: state.photos.lastOrNull()
-    val (text, meters) = if (next >= 0) {
-        val meters = state.metersAhead(state.photos[next])
-        stringResource(R.string.walk_follow_next_photo, meters) to meters
-    } else {
-        stringResource(R.string.walk_follow_to_finish, state.metersToFinish) to state.metersToFinish
+    val offCourse = state.metersToCourse?.let(::courseDistance)
+    // 숫자 규칙 · 문구는 로그 남기기 ② 주소 찾기의 "코스까지"와 같다
+    val (text, number) = when {
+        offCourse != null -> stringResource(
+            if (offCourse.kilometers) R.string.walk_record_address_km else R.string.walk_record_address_meters,
+            offCourse.number,
+        ) to offCourse.number
+        next >= 0 -> {
+            val meters = state.metersAhead(state.photos[next])
+            stringResource(R.string.walk_follow_next_photo, meters) to meters.toString()
+        }
+        else -> stringResource(R.string.walk_follow_to_finish, state.metersToFinish) to state.metersToFinish.toString()
     }
     Row(
         Modifier.fillMaxWidth().clickable(enabled = state.course != null, onClick = onExpand)
@@ -279,7 +287,7 @@ private fun FollowNextRow(state: FollowUiState, onExpand: () -> Unit) {
         photo?.let {
             WalkLogPhoto(it.url, null, Modifier.size(WalkMapDimensions.followNextPhoto).clip(WalkLogTheme.shapes.pill))
         }
-        Text(highlightNumber(text, meters, numberSpan()), style = WalkLogTheme.typography.caption, color = colors.inkSecondary)
+        Text(highlightNumber(text, number, numberSpan()), style = WalkLogTheme.typography.caption, color = colors.inkSecondary)
     }
 }
 
@@ -361,8 +369,10 @@ private fun FollowPhotoCard(state: FollowUiState, photo: FollowPhoto, index: Int
 private fun numberSpan(): SpanStyle = WalkLogTheme.typography.numberMeta.toSpanStyle()
     .copy(fontSize = TextUnit.Unspecified, color = WalkLogTheme.colors.ink, fontFeatureSettings = "tnum")
 
-private fun highlightNumber(text: String, number: Int, style: SpanStyle): AnnotatedString = buildAnnotatedString {
+private fun highlightNumber(text: String, number: Int, style: SpanStyle): AnnotatedString = highlightNumber(text, number.toString(), style)
+
+private fun highlightNumber(text: String, number: String, style: SpanStyle): AnnotatedString = buildAnnotatedString {
     append(text)
-    val start = text.indexOf(number.toString())
-    if (start >= 0) addStyle(style, start, start + number.toString().length)
+    val start = text.indexOf(number)
+    if (start >= 0) addStyle(style, start, start + number.length)
 }
