@@ -70,13 +70,13 @@ GPS로 산책 경로를 기록하고, 찍은 사진을 지도 위 촬영 위치�
 | `.firebaserc` | 기본 Firebase 프로젝트(`walklog-e37fa`) |
 | `firebase.json` | 진짜 Firebase에 배포하는 설정(보안 규칙 · 색인) |
 | `firebase.emulator.json` | 로컬 에뮬레이터 설정(포트, 개발용 규칙) |
-| `firestore.rules` · `storage.rules` | 배포용 보안 규칙 |
+| `firestore.rules` · `storage.rules` | 배포용 보안 규칙(`storage.rules`는 Storage를 안 써서 전부 막아 두고 올리지 않음) |
 | `firestore.dev.rules` · `storage.dev.rules` | 에뮬레이터 전용 규칙(전부 허용) |
 | `firestore.indexes.json` | Firestore 복합 색인 |
 | `connect-device.sh` | 기기에서 127.0.0.1로 에뮬레이터에 닿게 포트 잇기(adb reverse) |
-| `seed/` · `SEED.md` | 에뮬레이터를 켤 때 불러오는 공용 가짜 데이터와 그 안내 |
+| `seed/` · `SEED.md` | 에뮬레이터를 켤 때 불러오는 공용 가짜 데이터와 그 안내(진짜 Firebase에 넣는 법 포함) |
 
-> 시연 전 색인 올리기와 보안 규칙 기한(2026-12-14)은 [SETUP.md](./SETUP.md#3-진짜-firebase로-맞춰-보기--시연)에 정리했습니다.
+> 진짜 Firebase에 보안 규칙 · 색인 올리기와 시연 기기에 APK로 설치하기는 [SETUP.md](./SETUP.md#3-진짜-firebase로-맞춰-보기--시연)에 정리했습니다.
 
 ## 📁 폴더 구조
 
@@ -99,18 +99,18 @@ WalkLog/
 
 ### 앱 패키지 구조 (`android/app/src/main/java/.../walklog/`)
 
-`feature/` · `domain/`은 아직 없고, 해당 코드를 만들 때 이 이름으로 추가합니다(PR 라벨러가 경로를 봅니다).
+새 코드는 아래 폴더 중 맞는 곳에 둡니다(PR 라벨러가 경로를 봅니다).
 
 ```
 walklog/
-├── feature/         # (예정)
+├── feature/
 │   ├── auth/        # 로그인 · 회원가입
 │   ├── record/      # GPS 기록, 산책 로그 CRUD
 │   ├── photomap/    # 사진 지도, 경로 위 사진 핀
 │   ├── discover/    # 코스 검색 · 테마 추천
 │   └── mypage/      # 마이페이지 · 프로필
 ├── data/            # 외부 서비스 접근 (repository)
-├── domain/          # (예정) GPS 필터링, 거리 · 구간 계산, 사진 ↔ 경로 매칭, 코스 빌더
+├── domain/          # GPS 필터링, 거리 · 구간 계산, 사진 ↔ 경로 매칭, 코스 빌더
 └── ui/
     ├── theme/
     ├── components/  # 공통 Compose 컴포넌트
@@ -125,8 +125,8 @@ walklog/
 
 | 문서 | 내용 |
 | ---- | ---- |
-| [Setup](./SETUP.md) | 처음 세팅, 개발할 때마다 할 일, 진짜 Firebase로 시연하기, 자주 막히는 문제를 정리했습니다. |
-| [가짜 데이터](./firebase/SEED.md) | 에뮬레이터 가짜 데이터 내용, 시험용 계정, 다시 만드는 법을 정리했습니다. |
+| [Setup](./SETUP.md) | 처음 세팅, 개발할 때마다 할 일, 진짜 Firebase로 시연하기(규칙 · 색인 올리기, APK 설치), 자주 막히는 문제를 정리했습니다. |
+| [가짜 데이터](./firebase/SEED.md) | 에뮬레이터 가짜 데이터 내용, 시험용 계정, 다시 만드는 법, 진짜 Firebase에 넣는 법을 정리했습니다. |
 | [Convention](./CONVENTION.md) | 커밋 · 브랜치 · 네이밍 컨벤션과 라벨링 필수 규칙을 정리했습니다. |
 
 ## 👥 역할
