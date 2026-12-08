@@ -38,6 +38,10 @@ data class WalkLogSizes(
     val navBarItemHeight: Dp = 48.dp,
     // 냅바 아래쪽 띄움. 화면 아래 여백 = navBarItemHeight + navBarPadding * 2 + navBarBottom
     val navBarBottom: Dp = 20.dp,
+    // 따라 걷는 동안 냅바 지도 아이콘 오른쪽 위에 붙는 점
+    val navDot: Dp = 8.dp,
+    val navDotRing: Dp = 2.dp,
+    val navDotOffset: Dp = 11.dp,
     val hairline: Dp = 1.dp,
     val sheetHandleWidth: Dp = 40.dp,
     val sheetHandleHeight: Dp = 4.dp,
@@ -54,6 +58,16 @@ data class WalkLogSizes(
     val routeStrokeBold: Dp = 4.dp,
     val todayWidgetHeight: Dp = 176.dp,
     val deckStep: Dp = 24.dp,
+    // 홈 카드 더미 (프로토타입 screens-home.css · home.js mountDeck)
+    // 다음에 들어올 카드가 투명하게 기다리는 높이 (data-slot 3)
+    val deckIncomingRise: Dp = 58.dp,
+    // 가로로 이만큼 넘게 움직여야 카드 끌기로 본다
+    val deckDragSlop: Dp = 6.dp,
+    // 놓을 때 이만큼 넘게 밀었거나, 누른 순간부터 평균 속도가 초당 이만큼(0.6px/ms)을 넘으면 넘긴다
+    val deckSwipeDistance: Dp = 90.dp,
+    val deckFlingVelocity: Dp = 600.dp,
+    // 빈 카드 더미 크림 칸의 점선 굵기
+    val deckEmptyDash: Dp = 1.5.dp,
     val dot: Dp = 6.dp,
     val dotSmall: Dp = 4.dp,
     val listRow: Dp = 56.dp,

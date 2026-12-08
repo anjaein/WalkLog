@@ -31,6 +31,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -49,11 +51,18 @@ import com.example.walklog.data.map.KakaoWalkMap
 import com.example.walklog.data.map.WalkMapCamera
 import com.example.walklog.data.map.WalkMapPin
 import com.example.walklog.data.map.WalkMapProjection
+import com.example.walklog.data.map.WalkMapMarkers
+import com.example.walklog.data.map.drawEndpoint
+import com.example.walklog.data.map.drawHere
+import com.example.walklog.data.map.drawPhotoPin
 import com.example.walklog.data.map.isWalkMapAvailable
 import com.example.walklog.domain.GeoPoint
 import com.example.walklog.domain.splitWalkLine
 import com.example.walklog.ui.theme.WalkLogTheme
 import kotlin.math.cos
+
+/** DEFAULT: 숫자 배지 핀. PHOTO_PINS: 사진 핀만 따라 걷기 모양(프로토타입 .mp-thumb). FOLLOW: 사진 핀에 시작 · 끝 · 지금 위치 표시까지 따라 걷기 모양. */
+internal enum class WalkMapLook { DEFAULT, PHOTO_PINS, FOLLOW }
 
 @Composable
 internal fun WalkRouteMap(
@@ -86,6 +95,8 @@ internal fun WalkRouteMap(
     onProjection: ((WalkMapProjection?) -> Unit)? = null,
     /** 지도 위를 덮은 화면이 카메라를 옮길 때 쓴다. 지도 SDK 를 못 쓰는 미리보기 그림에서는 null. */
     onCamera: ((WalkMapCamera?) -> Unit)? = null,
+    look: WalkMapLook = WalkMapLook.DEFAULT,
+    endScale: () -> Float = { 1f },
 ) {
     val colors = WalkLogTheme.colors
     val spacing = WalkLogTheme.spacing
@@ -102,6 +113,28 @@ internal fun WalkRouteMap(
     if (onProjection != null) {
         val latestProjection by rememberUpdatedState(onProjection)
         DisposableEffect(Unit) { onDispose { latestProjection(null) } }
+    }
+    val follow = look == WalkMapLook.FOLLOW
+    val markers = remember(look, density, colors) {
+        if (look == WalkMapLook.DEFAULT) null else with(density) {
+            WalkMapMarkers(
+                photoPinSize = WalkMapDimensions.followPhotoPin.roundToPx(),
+                photoPinBorder = WalkMapDimensions.followPhotoPinBorder.toPx(),
+                emptyPhoto = colors.hairline.toArgb(),
+                surface = colors.surface.toArgb(),
+                shadowRadius = WalkMapDimensions.markerShadowRadius.toPx(),
+                shadowY = WalkMapDimensions.markerShadowY.toPx(),
+                shadowColor = colors.ink.copy(alpha = WalkMapDimensions.markerShadowAlpha).toArgb(),
+                endpointSize = WalkMapDimensions.followEndpoint.roundToPx(),
+                startRing = WalkMapDimensions.followStartRing.toPx(),
+                hereSize = WalkMapDimensions.followHere.roundToPx(),
+                hereBorder = WalkMapDimensions.followHereBorder.toPx(),
+                hereHaloSize = WalkMapDimensions.followHereHalo.roundToPx(),
+                hereColor = colors.ink.toArgb(),
+                hereHaloColor = colors.ink.copy(alpha = WalkMapDimensions.followHereHaloAlpha).toArgb(),
+                endpoints = follow,
+            )
+        }
     }
 
     val frame = when {
@@ -135,6 +168,10 @@ internal fun WalkRouteMap(
                 onCamera = onCamera,
                 onError = { mapFailed = true },
                 modifier = Modifier.fillMaxSize(),
+                markers = markers,
+                endScale = endScale,
+                insetTop = if (markers != null) with(density) { topInset.roundToPx() } else 0,
+                insetBottom = if (markers != null) with(density) { bottomInset.roundToPx() } else 0,
             )
         } else {
             val mapArtwork = if (BuildConfig.USE_EMULATOR && !dark && previewBackground == null) {
@@ -162,6 +199,16 @@ internal fun WalkRouteMap(
                 }
                 LaunchedEffect(screen) { onProjection(screen) }
             }
+            val followImages = remember(markers, routeColor) {
+                markers?.takeIf { it.endpoints }?.let {
+                    FollowImages(
+                        start = drawEndpoint(it, routeColor.toArgb(), filled = false).asImageBitmap(),
+                        end = drawEndpoint(it, routeColor.toArgb(), filled = true).asImageBitmap(),
+                        here = drawHere(it).asImageBitmap(),
+                    )
+                }
+            }
+            val pinImages = remember(markers, pins) { markers?.let { m -> pins.map { drawPhotoPin(m, it.photo).asImageBitmap() } } }
             Canvas(
                 Modifier.fillMaxSize().onSizeChanged { canvasSize = Size(it.width.toFloat(), it.height.toFloat()) }.then(if (pins.isEmpty() && onMapClick == null) Modifier else
                     Modifier.pointerInput(pins, projection, top, bottom, onPinClick, onMapClick) {
@@ -200,13 +247,22 @@ internal fun WalkRouteMap(
                 }
                 val routeStart = segments.firstOrNull { it.isNotEmpty() }?.first()
                 val routeEnd = segments.lastOrNull { it.isNotEmpty() }?.last()
-                if (!mini && coveredMeters == null && routeStart != null && routeEnd != null) {
+                if (!mini && coveredMeters == null && followImages == null && routeStart != null && routeEnd != null) {
                     val start = project(routeStart, size)
                     drawCircle(background, WalkMapDimensions.startPointRadius.toPx(), start)
                     drawCircle(routeColor, WalkMapDimensions.startPointRadius.toPx(), start, style = Stroke(spacing.s2.toPx()))
                     drawCircle(routeColor, WalkMapDimensions.endPointRadius.toPx(), project(routeEnd, size))
                 }
-                for (pin in pins) {
+                if (followImages != null) {
+                    segments.firstOrNull { it.isNotEmpty() }?.first()?.let { drawCentered(followImages.start, project(it, size)) }
+                    segments.lastOrNull { it.isNotEmpty() }?.last()?.let { end ->
+                        val at = project(end, size)
+                        scale(endScale(), at) { drawCentered(followImages.end, at) }
+                    }
+                }
+                if (pinImages != null) pins.forEachIndexed { index, pin -> drawCentered(pinImages[index], project(pin.position, size)) }
+                if (followImages != null) position?.let { drawCentered(followImages.here, project(it, size)) }
+                if (pinImages == null) for (pin in pins) {
                     val at = project(pin.position, size)
                     val radius = if (pin.selected) WalkMapDimensions.selectedPinRadius.toPx() else markerRadius
                     drawCircle(if (pin.selected) colors.ink else colors.surface, radius, at, alpha = pin.alpha)
@@ -228,7 +284,7 @@ internal fun WalkRouteMap(
                         drawText(count, topLeft = badge - Offset(count.size.width / 2f, count.size.height / 2f), alpha = pin.alpha)
                     }
                 }
-                position?.let {
+                if (followImages == null) position?.let {
                     val at = project(it, size)
                     drawCircle(colors.onDark, spacing.s8.toPx(), at)
                     drawCircle(colors.ink, spacing.s6.toPx(), at)
@@ -248,6 +304,12 @@ internal fun WalkRouteMap(
             }
         }
     }
+}
+
+private class FollowImages(val start: ImageBitmap, val end: ImageBitmap, val here: ImageBitmap)
+
+private fun DrawScope.drawCentered(image: ImageBitmap, at: Offset) {
+    drawImage(image, at - Offset(image.width / 2f, image.height / 2f))
 }
 
 private class RoutePreviewProjection(points: List<GeoPoint>) {

@@ -65,6 +65,10 @@ data class WalkLogTypography(
     val wheelUnit: TextStyle,
     // 사진 칸 위 찍은 시각
     val dotTag: TextStyle,
+    // 따라 걷는 중 남은 km
+    val numberRemaining: TextStyle,
+    // 따라 걷는 중 사진 카드 위 찍은 시각
+    val dotStampLarge: TextStyle,
 )
 
 val DefaultWalkLogTypography = WalkLogTypography(
@@ -231,6 +235,20 @@ val DefaultWalkLogTypography = WalkLogTypography(
         fontSize = 10.sp,
         lineHeight = 12.sp,
         letterSpacing = 0.04.em,
+    ),
+    numberRemaining = TextStyle(
+        fontFamily = BricolageGrotesque,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 32.sp,
+        lineHeight = 36.sp,
+        letterSpacing = (-0.03).em,
+    ),
+    dotStampLarge = TextStyle(
+        fontFamily = Doto,
+        fontWeight = FontWeight.Bold,
+        fontSize = 16.sp,
+        lineHeight = 18.sp,
+        letterSpacing = 0.06.em,
     ),
 )
 

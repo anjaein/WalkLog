@@ -227,6 +227,62 @@ class WalkDomainTest {
         assertTrue(cleanRecordedSegments(listOf(emptyList(), emptyList())).segments.isEmpty())
     }
 
+    @Test
+    fun followGuideMeasuresPhotosAlongTheCourseAndRoundsToTenMeters() {
+        val route = cleanGpsRoute(listOf(fix(0.0, 0), fix(100.0, 20), fix(200.0, 40)))
+        val course = checkNotNull(buildSharedCourse("log", "Walk", route, listOf(WalkPhoto("0", 20_000), WalkPhoto("1", 30_000))))
+
+        assertEquals(listOf(100.0, 150.0), course.pinDistancesMeters.map { Math.round(it).toDouble() })
+        assertFalse(course.hasPassed(100.0, 99.0))
+        assertTrue(course.hasPassed(100.0, 99.7))
+        assertEquals(120, roundToTenMeters(116.0))
+        assertEquals(110, roundToTenMeters(114.9))
+        assertEquals(0, roundToTenMeters(-3.0))
+    }
+
+    @Test
+    fun followArrivesNearTheEndOnlyAfterWalkingThere() {
+        val course = checkNotNull(buildSharedCourse("log", "Walk", straightRoute()))
+        val start = updateCourseProgress(course, atMeters(5.0))
+        val near = updateCourseProgress(course, atMeters(85.0), previous = start)
+        val end = updateCourseProgress(course, atMeters(92.0), previous = near)
+
+        assertFalse(near.hasArrived())
+        assertTrue(end.hasArrived())
+        assertFalse(updateCourseProgress(course, atMeters(92.0, 40.0), previous = near).hasArrived())
+    }
+
+    @Test
+    fun openingFollowNearTheEndDoesNotArriveRightAway() {
+        val course = checkNotNull(buildSharedCourse("log", "Walk", straightRoute()))
+        val opened = updateCourseProgress(course, atMeters(95.0))
+        val stepped = updateCourseProgress(course, atMeters(100.0), previous = opened)
+
+        assertFalse(opened.hasArrived())
+        assertFalse(stepped.hasArrived())
+    }
+
+    @Test
+    fun loopCourseStartsAtTheBeginningWhenStandingAtTheSharedStartAndEnd() {
+        val loop = cleanGpsRoute(
+            listOf(
+                RoutePoint(atMeters(0.0, 0.0), 0),
+                RoutePoint(atMeters(100.0, 0.0), 20_000),
+                RoutePoint(atMeters(100.0, 100.0), 40_000),
+                RoutePoint(atMeters(0.0, 100.0), 60_000),
+                RoutePoint(atMeters(0.0, 0.0), 80_000),
+            ),
+        )
+        val course = checkNotNull(buildSharedCourse("log", "Loop", loop))
+        val opened = updateCourseProgress(course, atMeters(1.0, 4.0))
+
+        assertEquals(1.0, opened.coveredDistanceMeters, 0.5)
+        assertFalse(opened.hasArrived())
+        val walked = listOf(50.0 to 0.0, 100.0 to 50.0, 50.0 to 100.0, 0.0 to 50.0, 0.0 to 3.0)
+            .fold(opened) { previous, (east, north) -> updateCourseProgress(course, atMeters(east, north), previous) }
+        assertTrue(walked.hasArrived())
+    }
+
     private fun straightRoute(): WalkRoute = cleanGpsRoute(listOf(fix(0.0, 0), fix(100.0, 20)))
 
     private fun fix(east: Double, seconds: Long, accuracyMeters: Double? = null): RoutePoint =

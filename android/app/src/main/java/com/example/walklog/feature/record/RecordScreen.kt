@@ -79,6 +79,7 @@ import com.example.walklog.ui.theme.WalkMapDimensions
 import com.example.walklog.ui.theme.WalkRecordDimensions
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.walklog.R
+import com.example.walklog.data.model.LogTag
 import com.example.walklog.data.model.Visibility
 import com.example.walklog.domain.RoutePoint
 import com.example.walklog.domain.WalkRoute
@@ -496,7 +497,7 @@ internal fun RecordCourseScreen(viewModel: RecordViewModel, editing: Boolean, on
 }
 
 /**
- * ③ 글쓰기: 요약 · 작은 사진 · 제목 · 설명 · 공개 범위 (record.js fillWrite). [animate]면 ②에서 넘어올 때 차례로 올라온다.
+ * ③ 글쓰기: 요약 · 작은 사진 · 제목 · 설명 · 태그 · 공개 범위 (record.js fillWrite). [animate]면 ②에서 넘어올 때 차례로 올라온다.
  * 로그 수정에서는 작은 사진을 눌러 사진 제목 · 설명을 고치고, 장소와 사진 목록도 고친다.
  */
 @Composable
@@ -536,6 +537,9 @@ private fun RecordWriteSection(
             inset.padding(top = fieldTop).enterRise(animate, delays[2]), singleLine = true)
         RecordField(R.string.walk_record_text, state.text, state.canEditDraft, viewModel::setText,
             inset.padding(top = fieldTop).enterRise(animate, delays[3]), height = WalkRecordDimensions.descriptionFieldHeight)
+        Box(inset.padding(top = fieldTop).enterRise(animate, delays[4])) {
+            TagPicker(state.tags, state.canEditDraft, viewModel::toggleTag)
+        }
         Box(inset.padding(top = fieldTop).enterRise(animate, delays[4])) {
             VisibilityPicker(state.visibility, state.canEditDraft, viewModel::setVisibility)
         }
@@ -641,6 +645,20 @@ private fun PhotosTab(label: String, modifier: Modifier = Modifier) {
 private fun recordStripPadding(): PaddingValues {
     val spacing = WalkLogTheme.spacing
     return PaddingValues(start = spacing.gutter, end = spacing.gutter, top = spacing.s20, bottom = spacing.s8)
+}
+
+@Composable
+private fun TagPicker(selected: List<String>, enabled: Boolean, onToggle: (String) -> Unit) {
+    val spacing = WalkLogTheme.spacing
+    Column(verticalArrangement = Arrangement.spacedBy(spacing.s8)) {
+        Text(stringResource(R.string.walk_record_tags), style = WalkLogTheme.typography.labelBold, color = WalkLogTheme.colors.inkSecondary)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.s8), verticalArrangement = Arrangement.spacedBy(spacing.s8)) {
+            LogTag.entries.forEach { tag ->
+                WalkLogChip(stringResource(tag.labelRes), tag.value in selected, { onToggle(tag.value) },
+                    enabled = enabled, multiSelect = true)
+            }
+        }
+    }
 }
 
 /** 공개 · 나만 보기. 먹색 판이 고른 쪽으로 미끄러진다 (.rc-seg::before). */

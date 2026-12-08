@@ -2,6 +2,7 @@ package com.example.walklog.ui.navigation
 
 import android.os.Build
 import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
@@ -12,10 +13,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
+import androidx.navigation.compose.DefaultNavTransitions
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
@@ -56,6 +60,9 @@ import com.example.walklog.feature.record.TodayLogScreen
 import com.example.walklog.feature.record.TodayLogViewModel
 import com.example.walklog.ui.components.NavTab
 import com.example.walklog.ui.components.NotFoundScreen
+import com.example.walklog.ui.components.WalkLogIcons
+import com.example.walklog.ui.components.WalkLogToastState
+import com.example.walklog.ui.components.rememberWalkLogToastState
 import com.example.walklog.ui.navigation.WalkLogRoutes.ARG_COURSE_ID
 import com.example.walklog.ui.navigation.WalkLogRoutes.ARG_LOG_ID
 import com.example.walklog.ui.navigation.WalkLogRoutes.ARG_PHOTO
@@ -82,6 +89,8 @@ fun WalkLogNavHost(
     modifier: Modifier = Modifier,
     startDestination: String = WalkLogRoutes.HOME,
     startOnboardingStep: Int = WalkLogRoutes.ONBOARDING_FIRST_STEP,
+    // 화면을 옮긴 뒤에도 남아야 하는 토스트(따라 걷기 도착)는 앱 틀에 띄운다
+    appToast: WalkLogToastState = rememberWalkLogToastState(),
 ) {
     val back: () -> Unit = { navController.popBackStack() }
     val motion = WalkLogTheme.motion
@@ -101,7 +110,19 @@ fun WalkLogNavHost(
         go(if (isMine) WalkLogRoutes.log(course.log.id) else WalkLogRoutes.post(course.log.id))
     }
 
-    NavHost(navController = navController, startDestination = startDestination, modifier = modifier) {
+    NavHost(
+        navController = navController,
+        startDestination = startDestination,
+        modifier = modifier,
+        enterTransition = { if (isTabSwitch()) EnterTransition.None else DefaultNavTransitions.enterTransition(this) },
+        exitTransition = { if (isTabSwitch()) ExitTransition.None else DefaultNavTransitions.exitTransition(this) },
+        predictivePopEnterTransition = { edge ->
+            if (isTabSwitch()) EnterTransition.None else DefaultNavTransitions.predictivePopEnterTransition(this, edge)
+        },
+        predictivePopExitTransition = { edge ->
+            if (isTabSwitch()) ExitTransition.None else DefaultNavTransitions.predictivePopExitTransition(this, edge)
+        },
+    ) {
         // ── 온보딩 (feature/auth) ──────────────────────────
         composable(
             route = WalkLogRoutes.ONBOARDING,
@@ -204,6 +225,7 @@ fun WalkLogNavHost(
                 onOpenArchive = { go(WalkLogRoutes.ARCHIVE) },
                 onOpenLog = { go(WalkLogRoutes.log(it)) },
                 onSignIn = { navController.restartOnboarding() },
+                onOpenFollow = { navController.openFollow(it) },
             )
         }
         composable(WalkLogRoutes.MY_LOGS) {
@@ -322,7 +344,7 @@ fun WalkLogNavHost(
                 showMap = false, fixedLog = false, onBack = null,
                 onToggleMap = { if (it) go(WalkLogRoutes.mapView()) },
                 onOpenTodayLog = openTodayLog,
-                onFollow = { go(WalkLogRoutes.follow(it)) },
+                onFollow = { navController.openFollow(it) },
                 onViewLog = viewLog,
             )
         }
@@ -353,7 +375,7 @@ fun WalkLogNavHost(
                     if (!it && !navController.popBackStack(WalkLogRoutes.MAP, inclusive = false)) go(WalkLogRoutes.MAP)
                 },
                 onOpenTodayLog = openTodayLog,
-                onFollow = { go(WalkLogRoutes.follow(it)) },
+                onFollow = { navController.openFollow(it) },
                 onViewLog = viewLog,
             )
         }
@@ -361,11 +383,20 @@ fun WalkLogNavHost(
             route = WalkLogRoutes.FOLLOW,
             arguments = listOf(navArgument(ARG_COURSE_ID) { type = NavType.StringType }),
         ) { entry ->
+            val finished = stringResource(R.string.walk_follow_finished)
+            val isTop = { navController.currentBackStackEntry?.id == entry.id }
             FollowScreen(
                 viewModel = viewModel(viewModelStoreOwner = entry) {
-                    FollowViewModel(container, checkNotNull(entry.arguments?.getString(ARG_COURSE_ID)))
+                    FollowViewModel(container.followRepository, checkNotNull(entry.arguments?.getString(ARG_COURSE_ID)))
                 },
-                onBack = back,
+                onExit = { if (isTop()) navController.leaveFollowToMap() },
+                onArrived = {
+                    if (isTop()) {
+                        appToast.show(finished, WalkLogIcons.Check)
+                        navController.leaveFollowToMap()
+                    }
+                },
+                onLeave = { if (isTop()) navController.leaveFollowToMap() },
             )
         }
 
@@ -477,7 +508,7 @@ private fun LogDetailDestination(navController: NavHostController, logId: String
         onViewOnMap = { id, isMine ->
             navController.navigate(if (isMine) WalkLogRoutes.mapView(logId = id) else WalkLogRoutes.mapView(postId = id))
         },
-        onFollow = { id -> navController.navigate(WalkLogRoutes.follow(id)) },
+        onFollow = { id -> navController.openFollow(id) },
         onAuthorClick = { authorId -> navController.navigate(WalkLogRoutes.user(authorId)) },
         onEdit = { id -> navController.navigate(WalkLogRoutes.recordCourse(editLogId = id)) },
         onDeleted = { navController.popBackStack() },
@@ -492,15 +523,60 @@ private fun photoArgument() = navArgument(ARG_PHOTO) {
 }
 
 /**
+ * 냅바가 보이는 화면끼리 다른 탭으로 옮기는 이동(냅바 탭 누르기, 다른 탭으로 돌아가는 뒤로 가기).
+ * 프로토타입처럼 탭 전환은 페이드 없이 즉시 바뀌고, 같은 탭 안 이동이나 상세 · 설정 같은 화면은 기본 전환을 그대로 쓴다.
+ */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.isTabSwitch(): Boolean {
+    val from = navTabFor(initialState.destination.route) ?: return false
+    val to = navTabFor(targetState.destination.route) ?: return false
+    return from != to
+}
+
+/**
  * 하단 냅바 탭 이동: 탭마다 보던 화면을 기억하고, 같은 탭을 여러 번 쌓지 않는다.
  * 로그인 안 한 채로 시작하면 그래프의 시작 화면이 온보딩이라, 시작 화면 대신 홈까지 비운다.
+ * 따라 걷는 중의 지도 탭은 [openFollow]로 연다(WalkLogApp).
  */
 fun NavHostController.navigateToTab(tab: NavTab) {
+    // 따라 걷기는 탭에 기억하지 않는다. 기억하면 다른 코스로 바꾸거나 그만 걸은 뒤에도 옛 따라 걷기가 되살아난다.
+    // 걷는 동안 지도 탭을 다시 누르면 앱 범위 세션으로 새로 열어 이어 간다
+    if (currentBackStackEntry?.destination?.route == WalkLogRoutes.FOLLOW) popBackStack()
     navigate(tab.route()) {
         popUpTo(WalkLogRoutes.HOME) { saveState = true }
         launchSingleTop = true
         restoreState = true
     }
+}
+
+/**
+ * 따라 걷는 동안 지도 탭은 따라 걷기 화면 하나다. 지금 탭의 화면들은 탭 이동처럼 기억해 두고, 홈 바로 위에 따라 걷기를 연다.
+ * 그래서 뒤로 가기는 지도 탭 첫 화면에서처럼 홈으로 가고(따라 걷기는 이어진다), 다이얼이 아래에서 드러나지 않는다.
+ * 냅바 지도 탭 · 홈 위젯 · 다이얼 · 로그 상세의 '따라 걷기'가 모두 여기로 온다.
+ */
+internal fun NavHostController.openFollow(courseId: String) {
+    val top = currentBackStackEntry
+    if (top?.destination?.route == WalkLogRoutes.FOLLOW) {
+        if (top.arguments?.getString(ARG_COURSE_ID) == courseId) return
+        popBackStack()
+    }
+    navigate(WalkLogRoutes.follow(courseId)) {
+        popUpTo(WalkLogRoutes.HOME) { saveState = true }
+        launchSingleTop = true
+    }
+}
+
+/**
+ * 그만 걷기 · 도착: 따라 걷기를 빼고 지도 탭 첫 화면(다이얼)으로. 따라 걷기 전에 보던 지도 탭 화면들을 되살린 뒤 첫 화면만 남겨,
+ * 다이얼은 보던 코스에 그대로 있다. 따라 걷기는 홈 바로 위에 있어서 그냥 빼면 홈으로 가 버린다.
+ */
+private fun NavHostController.leaveFollowToMap() {
+    popBackStack()
+    navigate(WalkLogRoutes.MAP) {
+        popUpTo(WalkLogRoutes.HOME) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+    popBackStack(WalkLogRoutes.MAP, inclusive = false)
 }
 
 /**

@@ -93,6 +93,31 @@ private fun fractionAlong(lines: List<List<ShapePoint>>, mark: ShapePoint, aspec
 }
 
 /**
+ * 따라 걷는 코스 그림. 걸은 선 · 남은 선 · 시작 · 끝 · 지금 자리를 0..1 상자 좌표로 준다.
+ * 지금 자리는 GPS 위치가 아니라 코스 위에서 [fitFollowProgressToBox]의 걸은 거리만큼 간 지점이다.
+ */
+data class FollowProgressShape(
+    val walked: List<List<ShapePoint>>,
+    val ahead: List<List<ShapePoint>>,
+    val start: ShapePoint,
+    val end: ShapePoint,
+    val current: ShapePoint,
+)
+
+/** [fitRouteSegmentsToBox]처럼 코스 전체로 상자를 맞추고, [coveredMeters]까지를 걸은 선으로 나눈다. 그릴 수 없으면 null. */
+fun fitFollowProgressToBox(segments: List<List<GeoPoint>>, coveredMeters: Double, boxAspect: Float): FollowProgressShape? {
+    require(boxAspect > 0f) { "boxAspect must be positive" }
+    val points = segments.flatten()
+    if (points.size < 2) return null
+    val fit = BoxFit.of(points, boxAspect) ?: return null
+    val lines = splitWalkLine(segments.filter { it.isNotEmpty() }, coveredMeters.coerceAtLeast(0.0)).flatten()
+    val walked = lines.filter { !it.second && it.first.size > 1 }.map { (line, _) -> line.map(fit::place) }
+    val ahead = lines.filter { it.second && it.first.size > 1 }.map { (line, _) -> line.map(fit::place) }
+    val start = fit.place(points.first())
+    return FollowProgressShape(walked, ahead, start, fit.place(points.last()), walked.lastOrNull()?.lastOrNull() ?: start)
+}
+
+/**
  * 평면 좌표(x = 경도 × [lngScale], y = -위도. 단위는 위도 1도)를 상자 안 0..1 좌표로 바꾼다.
  * 가로 · 세로를 같은 비율로 줄이고 가운데에 둔다.
  */

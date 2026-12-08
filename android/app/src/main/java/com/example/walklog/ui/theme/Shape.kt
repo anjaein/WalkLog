@@ -34,6 +34,8 @@ data class WalkLogShapes(
     val tag: CornerBasedShape = RoundedCornerShape(6.dp),
     // 40 × 40 작은 사진 (.rc-mini img)
     val thumb: CornerBasedShape = RoundedCornerShape(8.dp),
+    // 홈 빈 카드 더미 앞 카드 안의 크림 칸 (프로토타입 .h-deck.is-fresh .h-card.is-empty i)
+    val deckEmptySlot: CornerBasedShape = RoundedCornerShape(14.dp),
 )
 
 internal fun WalkLogShapes.toMaterialShapes() = Shapes(

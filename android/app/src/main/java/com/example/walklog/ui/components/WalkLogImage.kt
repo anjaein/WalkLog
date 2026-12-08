@@ -1,17 +1,27 @@
 package com.example.walklog.ui.components
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
+import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.SuccessResult
+import coil3.request.allowHardware
+import coil3.size.Scale
+import coil3.toBitmap
 import com.example.walklog.ui.theme.WalkLogTheme
 
 /**
@@ -69,4 +79,17 @@ fun WalkLogAvatar(
                 .clip(shape),
         )
     }
+}
+
+// 지도 핀은 소프트웨어 Canvas 에 그려야 해서 하드웨어 비트맵을 쓰지 않는다
+@Composable
+internal fun rememberPhotoBitmap(url: String?, sizePx: Int): Bitmap? {
+    val context = LocalContext.current.applicationContext
+    val bitmap by produceState<Bitmap?>(null, url, sizePx) {
+        value = null
+        if (url == null) return@produceState
+        val request = ImageRequest.Builder(context).data(url).size(sizePx).scale(Scale.FILL).allowHardware(false).build()
+        value = (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toBitmap()
+    }
+    return bitmap
 }

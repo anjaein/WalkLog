@@ -23,8 +23,10 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.graphics.createBitmap
+import androidx.core.graphics.withClip
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.example.walklog.domain.GeoPoint
+import com.example.walklog.domain.framePoints
 import com.example.walklog.domain.splitWalkLine
 import com.kakao.vectormap.KakaoMap
 import com.kakao.vectormap.KakaoMapReadyCallback
@@ -44,6 +46,7 @@ import com.kakao.vectormap.route.RouteLinePattern
 import com.kakao.vectormap.route.RouteLineSegment
 import com.kakao.vectormap.route.RouteLineStyle
 import com.kakao.vectormap.route.RouteLineStyles
+import kotlin.math.ceil
 import kotlin.math.hypot
 import kotlin.math.pow
 
@@ -77,6 +80,25 @@ internal interface WalkMapCamera {
     fun restore(durationMillis: Int)
 }
 
+internal data class WalkMapMarkers(
+    val photoPinSize: Int,
+    val photoPinBorder: Float,
+    val emptyPhoto: Int,
+    val surface: Int,
+    val shadowRadius: Float,
+    val shadowY: Float,
+    val shadowColor: Int,
+    val endpointSize: Int,
+    val startRing: Float,
+    val hereSize: Int,
+    val hereBorder: Float,
+    val hereHaloSize: Int,
+    val hereColor: Int,
+    val hereHaloColor: Int,
+    // false 면 사진 핀만 이 모양으로 그리고, 시작 · 끝 · 지금 위치는 기본 모양으로 둔다
+    val endpoints: Boolean = true,
+)
+
 internal fun isWalkMapAvailable(): Boolean = KakaoMapSdk.isInitialized()
 
 @Composable
@@ -104,6 +126,10 @@ internal fun KakaoWalkMap(
     onMapClick: ((GeoPoint) -> Unit)? = null,
     onProjection: ((WalkMapProjection) -> Unit)? = null,
     onCamera: ((WalkMapCamera?) -> Unit)? = null,
+    markers: WalkMapMarkers? = null,
+    endScale: () -> Float = { 1f },
+    insetTop: Int = 0,
+    insetBottom: Int = 0,
 ) {
     val context = LocalContext.current
     val latestPinClick = rememberUpdatedState(onPinClick)
@@ -147,8 +173,11 @@ internal fun KakaoWalkMap(
         update = {
             renderer.bleed(bleed)
             renderer.render(
-                WalkMapContent(segments, pins, position, focusPosition, coveredMeters, fitKey, holdCamera),
-                WalkMapStyle(routeColor, markerColor, markerTextColor, lineWidth, pinSize, padding),
+                WalkMapContent(
+                    segments, pins, position, focusPosition, coveredMeters, fitKey, holdCamera,
+                    endScale(), insetTop, insetBottom,
+                ),
+                WalkMapStyle(routeColor, markerColor, markerTextColor, lineWidth, pinSize, padding, markers),
             )
         },
     )
@@ -162,6 +191,9 @@ private data class WalkMapContent(
     val coveredMeters: Double?,
     val fitKey: Any?,
     val holdCamera: Boolean,
+    val endScale: Float,
+    val insetTop: Int,
+    val insetBottom: Int,
 )
 
 private data class WalkMapStyle(
@@ -171,6 +203,7 @@ private data class WalkMapStyle(
     val lineWidth: Float,
     val pinSize: Int,
     val padding: Int,
+    val markers: WalkMapMarkers?,
 )
 
 private class WalkMapRenderer(
@@ -186,6 +219,7 @@ private class WalkMapRenderer(
     private var drawn: WalkMapContent? = null
     private var drawnStyle: WalkMapStyle? = null
     private var currentMarker: Label? = null
+    private var endMarker: Label? = null
     private var released = false
     private var bleed = IntSize.Zero
     var box = IntSize.Zero
@@ -529,22 +563,45 @@ private class WalkMapRenderer(
                 }))
             }
         }
+        val markers = style.markers
         val previousPins = previous?.pins
-        if (!styleChanged && previousPins != null && pinsChanged && onlyMoved(previousPins, content.pins)) {
+        val redrawLabels = pinsChanged || styleChanged || (markers != null && routeChanged)
+        if (!styleChanged && !(markers != null && routeChanged) && previousPins != null && pinsChanged && onlyMoved(previousPins, content.pins)) {
             // 핀을 끄는 동안에는 자리만 바뀐다. 매번 그림을 새로 그리지 않고 옮기기만 한다
             content.pins.zip(previousPins).filter { (pin, old) -> pin.position != old.position }.forEach { (pin, _) ->
                 labelLayer?.getLabel(pin.id.toString())?.moveTo(pin.position.toLatLng())
             }
-        } else if (pinsChanged || styleChanged) {
+            if (previous.endScale != content.endScale) endMarker?.scaleTo(content.endScale, content.endScale)
+        } else if (redrawLabels) {
             labelLayer?.removeAll()
             currentMarker = null
+            endMarker = null
+            if (markers != null && markers.endpoints) {
+                content.segments.firstOrNull { it.isNotEmpty() }?.first()?.let { start ->
+                    labelLayer?.addLabel(
+                        LabelOptions.from(START_LABEL, start.toLatLng()).setRank(ENDPOINT_RANK)
+                            .setStyles(LabelStyle.from(drawEndpoint(markers, style.route, filled = false)).setAnchorPoint(0.5f, 0.5f)),
+                    )
+                }
+                endMarker = content.segments.lastOrNull { it.isNotEmpty() }?.last()?.let { end ->
+                    labelLayer?.addLabel(
+                        LabelOptions.from(END_LABEL, end.toLatLng()).setRank(ENDPOINT_RANK)
+                            .setStyles(LabelStyle.from(drawEndpoint(markers, style.route, filled = true)).setAnchorPoint(0.5f, 0.5f)),
+                    )
+                }
+                endMarker?.scaleTo(content.endScale, content.endScale)
+            }
             content.pins.forEach { pin ->
+                val bitmap = if (markers != null) drawPhotoPin(markers, pin.photo) else drawMarker(style, pin)
                 labelLayer?.addLabel(
                     LabelOptions.from(pin.id.toString(), pin.position.toLatLng())
-                        .setStyles(LabelStyle.from(drawMarker(style, pin)).setAnchorPoint(0.5f, 0.5f))
-                        .setClickable(true),
+                        .setStyles(LabelStyle.from(bitmap).setAnchorPoint(0.5f, 0.5f))
+                        .setClickable(true)
+                        .also { if (markers != null) it.setRank(PIN_RANK) },
                 )
             }
+        } else if (previous?.endScale != content.endScale) {
+            endMarker?.scaleTo(content.endScale, content.endScale)
         }
         val position = content.position
         if (position == null) {
@@ -553,21 +610,24 @@ private class WalkMapRenderer(
         } else {
             val marker = currentMarker
             if (marker == null) {
+                val bitmap = if (markers != null && markers.endpoints) drawHere(markers) else drawMarker(style, null)
                 currentMarker = labelLayer?.addLabel(
                     LabelOptions.from("position", position.toLatLng())
-                        .setStyles(LabelStyle.from(drawMarker(style, null)).setAnchorPoint(0.5f, 0.5f)),
+                        .setStyles(LabelStyle.from(bitmap).setAnchorPoint(0.5f, 0.5f))
+                        .also { if (markers != null) it.setRank(HERE_RANK) },
                 )
             } else if (previous?.position != position) {
                 marker.moveTo(position.toLatLng())
             }
         }
+        val insetsChanged = previous != null && (previous.insetTop != content.insetTop || previous.insetBottom != content.insetBottom)
         val refit = previous != null && previous.fitKey != content.fitKey
         // 처음 그릴 때는 잡아 둔 카메라가 없으니 늘 맞춘다
         val holding = content.holdCamera && previous != null
         if (routeChanged && holding) heldRouteFit = true
         val fitRoute = !holding && (routeChanged || heldRouteFit)
         if (!holding) heldRouteFit = false
-        val moveCamera = fitRoute || previous?.focusPosition != content.focusPosition || refit
+        val moveCamera = fitRoute || previous?.focusPosition != content.focusPosition || refit || (insetsChanged && !holding)
         if (moveCamera) fitCamera(map, content, style)
         if (refit) {
             // 칸 크기를 바꾼 뒤 뷰 크기 · 지도 SDK 의 화면 크기(viewport)는 조금 늦게 바뀐다. 지금 맞춘 것이 옛 크기 기준일 수 있어서,
@@ -588,10 +648,17 @@ private class WalkMapRenderer(
         when {
             focus != null -> map.moveCamera(CameraUpdateFactory.newCenterPosition(focus.toLatLng(), 16))
             points.size > 1 -> map.moveCamera(CameraUpdateFactory.fitMapPoints(
-                boxFitPoints(map, points, style.padding).map(GeoPoint::toLatLng).toTypedArray(), style.padding, 17,
+                boxFitPoints(map, framedPoints(points, content, style), style.padding).map(GeoPoint::toLatLng).toTypedArray(),
+                style.padding, 17,
             ))
             points.size == 1 -> map.moveCamera(CameraUpdateFactory.newCenterPosition(points.first().toLatLng(), 16))
         }
+    }
+
+    // 지도 위 · 아래가 다른 판에 가려지면 그만큼 비켜서 맞춘다. 넓혀 그리는 동안에도 칸 크기를 기준으로 한다
+    private fun framedPoints(points: List<GeoPoint>, content: WalkMapContent, style: WalkMapStyle): List<GeoPoint> {
+        val cell = box.takeUnless { it == IntSize.Zero } ?: IntSize(view.width, view.height)
+        return framePoints(points, cell.width, cell.height, style.padding, content.insetTop, content.insetBottom)
     }
 
     // SDK 는 넓힌 화면 전체에 맞추므로, 넓혀 그리는 동안에는 칸에 맞춘 축척이 되는 더 넓은 범위를 대신 맞춘다
@@ -650,5 +717,70 @@ private fun drawMarker(style: WalkMapStyle, pin: WalkMapPin? = null): Bitmap {
         canvas.drawText(pin.count.toString(), x, y - (paint.ascent() + paint.descent()) / 2f, paint)
     }
     layer?.let(canvas::restoreToCount)
+    return bitmap
+}
+
+private const val START_LABEL = "start"
+private const val END_LABEL = "end"
+private const val ENDPOINT_RANK = 1L
+private const val PIN_RANK = 2L
+private const val HERE_RANK = 3L
+
+internal fun drawPhotoPin(markers: WalkMapMarkers, photo: Bitmap?): Bitmap {
+    val inner = markers.photoPinSize / 2f
+    val outer = inner + markers.photoPinBorder
+    // 그림자가 잘리지 않게 사방에 그림자만큼 여백을 둔다
+    val size = ceil((outer + markers.shadowRadius + markers.shadowY) * 2).toInt()
+    val center = size / 2f
+    val bitmap = createBitmap(size, size)
+    val canvas = Canvas(bitmap)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+        color = markers.surface
+        setShadowLayer(markers.shadowRadius, 0f, markers.shadowY, markers.shadowColor)
+    }
+    canvas.drawCircle(center, center, outer, paint)
+    paint.clearShadowLayer()
+    if (photo == null) {
+        paint.color = markers.emptyPhoto
+        canvas.drawCircle(center, center, inner, paint)
+    } else {
+        val side = minOf(photo.width, photo.height)
+        val left = (photo.width - side) / 2
+        val top = (photo.height - side) / 2
+        canvas.withClip(Path().apply { addCircle(center, center, inner, Path.Direction.CW) }) {
+            drawBitmap(photo, Rect(left, top, left + side, top + side),
+                RectF(center - inner, center - inner, center + inner, center + inner), paint)
+        }
+    }
+    return bitmap
+}
+
+internal fun drawEndpoint(markers: WalkMapMarkers, route: Int, filled: Boolean): Bitmap {
+    val size = markers.endpointSize
+    val center = size / 2f
+    val bitmap = createBitmap(size, size)
+    val canvas = Canvas(bitmap)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (filled) route else markers.surface }
+    canvas.drawCircle(center, center, center, paint)
+    if (!filled) {
+        paint.color = route
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = markers.startRing
+        canvas.drawCircle(center, center, center - markers.startRing / 2f, paint)
+    }
+    return bitmap
+}
+
+internal fun drawHere(markers: WalkMapMarkers): Bitmap {
+    val size = markers.hereHaloSize
+    val center = size / 2f
+    val bitmap = createBitmap(size, size)
+    val canvas = Canvas(bitmap)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = markers.hereHaloColor }
+    canvas.drawCircle(center, center, center, paint)
+    paint.color = markers.surface
+    canvas.drawCircle(center, center, markers.hereSize / 2f + markers.hereBorder, paint)
+    paint.color = markers.hereColor
+    canvas.drawCircle(center, center, markers.hereSize / 2f, paint)
     return bitmap
 }

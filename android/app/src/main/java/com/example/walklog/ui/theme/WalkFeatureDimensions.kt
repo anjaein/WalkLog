@@ -11,11 +11,30 @@ internal object WalkMapDimensions {
     val collapsedSheetSpace = 126.dp
     val expandedRouteInset = 80.dp
     val collapsedRouteInset = 34.dp
-    val followExpandedSheetSpace = 374.dp
-    val followCollapsedSheetSpace = 164.dp
-    val followRouteInset = 64.dp
-    val followPhotoThumbnail = 32.dp
-    val followPhotoHeight = 172.dp
+    // 따라 걷는 중. 프로토타입 screens-map.css ④ · .mp-thumb · .mp-dot-s · .mp-dot-e · .mp-here 값
+    val followPhotoPin = 36.dp
+    val followPhotoPinBorder = 2.5.dp
+    val followEndpoint = 16.dp
+    val followStartRing = 3.dp
+    // 현재 위치는 프로토타입(점 20 · 후광 44)보다 줄였다. 지도에서 건물을 가려서(12/08 재인님 피드백). 점 10 + 테두리 2 = 지름 14
+    val followHere = 10.dp
+    val followHereBorder = 2.dp
+    val followHereHalo = 28.dp
+    const val followHereHaloAlpha = .14f
+    // --shadow-marker: 0 3px 10px. 안드로이드 그림자 반지름은 CSS 흐림 값보다 작게 줘야 같은 번짐이 된다
+    val markerShadowRadius = 8.dp
+    val markerShadowY = 3.dp
+    const val markerShadowAlpha = .2f
+    const val followArrivePulse = 1.6f
+    val followNextPhoto = 28.dp
+    val followNextGap = 10.dp
+    val followSliderPadding = 28.dp
+    const val followCardAspect = 362f / 200f
+    val followCaptionTop = 28.dp
+    val followCaptionHorizontal = 18.dp
+    val followCaptionBottom = 14.dp
+    const val followCaptionScrimAlpha = .5f
+    const val followPassedAlpha = .5f
     val pinCardWidth = 144.dp
     val pinCardPhotoHeight = 82.dp
     val courseCardWidth = 300.dp
@@ -115,4 +134,31 @@ internal object WalkRecordDimensions {
     val visibilityIconSize = 18.dp
     val titleFieldHeight = 52.dp
     val descriptionFieldHeight = 120.dp
+}
+
+// 홈 오늘 위젯 · 따라 걷는 중 (피그마 476:1643, 코스 진행 그림 478:1242)
+internal object HomeFollowDimensions {
+    val chipEndPadding = 10.dp
+    val chipVerticalPadding = 5.dp
+    val handleTop = 2.dp
+    val bottomPadding = 22.dp
+    val remainingGap = 3.dp
+    val artWidth = 120.dp
+    val artHeight = 104.dp
+    val artEndPadding = 14.dp
+    // 그림 안쪽 여백. 끝 네모(10)가 잘리지 않게 반 크기만큼 들인다
+    val artInset = 5.dp
+    val walkedStroke = 5.dp
+    val aheadStroke = 3.dp
+    val aheadDash = 1.dp
+    val aheadGap = 8.dp
+    val startRadius = 3.75.dp
+    val startRing = 2.5.dp
+    val endSize = 10.dp
+    val endCorner = 2.dp
+    val hereRadius = 5.dp
+    val hereRing = 3.dp
+    val hereHaloRadius = 13.dp
+    const val aheadAlpha = 0.7f
+    const val hereHaloAlpha = 0.25f
 }

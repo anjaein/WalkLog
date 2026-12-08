@@ -45,6 +45,7 @@ import java.util.Locale
  * 로그 한 개를 사진 카드로 보여 준다(홈 · 내 로그 · 보관함 · 남의 프로필 · 탐색 · 검색).
  * 사진이 없으면 내 로그는 토마토, 남의 로그는 코발트 판을 깐다. 걸은 길은 어느 쪽이든 왼쪽 위에 작게 그린다.
  * 정보 줄 앞에는 [authorHandle]('@'까지 붙인 아이디)을 두고, 없으면 [stampAt] 날짜 도장을 둔다.
+ * [onClick]이 null이면 누름을 받지 않는다. 홈 카드 더미처럼 끌기 · 누르기를 바깥에서 직접 다루는 곳에서 쓴다.
  * [distanceText]는 [formatDistanceKm]으로 만든 값이다. [routeSegments]는 GPS가 끊긴 곳마다 나뉜 구간이고, 끊긴 사이는 비워 둔다.
  */
 @Composable
@@ -56,7 +57,7 @@ fun LogCard(
     coverUrl: String?,
     routeSegments: List<List<GeoPoint>>,
     isMine: Boolean,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     authorHandle: String? = null,
     stampAt: Long? = null,
@@ -89,7 +90,13 @@ fun LogCard(
             .shadow(WalkLogTheme.elevation.float, shape)
             .clip(shape)
             .background(if (hasCover) colors.hairline else logCardPlateColor(colors, isMine))
-            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
+                } else {
+                    Modifier
+                },
+            ),
     ) {
         if (hasCover) {
             WalkLogPhoto(url = coverUrl, contentDescription = null, modifier = Modifier.fillMaxSize())
@@ -260,7 +267,7 @@ fun walkStamp(epochMillis: Long): String =
     SimpleDateFormat("yy MM dd", Locale.ROOT).format(Date(epochMillis))
 
 // 프로토타입 카드 비율 362 × 180
-private const val LOG_CARD_ASPECT = 362f / 180f
+internal const val LOG_CARD_ASPECT = 362f / 180f
 
 // 사진 아래쪽에서 이 비율부터 어두운 그늘을 깔아 흰 글자를 읽히게 한다 (프로토타입 120px / 180px)
 private const val SHADE_START_FRACTION = 0.33f

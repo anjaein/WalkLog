@@ -34,6 +34,7 @@ class RouteConversionsTest {
         val course = checkNotNull(log.toSharedCourse())
         assertEquals(2, course.routeSegments.size)
         assertEquals("떡갈나무", course.pins.single().photos.single().title)
+        assertEquals(log.photos.single(), log.photoFor(course.pins.single().photos.single()))
         assertNotNull(route.positionAt(15_000L))
     }
 

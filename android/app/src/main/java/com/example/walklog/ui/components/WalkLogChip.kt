@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,8 +22,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.example.walklog.ui.theme.WalkLogTheme
 
 /**
- * 고르는 칩 (탐색 주제, 추천 · 첫 사진 같은 빠른 선택).
+ * 고르는 칩 (탐색 주제, 추천 · 첫 사진 같은 빠른 선택, 기록 태그).
  * 기본 높이 36, large = true면 40 (탐색 필터 줄).
+ * multiSelect 면 여러 개를 고르는 칩이라 체크박스로 읽힌다(기록 태그). 아니면 하나만 고르는 라디오 버튼.
  */
 @Composable
 fun WalkLogChip(
@@ -31,6 +33,8 @@ fun WalkLogChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     large: Boolean = false,
+    enabled: Boolean = true,
+    multiSelect: Boolean = false,
 ) {
     val colors = WalkLogTheme.colors
     val sizes = WalkLogTheme.sizes
@@ -54,7 +58,13 @@ fun WalkLogChip(
             .clip(shapes.pill)
             .background(container)
             .then(if (selected) Modifier else Modifier.border(sizes.hairline, colors.hairline, shapes.pill))
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .then(
+                if (multiSelect) {
+                    Modifier.toggleable(value = selected, enabled = enabled, role = Role.Checkbox, onValueChange = { onClick() })
+                } else {
+                    Modifier.selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+                },
+            )
             .padding(horizontal = if (large) WalkLogTheme.spacing.s16 else sizes.chipPadding),
         contentAlignment = Alignment.Center,
     ) {

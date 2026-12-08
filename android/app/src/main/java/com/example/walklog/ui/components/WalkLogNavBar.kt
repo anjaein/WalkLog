@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
@@ -50,6 +51,7 @@ enum class NavTab(@param:StringRes val labelRes: Int) {
  * 위치(아래 여백, 시스템 내비게이션 바 피하기)는 놓는 쪽에서 정한다.
  *
  * @param light 지도 탭처럼 어두운 화면 위에서는 밝은 냅바를 쓴다.
+ * @param walkingTab 따라 걷는 동안 이 탭 아이콘에 토마토 점을 붙인다.
  */
 @Composable
 fun WalkLogNavBar(
@@ -57,6 +59,7 @@ fun WalkLogNavBar(
     onSelect: (NavTab) -> Unit,
     modifier: Modifier = Modifier,
     light: Boolean = false,
+    walkingTab: NavTab? = null,
 ) {
     val colors = WalkLogTheme.colors
     val sizes = WalkLogTheme.sizes
@@ -103,6 +106,18 @@ fun WalkLogNavBar(
                     tint = tint,
                     modifier = Modifier.size(sizes.icon),
                 )
+                if (tab == walkingTab) {
+                    Box(
+                        modifier = Modifier
+                            .offset(x = sizes.navDotOffset, y = -sizes.navDotOffset)
+                            .size(sizes.navDot + sizes.navDotRing * 2)
+                            .clip(shapes.pill)
+                            .background(colors.background)
+                            .padding(sizes.navDotRing)
+                            .clip(shapes.pill)
+                            .background(colors.tomato),
+                    )
+                }
             }
         }
     }

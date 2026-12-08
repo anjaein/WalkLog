@@ -68,6 +68,7 @@ internal data class LogEdit(
     val text: String,
     val place: String,
     val visibility: Visibility,
+    val tags: List<String>,
     val photos: List<PhotoEdit>,
 )
 
@@ -116,6 +117,7 @@ internal data class RecordUiState(
     val text: String = "",
     val place: String = "",
     val visibility: Visibility = Visibility.PRIVATE,
+    val tags: List<String> = emptyList(),
     val photos: List<RecordPhotoDraft> = emptyList(),
     /** 등록하는 날 0시. 사진 고르기가 그날 사진을 보여 줄 때 쓴다. */
     val dayStartMillis: Long? = null,
@@ -134,12 +136,38 @@ internal data class RecordUiState(
     val hasEdits: Boolean get() = editBaseline == null || logEdit() != editBaseline
 
     fun logEdit() = LogEdit(
-        title.trim(), text.trim(), place.trim(), visibility,
+        title.trim(), text.trim(), place.trim(), visibility, tags,
         photos.map { PhotoEdit(it.existing?.url, it.title.trim(), it.note.trim()) },
     )
 
     /** 고른 시간에 걸은 길이 없으면 ②로 넘어가지 않는다. */
     val canConfirmHours: Boolean get() = route.hasWalk()
+}
+
+/** 고른 태그를 다시 누르면 빠지고, 아니면 뒤에 붙는다. 칩 목록에 없는 기존 태그는 건드리지 않는다. */
+internal fun toggledTags(tags: List<String>, tag: String): List<String> =
+    if (tag in tags) tags.filterNot { it == tag } else tags + tag
+
+internal fun buildRecordLog(id: String, draft: RecordUiState, route: WalkRoute, uid: String, original: WalkLog?): WalkLog {
+    val base = original ?: WalkLog(
+        id = id,
+        authorId = uid,
+        title = draft.title.trim(),
+        startedAt = checkNotNull(route.startMillis),
+        endedAt = checkNotNull(route.endMillis),
+        minutes = (route.recordedMillis / 60_000).toInt(),
+        distanceKm = route.distanceMeters / 1000,
+        place = draft.place.trim(),
+        visibility = draft.visibility,
+        route = route.toLogRoute(),
+    )
+    return base.copy(
+        title = draft.title.trim(),
+        text = draft.text.trim(),
+        place = draft.place.trim(),
+        visibility = draft.visibility,
+        tags = draft.tags,
+    )
 }
 
 /**
@@ -254,6 +282,7 @@ internal class RecordViewModel(
                 text = log.text,
                 place = log.place,
                 visibility = log.visibility,
+                tags = log.tags,
                 photos = log.photos.mapIndexed { index, photo ->
                     RecordPhotoDraft(
                         index.toString(), photo.url.toUri(), PhotoMetadata(photo.lat, photo.lng, photo.takenAt),
@@ -357,6 +386,8 @@ internal class RecordViewModel(
     fun setTitle(value: String) = edit { it.copy(title = value.limitTo(MAX_LOG_TITLE)) }
     fun setText(value: String) = edit { it.copy(text = value.limitTo(MAX_LOG_TEXT)) }
     fun setPlace(value: String) = edit { it.copy(place = value) }
+
+    fun toggleTag(tag: String) = edit { it.copy(tags = toggledTags(it.tags, tag)) }
 
     fun setVisibility(value: Visibility) {
         choseVisibility = true
@@ -468,7 +499,7 @@ internal class RecordViewModel(
         if (draft.title.isBlank() || (editLogId == null && route.distanceMeters <= 0)) return
         if (pendingWrite == null && !draft.hasEdits) return
         val original = originalLog
-        val base = pendingWrite ?: buildLog(draft, route, uid, original)
+        val base = pendingWrite ?: buildRecordLog(logId, draft, route, uid, original)
         mutableState.update { it.copy(saving = true, message = null) }
         viewModelScope.launch {
             val uploaded = mutableListOf<LogPhoto>()
@@ -508,27 +539,6 @@ internal class RecordViewModel(
                 mutableState.update { it.copy(saving = false, pendingRetry = pendingWrite != null, message = message) }
             }
         }
-    }
-
-    private fun buildLog(draft: RecordUiState, route: WalkRoute, uid: String, original: WalkLog?): WalkLog {
-        val base = original ?: WalkLog(
-            id = logId,
-            authorId = uid,
-            title = draft.title.trim(),
-            startedAt = checkNotNull(route.startMillis),
-            endedAt = checkNotNull(route.endMillis),
-            minutes = (route.recordedMillis / 60_000).toInt(),
-            distanceKm = route.distanceMeters / 1000,
-            place = draft.place.trim(),
-            visibility = draft.visibility,
-            route = route.toLogRoute(),
-        )
-        return base.copy(
-            title = draft.title.trim(),
-            text = draft.text.trim(),
-            place = draft.place.trim(),
-            visibility = draft.visibility,
-        )
     }
 
     private suspend fun removeUploadedPhotos(photos: List<LogPhoto>) {
