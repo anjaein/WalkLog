@@ -37,6 +37,7 @@
 
     <!-- 공통 동작 -->
     <string name="action_back">Back</string>
+    <string name="action_close">Close</string>
     <string name="action_share">Share</string>
     <string name="action_retry">Try again</string>
 
@@ -46,7 +47,13 @@
     <string name="screen_settings">Settings</string>
     <string name="screen_profile_edit">Edit profile</string>
     <string name="screen_log">Log detail</string>
+    <string name="screen_record_time">New log</string>
+    <string name="screen_record_course">Course &amp; photos · Write</string>
     <string name="screen_record_edit">Edit log</string>
+    <string name="screen_record_done">Posted</string>
+    <string name="screen_map">Map</string>
+    <string name="screen_map_view">Map view</string>
+    <string name="screen_follow">Following a course</string>
     <string name="screen_explore">Explore</string>
     <string name="screen_search">Search</string>
     <string name="screen_post">Someone’s log</string>
@@ -89,13 +96,21 @@
     <string name="search_sort_recent">Latest first</string>
     <string name="search_empty_title">No logs match “%1$s”</string>
     <string name="search_empty_hint">Try a neighborhood or place name</string>
+    <string name="placeholder_owner">This screen will be built in the %1$s folder</string>
+    <string name="placeholder_param">%1$s: %2$s</string>
+    <string name="placeholder_param_empty">None</string>
+    <string name="placeholder_links">Screens you can go to</string>
 
     <!-- 빈 화면 자리 (각 화면을 만들면 사라진다) -->
     <string name="link_google_login">Continue with Google</string>
     <string name="link_email_login">Continue with email</string>
     <string name="link_start">Get started</string>
     <string name="link_next">Next</string>
+    <string name="link_register">Post</string>
     <string name="link_save">Save</string>
+    <string name="link_view_log">View log</string>
+    <string name="link_follow">Follow course</string>
+    <string name="link_stop_walking">Stop walking</string>
     <string name="link_logout">Log out</string>
     <string name="link_delete_account">Delete account</string>
     <string name="link_go_home">Back to home</string>
@@ -127,6 +142,9 @@
     <string name="home_today">Today</string>
     <string name="home_today_title">Today’s walk</string>
     <string name="home_today_action">Log today’s walk</string>
+    <string name="home_following">Following</string>
+    <string name="home_following_author">\@%1$s’s log</string>
+    <string name="home_following_remaining">min left</string>
     <plurals name="home_logs_unit">
         <item quantity="one">log</item>
         <item quantity="other">logs</item>
@@ -179,6 +197,7 @@
     <string name="profile_handle">Username</string>
     <string name="profile_handle_rule">Lowercase letters, numbers, periods (.), underscores (_), 3–20 characters</string>
     <string name="profile_area">Neighborhood</string>
+    <string name="profile_area_hint">e.g. Mangwon-dong</string>
     <string name="color_tomato">Tomato</string>
     <string name="color_cobalt">Cobalt</string>
     <string name="color_lemon">Lemon</string>
@@ -187,19 +206,55 @@
 
     <!-- 남의 프로필 -->
     <string name="user_profile_joined">Joined %2$02d/%1$d</string>
+    <string name="user_profile_followers">Walked by</string>
+    <string name="user_profile_followers_none">No one yet</string>
+    <string name="user_profile_routes">Usual routes</string>
+    <string name="user_profile_more">+%1$d</string>
+    <string name="user_profile_photos">Photos</string>
+    <string name="user_profile_saves">Saves</string>
+    <string name="user_profile_walk_morning">Morning walker</string>
+    <string name="user_profile_walk_day">Midday walker</string>
+    <string name="user_profile_walk_afternoon">Afternoon walker</string>
+    <string name="user_profile_walk_evening">Evening walker</string>
+    <string name="user_profile_walk_night">Night walker</string>
     <string name="user_profile_logs_error">Couldn’t load logs</string>
     <string name="user_profile_no_logs">No public logs yet</string>
     <string name="walk_retry">Try again</string>
+    <string name="walk_route_empty">No route to show yet</string>
+    <string name="walk_location_unavailable">Couldn’t get your location. Check your device’s location settings.</string>
+    <string name="walk_location_permission">Allow location access to see where you are.</string>
+    <string name="walk_precise_location_permission">Allow precise location to see the route you walk.</string>
     <string name="walk_course_load_failed">Couldn’t load the course.</string>
+    <string name="walk_course_empty">No courses to walk.</string>
+    <string name="walk_course_summary">%1$.2f km · %2$d min</string>
     <string name="walk_photo">Photo</string>
+    <string name="walk_photo_group">Pins %1$d · Photos %2$d</string>
+    <string name="walk_map_cards">Card view</string>
+    <string name="walk_map_all">Map view</string>
+    <string name="walk_map_public">Public courses</string>
+    <string name="walk_map_saved">Saved courses</string>
+    <string name="walk_map_mine">Walk again</string>
+    <string name="walk_map_my_location">My location</string>
+    <string name="walk_map_sign_in">Log in to see your walks and saved courses.</string>
+    <string name="walk_record_start_prompt">Tap Start walking to record your route with GPS.</string>
+    <string name="walk_record_waiting">Waiting for GPS…</string>
+    <string name="walk_record_active">Recording your route.</string>
+    <string name="walk_record_trim_prompt">Pick the part of your walk to keep in the log.</string>
+    <string name="walk_record_start">Start walking</string>
+    <string name="walk_record_stop">Stop recording</string>
+    <string name="walk_record_resume">Keep recording</string>
     <string name="walk_record_range">%1$s – %2$s</string>
     <!-- min · sec 는 약어라 수에 따라 바뀌지 않는다 -->
     <string name="walk_record_summary" tools:ignore="PluralsCandidate">%1$.2f km · %2$d min %3$d sec</string>
     <string name="walk_record_title">Title</string>
     <string name="walk_record_place">Place</string>
     <string name="walk_record_text">Description</string>
+    <string name="walk_record_tags">Tags</string>
     <string name="walk_record_private">Only me</string>
     <string name="walk_record_public">Public</string>
+    <string name="walk_record_pick_photos">Choose photos</string>
+    <string name="walk_record_photo_number">Photo %1$d</string>
+    <string name="walk_record_photo_time">Taken at %1$s</string>
     <string name="walk_record_photo_title">Photo title</string>
     <string name="walk_record_photo_note">Photo description</string>
     <string name="walk_record_remove_photo">Remove this photo</string>
@@ -216,6 +271,35 @@
     <string name="walk_record_save_failed">Couldn’t save the log. Please try again.</string>
     <string name="walk_record_sign_in">Log in to save your log.</string>
     <string name="walk_record_edit_unavailable">Couldn’t find a log of yours to edit.</string>
+    <string name="walk_record_saved">Log posted</string>
+    <string name="walk_map_today">Today</string>
+    <string name="walk_map_simulated">Simulated map</string>
+    <string name="walk_map_today_log">Today’s log</string>
+    <string name="walk_map_today_summary">Walked %1$d min · Photos %2$d</string>
+    <string name="walk_map_group_position">%1$s · %2$s</string>
+    <string name="walk_map_group_count">%1$d / %2$d</string>
+    <string name="walk_map_course_meta">%1$.1f km · %2$d min</string>
+    <string name="walk_map_course_dial">Choose a course</string>
+    <string name="walk_map_course_previous">Previous course</string>
+    <string name="walk_map_course_next">Next course</string>
+    <string name="walk_map_follow_course">Follow this course</string>
+    <string name="walk_map_toggle_sheet">Expand or collapse course sheet</string>
+    <string name="walk_map_sheet_label">Today and courses</string>
+    <string name="walk_follow_km">%1$.1f</string>
+    <string name="walk_follow_remaining">km left · about %1$d min</string>
+    <string name="walk_follow_next_photo">Next photo in %1$d m</string>
+    <string name="walk_follow_to_finish">Finish in %1$d m</string>
+    <string name="walk_follow_photo_ahead">%1$d / %2$d · %3$d m ahead</string>
+    <string name="walk_follow_finished">Walk complete</string>
+    <string name="walk_follow_sheet_label">Route left</string>
+    <string name="walk_follow_toggle_sheet">Expand or collapse photos</string>
+    <string name="walk_follow_photos_label">Course photos</string>
+    <string name="walk_record_when">When did you walk?</string>
+    <string name="walk_time_start">Start</string>
+    <string name="walk_time_end">End</string>
+    <string name="walk_record_step">%1$d / 3</string>
+    <string name="walk_record_course_tab">Course</string>
+    <string name="walk_record_photos_tab">Photos %1$d</string>
     <string name="walk_record_write_summary">%1$s · Photos %2$d</string>
     <string name="walk_record_add_place">Add place</string>
     <string name="walk_record_add">Add</string>
