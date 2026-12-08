@@ -60,18 +60,11 @@
     <string name="screen_profile_edit">프로필 편집</string>
     <string name="screen_terms">이용약관</string>
     <string name="screen_privacy">개인정보 처리방침</string>
-    <string name="screen_log">로그 상세</string>
     <string name="screen_record_time">로그 남기기</string>
-    <string name="screen_record_course">코스와 사진 · 글쓰기</string>
     <string name="screen_record_edit">로그 수정</string>
-    <string name="screen_record_done">등록 완료</string>
     <string name="screen_map">지도</string>
-    <string name="screen_map_view">지도 화면</string>
-    <string name="screen_follow">따라 걷는 중</string>
     <string name="screen_explore">탐색</string>
     <string name="screen_search">검색</string>
-    <string name="screen_post">남의 로그</string>
-    <string name="screen_user">남의 프로필</string>
     <string name="screen_not_found">찾을 수 없어요</string>
 
     <!-- 탐색 (feature/discover) -->
@@ -235,19 +228,16 @@
     <string name="walk_route_empty">아직 표시할 경로가 없어요</string>
     <string name="walk_location_unavailable">위치를 받지 못했어요. 기기의 위치 설정을 확인해 주세요.</string>
     <string name="walk_location_permission">현재 위치를 보려면 위치 권한을 허용해 주세요.</string>
-    <string name="walk_precise_location_permission">걷는 경로를 확인하려면 정확한 위치 권한을 허용해 주세요.</string>
     <string name="walk_course_load_failed">코스를 불러오지 못했어요.</string>
     <string name="walk_course_empty">걸을 수 있는 코스가 없어요.</string>
     <string name="walk_course_summary">%1$.2f km · %2$d분</string>
     <string name="walk_photo">사진</string>
-    <string name="walk_photo_group">핀 %1$d · 사진 %2$d장</string>
     <string name="walk_map_cards">카드로 보기</string>
     <string name="walk_map_all">지도로 보기</string>
     <string name="walk_map_public">공개 코스</string>
     <string name="walk_map_saved">저장한 코스</string>
     <string name="walk_map_mine">다시 걷기</string>
     <string name="walk_map_my_location">내 위치</string>
-    <string name="walk_map_sign_in">로그인하면 내 기록과 저장한 코스를 볼 수 있어요.</string>
     <string name="walk_record_active">산책 경로를 기록하고 있어요.</string>
     <string name="walk_record_stop">기록 멈추기</string>
     <string name="walk_record_range">%1$s – %2$s</string>
@@ -258,7 +248,6 @@
     <string name="walk_record_private">나만 보기</string>
     <string name="walk_record_public">공개</string>
     <string name="walk_record_pick_photos">사진 고르기</string>
-    <string name="walk_record_photo_number">사진 %1$d</string>
     <string name="walk_record_photo_time">촬영 시각 %1$s</string>
     <string name="walk_record_photo_title">사진 제목</string>
     <string name="walk_record_photo_note">사진 설명</string>

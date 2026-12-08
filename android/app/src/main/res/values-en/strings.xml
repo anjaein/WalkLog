@@ -46,18 +46,11 @@
     <string name="screen_archive">Saved</string>
     <string name="screen_settings">Settings</string>
     <string name="screen_profile_edit">Edit profile</string>
-    <string name="screen_log">Log detail</string>
     <string name="screen_record_time">New log</string>
-    <string name="screen_record_course">Course &amp; photos · Write</string>
     <string name="screen_record_edit">Edit log</string>
-    <string name="screen_record_done">Posted</string>
     <string name="screen_map">Map</string>
-    <string name="screen_map_view">Map view</string>
-    <string name="screen_follow">Following a course</string>
     <string name="screen_explore">Explore</string>
     <string name="screen_search">Search</string>
-    <string name="screen_post">Someone’s log</string>
-    <string name="screen_user">Someone’s profile</string>
     <string name="screen_not_found">Not found</string>
     <string name="screen_terms">Terms of Service</string>
     <string name="screen_privacy">Privacy Policy</string>
@@ -140,7 +133,7 @@
 
     <!-- 홈 -->
     <string name="home_today">Today</string>
-    <string name="home_following">Following</string>
+    <string name="home_following">Following a course</string>
     <string name="home_following_author">\@%1$s’s log</string>
     <string name="home_following_remaining">min left</string>
     <plurals name="home_logs_unit">
@@ -221,19 +214,16 @@
     <string name="walk_route_empty">No route to show yet</string>
     <string name="walk_location_unavailable">Couldn’t get your location. Check your device’s location settings.</string>
     <string name="walk_location_permission">Allow location access to see where you are.</string>
-    <string name="walk_precise_location_permission">Allow precise location to see the route you walk.</string>
     <string name="walk_course_load_failed">Couldn’t load the course.</string>
     <string name="walk_course_empty">No courses to walk.</string>
     <string name="walk_course_summary">%1$.2f km · %2$d min</string>
     <string name="walk_photo">Photo</string>
-    <string name="walk_photo_group">Pins %1$d · Photos %2$d</string>
     <string name="walk_map_cards">Card view</string>
     <string name="walk_map_all">Map view</string>
     <string name="walk_map_public">Public courses</string>
     <string name="walk_map_saved">Saved courses</string>
     <string name="walk_map_mine">Walk again</string>
     <string name="walk_map_my_location">My location</string>
-    <string name="walk_map_sign_in">Log in to see your walks and saved courses.</string>
     <string name="walk_record_active">Recording your route.</string>
     <string name="walk_record_stop">Stop recording</string>
     <string name="walk_record_range">%1$s – %2$s</string>
@@ -245,7 +235,6 @@
     <string name="walk_record_private">Only me</string>
     <string name="walk_record_public">Public</string>
     <string name="walk_record_pick_photos">Choose photos</string>
-    <string name="walk_record_photo_number">Photo %1$d</string>
     <string name="walk_record_photo_time">Taken at %1$s</string>
     <string name="walk_record_photo_title">Photo title</string>
     <string name="walk_record_photo_note">Photo description</string>
@@ -291,7 +280,7 @@
     <string name="walk_record_add_place">Add place</string>
     <string name="walk_record_add">Add</string>
     <string name="walk_record_visibility">Visibility</string>
-    <string name="walk_record_fix_hours">Change</string>
+    <string name="walk_record_fix_hours">Edit</string>
     <string name="walk_record_place_search">Search by address</string>
     <string name="walk_record_place_hint">Tap the spot on the course where you took the photo</string>
     <string name="walk_record_place_put">Place photo here</string>
@@ -428,7 +417,7 @@
     <string name="recording_stop_confirm">Stop</string>
     <string name="recording_location_denied">Precise location access is needed to record your walk.</string>
     <string name="recording_open_settings">Open settings</string>
-    <string name="walk_map_today_empty">No walks yet</string>
+    <string name="walk_map_today_empty">No walks today yet</string>
     <string name="walk_record_pick_near">Around this time</string>
     <string name="walk_record_pick_day_today">%1$d/%2$d · Today</string>
     <string name="walk_record_pick_day_yesterday">%1$d/%2$d · Yesterday</string>
@@ -438,6 +427,6 @@
     <string name="walk_record_address_sort">Closest to the course</string>
     <string name="walk_record_address_meters">%1$s m from the course</string>
     <string name="walk_record_address_km">%1$s km from the course</string>
-    <string name="walk_record_address_too_far">Too far from the course. Pick an address near it.</string>
+    <string name="walk_record_address_too_far">Too far from the course. Choose an address near it.</string>
     <string name="walk_record_address_empty">Nothing found near the course. Tap the map to set it yourself.</string>
 </resources>
