@@ -179,7 +179,6 @@
     <string name="profile_handle">Username</string>
     <string name="profile_handle_rule">Lowercase letters, numbers, periods (.), underscores (_), 3–20 characters</string>
     <string name="profile_area">Neighborhood</string>
-    <string name="profile_area_empty">Not set yet</string>
     <string name="color_tomato">Tomato</string>
     <string name="color_cobalt">Cobalt</string>
     <string name="color_lemon">Lemon</string>
@@ -188,10 +187,6 @@
 
     <!-- 남의 프로필 -->
     <string name="user_profile_joined">Joined %2$02d/%1$d</string>
-    <plurals name="user_profile_log_count">
-        <item quantity="one">%1$d public log</item>
-        <item quantity="other">%1$d public logs</item>
-    </plurals>
     <string name="user_profile_logs_error">Couldn’t load logs</string>
     <string name="user_profile_no_logs">No public logs yet</string>
     <string name="walk_retry">Try again</string>

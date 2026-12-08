@@ -39,6 +39,7 @@ import com.example.walklog.R
 import com.example.walklog.data.model.LogPhoto
 import com.example.walklog.data.model.Visibility
 import com.example.walklog.ui.components.WalkLogIcons
+import com.example.walklog.ui.components.SheetHandle
 import com.example.walklog.ui.theme.WalkLogTheme
 
 // 피그마 사진 칸 177×96 (656:2644)
@@ -117,17 +118,6 @@ internal fun LogDetailSheet(
         ReactionsRow(detail)
         Spacer(Modifier.height(bottomSpace))
     }
-}
-
-@Composable
-internal fun SheetHandle(modifier: Modifier = Modifier) {
-    val sizes = WalkLogTheme.sizes
-    Box(
-        modifier = modifier
-            .size(width = sizes.sheetHandleWidth, height = sizes.sheetHandleHeight)
-            .clip(WalkLogTheme.shapes.pill)
-            .background(WalkLogTheme.colors.hairline),
-    )
 }
 
 /** 동그란 프로필 사진 + @아이디. 사진이 없으면 옅은 원만 그린다. */

@@ -66,6 +66,7 @@ internal data class RecordUiState(
     val text: String = "",
     val place: String = "",
     val visibility: Visibility = Visibility.PRIVATE,
+    val tags: List<String> = emptyList(),
     val photos: List<RecordPhotoDraft> = emptyList(),
     val importingPhotos: Boolean = false,
     val saving: Boolean = false,
@@ -74,6 +75,32 @@ internal data class RecordUiState(
     val message: Int? = null,
 ) {
     val canEditDraft: Boolean get() = canEditLog && !loading && !saving && !pendingRetry && savedId == null
+}
+
+/** 고른 태그를 다시 누르면 빠지고, 아니면 뒤에 붙는다. 칩 목록에 없는 기존 태그는 건드리지 않는다. */
+internal fun toggledTags(tags: List<String>, tag: String): List<String> =
+    if (tag in tags) tags.filterNot { it == tag } else tags + tag
+
+internal fun buildRecordLog(id: String, draft: RecordUiState, route: WalkRoute, uid: String, original: WalkLog?): WalkLog {
+    val base = original ?: WalkLog(
+        id = id,
+        authorId = uid,
+        title = draft.title.trim(),
+        startedAt = checkNotNull(route.startMillis),
+        endedAt = checkNotNull(route.endMillis),
+        minutes = (route.recordedMillis / 60_000).toInt(),
+        distanceKm = route.distanceMeters / 1000,
+        place = draft.place.trim(),
+        visibility = draft.visibility,
+        route = route.toLogRoute(),
+    )
+    return base.copy(
+        title = draft.title.trim(),
+        text = draft.text.trim(),
+        place = draft.place.trim(),
+        visibility = draft.visibility,
+        tags = draft.tags,
+    )
 }
 
 internal fun WalkRoute.cutToFraction(range: ClosedFloatingPointRange<Float>): WalkRoute {
@@ -136,6 +163,7 @@ internal class RecordViewModel(
                 text = log.text,
                 place = log.place,
                 visibility = log.visibility,
+                tags = log.tags,
                 photos = log.photos.mapIndexed { index, photo ->
                     RecordPhotoDraft(
                         index.toString(), photo.url.toUri(), PhotoMetadata(photo.lat, photo.lng, photo.takenAt),
@@ -186,6 +214,8 @@ internal class RecordViewModel(
     fun setTitle(value: String) = edit { it.copy(title = value) }
     fun setText(value: String) = edit { it.copy(text = value) }
     fun setPlace(value: String) = edit { it.copy(place = value) }
+
+    fun toggleTag(tag: String) = edit { it.copy(tags = toggledTags(it.tags, tag)) }
 
     fun setVisibility(value: Visibility) {
         choseVisibility = true
@@ -245,7 +275,7 @@ internal class RecordViewModel(
         val route = draft.route.cutToFraction(draft.range)
         if (draft.title.isBlank() || (editLogId == null && route.distanceMeters <= 0)) return
         val original = originalLog
-        val base = pendingWrite ?: buildLog(draft, route, uid, original)
+        val base = pendingWrite ?: buildRecordLog(logId, draft, route, uid, original)
         mutableState.update { it.copy(saving = true, message = null) }
         viewModelScope.launch {
             val uploaded = mutableListOf<LogPhoto>()
@@ -285,27 +315,6 @@ internal class RecordViewModel(
                 mutableState.update { it.copy(saving = false, pendingRetry = pendingWrite != null, message = message) }
             }
         }
-    }
-
-    private fun buildLog(draft: RecordUiState, route: WalkRoute, uid: String, original: WalkLog?): WalkLog {
-        val base = original ?: WalkLog(
-            id = logId,
-            authorId = uid,
-            title = draft.title.trim(),
-            startedAt = checkNotNull(route.startMillis),
-            endedAt = checkNotNull(route.endMillis),
-            minutes = (route.recordedMillis / 60_000).toInt(),
-            distanceKm = route.distanceMeters / 1000,
-            place = draft.place.trim(),
-            visibility = draft.visibility,
-            route = route.toLogRoute(),
-        )
-        return base.copy(
-            title = draft.title.trim(),
-            text = draft.text.trim(),
-            place = draft.place.trim(),
-            visibility = draft.visibility,
-        )
     }
 
     private suspend fun removeUploadedPhotos(photos: List<LogPhoto>) {

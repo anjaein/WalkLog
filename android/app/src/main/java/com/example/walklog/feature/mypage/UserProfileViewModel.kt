@@ -42,6 +42,9 @@ sealed interface UserProfileUiState {
         val logs: List<LogItem>,
         val savedIds: Set<String>,
         val isMe: Boolean,
+        val walkTime: WalkTime? = null,
+        val frequent: FrequentRoutes = FrequentRoutes.Empty,
+        val followers: Followers = Followers.None,
         val logsFailed: Boolean = false,
     ) : UserProfileUiState
 }
@@ -86,11 +89,14 @@ class UserProfileViewModel(
                         UserProfileUiState.NotFound
                     } else {
                         val merged = savedIds.toSet() + pending.filterValues { it }.keys - pending.filterValues { !it }.keys
+                        val items = logs.orEmpty().map { it.toLogItem(me) }
                         UserProfileUiState.Ready(
                             user = user,
-                            logs = logs.orEmpty().map { it.toLogItem(me) },
+                            logs = items,
                             savedIds = merged,
                             isMe = user.uid == me,
+                            walkTime = usualWalkTime(items.map { it.startedAt }),
+                            frequent = frequentRoutes(items),
                             logsFailed = logs == null,
                         )
                     }

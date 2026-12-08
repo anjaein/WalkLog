@@ -155,6 +155,9 @@
     <string name="home_today">오늘</string>
     <string name="home_today_title">오늘의 산책</string>
     <string name="home_today_action">오늘의 로그 남기기</string>
+    <string name="home_following" tools:ignore="MissingTranslation">따라 걷는 중</string>
+    <string name="home_following_author" tools:ignore="MissingTranslation">\@%1$s 님의 로그</string>
+    <string name="home_following_remaining" tools:ignore="MissingTranslation">분 남음</string>
     <plurals name="home_logs_unit">
         <item quantity="other">개 기록</item>
     </plurals>
@@ -208,7 +211,7 @@
     <string name="profile_handle">아이디</string>
     <string name="profile_handle_rule">영어 소문자 · 숫자 · 점(.) · 밑줄(_), 3~20자</string>
     <string name="profile_area">동네</string>
-    <string name="profile_area_empty">아직 정해지지 않았어요</string>
+    <string name="profile_area_hint" tools:ignore="MissingTranslation">예: 망원동</string>
     <string name="color_tomato">토마토</string>
     <string name="color_cobalt">코발트</string>
     <string name="color_lemon">레몬</string>
@@ -217,9 +220,17 @@
 
     <!-- 남의 프로필 -->
     <string name="user_profile_joined">%1$d년 %2$d월부터</string>
-    <plurals name="user_profile_log_count">
-        <item quantity="other">공개한 로그 %1$d개</item>
-    </plurals>
+    <string name="user_profile_followers" tools:ignore="MissingTranslation">따라 걸은 사람</string>
+    <string name="user_profile_followers_none" tools:ignore="MissingTranslation">아직 없어요</string>
+    <string name="user_profile_routes" tools:ignore="MissingTranslation">자주 걷는 길</string>
+    <string name="user_profile_more" tools:ignore="MissingTranslation">+%1$d</string>
+    <string name="user_profile_photos" tools:ignore="MissingTranslation">사진</string>
+    <string name="user_profile_saves" tools:ignore="MissingTranslation">저장</string>
+    <string name="user_profile_walk_morning" tools:ignore="MissingTranslation">아침 산책</string>
+    <string name="user_profile_walk_day" tools:ignore="MissingTranslation">낮 산책</string>
+    <string name="user_profile_walk_afternoon" tools:ignore="MissingTranslation">오후 산책</string>
+    <string name="user_profile_walk_evening" tools:ignore="MissingTranslation">저녁 산책</string>
+    <string name="user_profile_walk_night" tools:ignore="MissingTranslation">밤 산책</string>
     <string name="user_profile_no_logs">아직 공개한 로그가 없어요</string>
     <string name="user_profile_logs_error">로그를 불러오지 못했어요</string>
     <string name="walk_retry">다시 시도</string>
@@ -239,16 +250,6 @@
     <string name="walk_map_mine" tools:ignore="MissingTranslation">다시 걷기</string>
     <string name="walk_map_my_location" tools:ignore="MissingTranslation">내 위치</string>
     <string name="walk_map_sign_in" tools:ignore="MissingTranslation">로그인하면 내 기록과 저장한 코스를 볼 수 있어요.</string>
-    <string name="walk_follow_ready" tools:ignore="MissingTranslation">시작을 누르면 현재 위치로 진행률을 계산해요.</string>
-    <string name="walk_follow_waiting" tools:ignore="MissingTranslation">GPS 위치를 기다리고 있어요.</string>
-    <string name="walk_follow_on_course" tools:ignore="MissingTranslation">코스를 따라 걷고 있어요</string>
-    <string name="walk_follow_off_course" tools:ignore="MissingTranslation">코스에서 벗어났어요</string>
-    <string name="walk_follow_rejoined" tools:ignore="MissingTranslation">코스로 돌아왔어요</string>
-    <string name="walk_follow_arrived" tools:ignore="MissingTranslation">코스 끝에 도착했어요</string>
-    <string name="walk_follow_paused" tools:ignore="MissingTranslation">따라 걷기를 멈췄어요</string>
-    <string name="walk_follow_pause" tools:ignore="MissingTranslation">잠시 멈추기</string>
-    <string name="walk_follow_progress" tools:ignore="MissingTranslation">진행률 %1$d%% · 남은 거리 %2$d m</string>
-    <string name="walk_follow_distance_to_route" tools:ignore="MissingTranslation">코스까지 %1$d m</string>
     <string name="walk_record_start_prompt" tools:ignore="MissingTranslation">걷기 시작을 누르면 GPS 기록을 남길 수 있어요.</string>
     <string name="walk_record_waiting" tools:ignore="MissingTranslation">GPS 위치를 기다리고 있어요.</string>
     <string name="walk_record_active" tools:ignore="MissingTranslation">산책 경로를 기록하고 있어요.</string>
@@ -261,6 +262,7 @@
     <string name="walk_record_title">제목</string>
     <string name="walk_record_place">장소</string>
     <string name="walk_record_text">설명</string>
+    <string name="walk_record_tags" tools:ignore="MissingTranslation">태그</string>
     <string name="walk_record_private">나만 보기</string>
     <string name="walk_record_public">공개</string>
     <string name="walk_record_pick_photos" tools:ignore="MissingTranslation">사진 고르기</string>
@@ -295,10 +297,17 @@
     <string name="walk_map_course_next" tools:ignore="MissingTranslation">다음 코스</string>
     <string name="walk_map_follow_course" tools:ignore="MissingTranslation">이 코스 따라 걷기</string>
     <string name="walk_map_toggle_sheet" tools:ignore="MissingTranslation">코스 시트 올리기 또는 내리기</string>
+    <string name="walk_map_sheet_label" tools:ignore="MissingTranslation">오늘과 코스</string>
     <string name="walk_follow_km" tools:ignore="MissingTranslation">%1$.1f</string>
     <string name="walk_follow_remaining" tools:ignore="MissingTranslation">km 남음 · 약 %1$d분</string>
     <string name="walk_follow_next_photo" tools:ignore="MissingTranslation">다음 사진까지 %1$d m</string>
-    <string name="walk_follow_percentage" tools:ignore="MissingTranslation">진행률 %1$d%%</string>
+    <string name="walk_follow_to_finish" tools:ignore="MissingTranslation">도착까지 %1$d m</string>
+    <string name="walk_follow_photo_ahead" tools:ignore="MissingTranslation">%1$d / %2$d · %3$dm 앞</string>
+    <string name="walk_follow_photo_index" translatable="false">%1$d / %2$d</string>
+    <string name="walk_follow_finished" tools:ignore="MissingTranslation">다 걸었어요</string>
+    <string name="walk_follow_sheet_label" tools:ignore="MissingTranslation">남은 길</string>
+    <string name="walk_follow_toggle_sheet" tools:ignore="MissingTranslation">사진 보기 올리고 내리기</string>
+    <string name="walk_follow_photos_label" tools:ignore="MissingTranslation">코스 사진</string>
     <string name="walk_record_when" tools:ignore="MissingTranslation">언제 걸은 걸 남길까요?</string>
     <string name="walk_time_start" tools:ignore="MissingTranslation">시작</string>
     <string name="walk_time_end" tools:ignore="MissingTranslation">끝</string>

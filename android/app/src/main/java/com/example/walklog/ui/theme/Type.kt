@@ -56,6 +56,10 @@ data class WalkLogTypography(
     val eyebrow: TextStyle,
     // 좋아요 버튼 옆 숫자처럼 버튼 안에 들어가는 숫자
     val numberAction: TextStyle,
+    // 따라 걷는 중 남은 km
+    val numberRemaining: TextStyle,
+    // 따라 걷는 중 사진 카드 위 찍은 시각
+    val dotStampLarge: TextStyle,
 )
 
 val DefaultWalkLogTypography = WalkLogTypography(
@@ -183,6 +187,20 @@ val DefaultWalkLogTypography = WalkLogTypography(
         fontSize = 15.sp,
         lineHeight = 20.sp,
         letterSpacing = (-0.02).em,
+    ),
+    numberRemaining = TextStyle(
+        fontFamily = BricolageGrotesque,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 32.sp,
+        lineHeight = 36.sp,
+        letterSpacing = (-0.03).em,
+    ),
+    dotStampLarge = TextStyle(
+        fontFamily = Doto,
+        fontWeight = FontWeight.Bold,
+        fontSize = 16.sp,
+        lineHeight = 18.sp,
+        letterSpacing = 0.06.em,
     ),
 )
 

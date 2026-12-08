@@ -21,6 +21,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.TimeZone
 
 class MyPageStateTest {
     private val user = User(uid = "u1", name = "석두", handle = "seokdu.walks")
@@ -133,6 +134,46 @@ class MyPageStateTest {
         assertEquals(R.string.error_network, NetworkException(null).toMessageRes())
         assertEquals(R.string.error_handle_taken, HandleTakenException("a").toMessageRes())
         assertEquals(R.string.error_unknown, IllegalStateException().toMessageRes())
+    }
+
+    @Test
+    fun changedAreaIsSavedTrimmedAndBlankAreaIsAllowed() {
+        val withArea = user.copy(area = "망원동")
+
+        assertFalse(ProfileForm(withArea, area = " 망원동 ").isDirty)
+        assertTrue(ProfileForm(withArea, area = "연남동").isDirty)
+        assertTrue(ProfileForm(withArea, area = "").canSave)
+    }
+
+    @Test
+    fun usualWalkTimeIsTheMostCommonOneAndTiesGoToTheLatestWalk() {
+        val seoul = TimeZone.getTimeZone("Asia/Seoul")
+        // 2026-11-01 00:00 KST
+        val day = 1_793_458_800_000L
+        val hour = 3_600_000L
+
+        assertEquals(WalkTime.EVENING, usualWalkTime(listOf(day + 19 * hour, day + 20 * hour, day + 8 * hour), seoul))
+        assertEquals(WalkTime.NIGHT, usualWalkTime(listOf(day + 8 * hour, day + 23 * hour), seoul))
+        assertNull(usualWalkTime(emptyList(), seoul))
+    }
+
+    @Test
+    fun frequentRoutesStartFromTheMostWalkedPlaceAndCountTheRest() {
+        fun log(id: String, place: String, startedAt: Long) = LogItem(
+            id = id, authorId = "u1", title = id, startedAt = startedAt, minutes = 10, coverUrl = null,
+            routeSegments = listOf(listOf(GeoPoint(37.55, 126.90), GeoPoint(37.56, 126.91 + startedAt / 1000.0))), isPrivate = false,
+            distanceText = "1.0", likeCount = 0, isMine = false, place = place,
+        )
+        val logs = listOf(
+            log("a1", "망원", 1), log("a2", "망원", 5), log("b1", "연남", 2),
+            log("c1", "성수", 3), log("d1", "종로", 4), log("e1", "", 6),
+        )
+
+        val result = frequentRoutes(logs, limit = 3)
+
+        // 망원 두 번(최근 것부터) → 나머지는 최근 순
+        assertEquals(listOf(logs[1].routeSegments, logs[0].routeSegments, logs[5].routeSegments), result.routes)
+        assertEquals(3, result.more)
     }
 
     @Test

@@ -1,12 +1,14 @@
 package com.example.walklog.feature.mypage
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -26,37 +28,68 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.walklog.R
 import com.example.walklog.data.model.User
 import com.example.walklog.ui.components.CircleIconButton
 import com.example.walklog.ui.components.CircleIconButtonStyle
+import com.example.walklog.ui.components.LOG_CARD_ASPECT
 import com.example.walklog.ui.components.LogCard
 import com.example.walklog.ui.components.WalkLogAvatar
 import com.example.walklog.ui.components.WalkLogIcons
 import com.example.walklog.ui.components.WalkLogPhoto
+import com.example.walklog.domain.GeoPoint
+import com.example.walklog.domain.ShapePoint
+import com.example.walklog.domain.fitFollowProgressToBox
+import com.example.walklog.ui.theme.HomeFollowDimensions
 import com.example.walklog.ui.theme.WalkLogTheme
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
@@ -69,10 +102,11 @@ fun HomeRoute(
     onOpenArchive: () -> Unit,
     onOpenLog: (String) -> Unit,
     onSignIn: () -> Unit,
+    onOpenFollow: (String) -> Unit,
     viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    HomeScreen(uiState, onOpenProfileEdit, onOpenSettings, onRecord, onOpenMyLogs, onOpenArchive, onOpenLog, onSignIn)
+    HomeScreen(uiState, onOpenProfileEdit, onOpenSettings, onRecord, onOpenMyLogs, onOpenArchive, onOpenLog, onSignIn, onOpenFollow)
 }
 
 @Composable
@@ -85,9 +119,12 @@ fun HomeScreen(
     onOpenArchive: () -> Unit,
     onOpenLog: (String) -> Unit,
     onSignIn: () -> Unit,
+    onOpenFollow: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = WalkLogTheme.spacing
+    // 다른 화면에 갔다 와도 보던 카드에서 이어 보도록 여기서 들고 있는다 (프로토타입 WL.hx.deckIndex)
+    var deckIndex by rememberSaveable { mutableIntStateOf(0) }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -102,7 +139,12 @@ fun HomeScreen(
             is HomeUiState.Error -> ErrorState(uiState.messageRes, Modifier.padding(top = spacing.s32 * 4))
             is HomeUiState.Ready -> {
                 ProfileRow(uiState.user, onOpenProfileEdit, onOpenSettings)
-                TodayWidget(uiState.user, onRecord)
+                val following = uiState.following
+                if (following != null) {
+                    FollowingWidget(following) { onOpenFollow(following.courseId) }
+                } else {
+                    TodayWidget(uiState.user, onRecord)
+                }
                 Spacer(Modifier.height(spacing.s12))
                 Row(horizontalArrangement = Arrangement.spacedBy(spacing.s12)) {
                     MyLogsWidget(uiState.logs, onOpenMyLogs, Modifier.weight(1f))
@@ -112,7 +154,7 @@ fun HomeScreen(
                 if (uiState.logs.isEmpty()) {
                     EmptyDeck()
                 } else {
-                    LogDeck(uiState.logs, onOpenLog)
+                    LogDeck(uiState.logs, deckIndex, { deckIndex = it }, onOpenLog)
                 }
             }
         }
@@ -192,6 +234,107 @@ private fun TodayWidget(user: User?, onRecord: () -> Unit) {
     }
 }
 
+/** 따라 걷는 중인 오늘 위젯 (피그마 476:1643). 남의 로그는 코발트, 내 로그는 토마토 바탕이다. */
+@Composable
+private fun FollowingWidget(following: HomeFollowing, onClick: () -> Unit) {
+    val spacing = WalkLogTheme.spacing
+    val colors = WalkLogTheme.colors
+    val type = WalkLogTheme.typography
+    val background = if (following.mine) colors.myLog else colors.othersLog
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(WalkLogTheme.sizes.todayWidgetHeight)
+            .clip(WalkLogTheme.shapes.widget)
+            .background(background)
+            .clickable(role = Role.Button, onClick = onClick),
+    ) {
+        FollowProgressArt(
+            following.routeSegments,
+            following.coveredMeters,
+            background,
+            Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = HomeFollowDimensions.artEndPadding, bottom = spacing.s16)
+                .size(HomeFollowDimensions.artWidth, HomeFollowDimensions.artHeight),
+        )
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(start = spacing.s16, top = spacing.s16, end = spacing.s16, bottom = HomeFollowDimensions.bottomPadding),
+        ) {
+            Row(
+                modifier = Modifier
+                    .background(colors.background, WalkLogTheme.shapes.pill)
+                    .padding(
+                        start = spacing.s8, end = HomeFollowDimensions.chipEndPadding,
+                        top = HomeFollowDimensions.chipVerticalPadding, bottom = HomeFollowDimensions.chipVerticalPadding,
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(spacing.s6),
+            ) {
+                Icon(WalkLogIcons.Nav, contentDescription = null, tint = colors.ink, modifier = Modifier.size(WalkLogTheme.sizes.iconChip))
+                Text(stringResource(R.string.home_following), style = type.labelBold, color = colors.ink)
+            }
+            Spacer(Modifier.height(spacing.s8 + spacing.s2))
+            Text(following.title, style = type.title, color = colors.onDark, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                following.authorHandle?.let { stringResource(R.string.home_following_author, it) }.orEmpty(),
+                Modifier.padding(top = HomeFollowDimensions.handleTop),
+                style = type.caption, color = colors.onDark, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.weight(1f))
+            Row(horizontalArrangement = Arrangement.spacedBy(HomeFollowDimensions.remainingGap)) {
+                Text(following.remainingMinutes.toString(), Modifier.alignByBaseline(), style = type.dotBig, color = colors.onDark)
+                Text(stringResource(R.string.home_following_remaining), Modifier.alignByBaseline(), style = type.label, color = colors.onDark)
+            }
+        }
+    }
+}
+
+/** 코스 진행 그림: 걸은 길은 흰 실선, 남은 길은 흰 점선, 시작은 속 빈 원, 끝은 네모, 지금 자리는 테두리 원과 옅은 둘레. */
+@Composable
+private fun FollowProgressArt(segments: List<List<GeoPoint>>, coveredMeters: Double, background: Color, modifier: Modifier) {
+    val line = WalkLogTheme.colors.onDark
+    Box(
+        modifier.drawWithCache {
+            val inset = HomeFollowDimensions.artInset.toPx()
+            val width = (size.width - inset * 2).coerceAtLeast(1f)
+            val height = (size.height - inset * 2).coerceAtLeast(1f)
+            val shape = fitFollowProgressToBox(segments, coveredMeters, width / height)
+            fun ShapePoint.at() = Offset(inset + x * width, inset + y * height)
+            fun path(lines: List<List<ShapePoint>>) = Path().apply {
+                lines.forEach { points -> points.forEachIndexed { i, p -> if (i == 0) moveTo(p.at().x, p.at().y) else lineTo(p.at().x, p.at().y) } }
+            }
+            val walked = path(shape?.walked.orEmpty())
+            val ahead = path(shape?.ahead.orEmpty())
+            val walkedStyle = Stroke(HomeFollowDimensions.walkedStroke.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+            val aheadStyle = Stroke(
+                HomeFollowDimensions.aheadStroke.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round,
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(HomeFollowDimensions.aheadDash.toPx(), HomeFollowDimensions.aheadGap.toPx())),
+            )
+            val endSize = Size(HomeFollowDimensions.endSize.toPx(), HomeFollowDimensions.endSize.toPx())
+            onDrawBehind {
+                if (shape == null) return@onDrawBehind
+                drawPath(ahead, line.copy(alpha = HomeFollowDimensions.aheadAlpha), style = aheadStyle)
+                drawPath(walked, line, style = walkedStyle)
+                val start = shape.start.at()
+                drawCircle(background, HomeFollowDimensions.startRadius.toPx(), start)
+                drawCircle(line, HomeFollowDimensions.startRadius.toPx(), start, style = Stroke(HomeFollowDimensions.startRing.toPx()))
+                val end = shape.end.at()
+                drawRoundRect(
+                    line, topLeft = end - Offset(endSize.width / 2, endSize.height / 2), size = endSize,
+                    cornerRadius = CornerRadius(HomeFollowDimensions.endCorner.toPx()),
+                )
+                val here = shape.current.at()
+                drawCircle(line.copy(alpha = HomeFollowDimensions.hereHaloAlpha), HomeFollowDimensions.hereHaloRadius.toPx(), here)
+                drawCircle(line, HomeFollowDimensions.hereRadius.toPx(), here)
+                drawCircle(background, HomeFollowDimensions.hereRadius.toPx(), here, style = Stroke(HomeFollowDimensions.hereRing.toPx()))
+            }
+        },
+    )
+}
+
 @Composable
 private fun MyLogsWidget(logs: List<LogItem>, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = WalkLogTheme.colors
@@ -261,7 +404,7 @@ private fun MiniWidget(
     title: String,
     count: Int,
     unit: String,
-    background: androidx.compose.ui.graphics.Color,
+    background: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     decoration: @Composable () -> Unit,
@@ -293,66 +436,143 @@ private fun MiniWidget(
 }
 
 /**
- * 내 로그 카드 더미. 앞 카드를 옆으로 밀면 다음 카드가 앞으로 오고, 누르면 로그 상세로 간다.
- * 뒤 카드 둘은 위로 조금씩 고개를 내밀고 서로 반대로 기운다(프로토타입 홈 카드 더미).
+ * 내 로그 카드 더미 (프로토타입 home.js mountDeck). 앞 카드를 옆으로 밀면 날아가고 뒤 카드가 한 칸씩 앞으로 오며,
+ * 끌지 않고 누르면 로그 상세로 간다. 뒤 카드 둘은 위로 조금씩 고개를 내밀고 서로 반대로 기운다.
  */
 @Composable
-private fun LogDeck(logs: List<LogItem>, onOpenLog: (String) -> Unit) {
+private fun LogDeck(logs: List<LogItem>, index: Int, onIndexChange: (Int) -> Unit, onOpenLog: (String) -> Unit) {
     val spacing = WalkLogTheme.spacing
+    val sizes = WalkLogTheme.sizes
+    val motion = WalkLogTheme.motion
     val colors = WalkLogTheme.colors
-    var index by rememberSaveable { mutableIntStateOf(0) }
-    if (index >= logs.size) index = 0
-    val scope = rememberCoroutineScope()
-    val dragX = remember { Animatable(0f) }
     val density = LocalDensity.current
+    val start = if (index in logs.indices) index else 0
+    val poses = remember(density, sizes) {
+        with(density) { deckPoses(sizes.deckStep.toPx(), sizes.deckIncomingRise.toPx()) }
+    }
+    val deck = remember(poses) { DeckStack(logs, start, poses) }
+    val scope = rememberCoroutineScope()
+    val moveSpec = tween<Float>(DECK_MOVE_MS, easing = motion.easeOut)
+    val fadeSpec = tween<Float>(DECK_FADE_MS, easing = motion.easeOut)
+    val currentLogs by rememberUpdatedState(logs)
+    val currentStart by rememberUpdatedState(start)
+    val currentOnIndexChange by rememberUpdatedState(onIndexChange)
+    val currentOnOpenLog by rememberUpdatedState(onOpenLog)
+
+    LaunchedEffect(deck, logs, start) {
+        deck.sync(logs, start) { card, pose -> scope.launch { card.settle(pose, moveSpec, fadeSpec) } }
+    }
+
+    fun advance(dir: Float, widthPx: Float) {
+        val all = currentLogs
+        if (deck.busy || all.size < 2) return
+        val front = deck.front() ?: return
+        deck.busy = true
+        front.leaving = true
+        scope.launch { front.x.animateTo(dir * LEAVE_DISTANCE * widthPx, moveSpec) }
+        scope.launch { front.rotation.animateTo(dir * LEAVE_TILT, moveSpec) }
+        scope.launch { front.alpha.animateTo(0f, moveSpec) }
+        deck.cards.filter { !it.leaving }.forEach { card ->
+            card.slot -= 1
+            scope.launch { card.settle(poses[card.slot], moveSpec, fadeSpec) }
+        }
+        val next = nextDeckIndex(currentStart, all.size)
+        val lastSlot = minOf(DECK_SLOTS, all.size) - 1
+        val incoming = deck.newCard(all[(next + lastSlot) % all.size], DECK_INCOMING_SLOT)
+        incoming.slot = lastSlot
+        scope.launch { incoming.settle(poses[lastSlot], moveSpec, fadeSpec) }
+        currentOnIndexChange(next)
+        scope.launch {
+            delay(DECK_BUSY_MS)
+            deck.cards.remove(front)
+            deck.busy = false
+        }
+    }
 
     BoxWithConstraints(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = spacing.s12),
     ) {
-        val widthPx = with(density) { maxWidth.toPx() }
-        val stepPx = with(density) { WalkLogTheme.sizes.deckStep.toPx() }
-        Box(Modifier.padding(top = WalkLogTheme.sizes.deckStep * 2)) {
-            val visible = minOf(DECK_VISIBLE, logs.size)
-            for (slot in visible - 1 downTo 0) {
-                val log = logs[(index + slot) % logs.size]
-                key(log.id) {
-                    val isFront = slot == 0
+        val widthPx by rememberUpdatedState(constraints.maxWidth.toFloat())
+        Box(Modifier.padding(top = sizes.deckStep * 2)) {
+            for (card in deck.cards) {
+                key(card.uid) {
+                    val isFront = card.slot == 0 && !card.leaving
                     Box(
                         modifier = Modifier
-                            .graphicsLayer {
-                                translationY = -stepPx * slot
-                                translationX = if (isFront) dragX.value else 0f
-                                rotationZ = if (isFront) dragX.value / DRAG_TILT_DIVISOR else DECK_TILT[slot]
-                            }
-                            .then(
-                                if (isFront && logs.size > 1) {
-                                    Modifier.pointerInput(log.id) {
-                                        detectHorizontalDragGestures(
-                                            onDragEnd = {
-                                                scope.launch {
-                                                    val dx = dragX.value
-                                                    if (abs(dx) > widthPx * SWIPE_THRESHOLD) {
-                                                        dragX.animateTo(if (dx > 0) widthPx * FLING_OUT else -widthPx * FLING_OUT, tween(DECK_ANIM_MS))
-                                                        index = (index + 1) % logs.size
-                                                        dragX.snapTo(0f)
-                                                    } else {
-                                                        dragX.animateTo(0f, tween(DECK_ANIM_MS))
-                                                    }
-                                                }
-                                            },
-                                            onDragCancel = { scope.launch { dragX.animateTo(0f) } },
-                                        ) { change, amount ->
+                            .zIndex(if (card.leaving) DECK_LEAVING_Z else (DECK_SLOTS - card.slot).toFloat())
+                            // 끌기 좌표가 카드와 같이 움직이지 않도록 기울이기 · 옮기기보다 바깥에서 받는다
+                            .pointerInput(deck, card.uid) {
+                                val slop = sizes.deckDragSlop.toPx()
+                                val swipe = sizes.deckSwipeDistance.toPx()
+                                val fling = sizes.deckFlingVelocity.toPx() / MILLIS_PER_SECOND
+                                awaitEachGesture {
+                                    val down = awaitFirstDown()
+                                    if (card.leaving || card.slot != 0 || deck.busy) return@awaitEachGesture
+                                    var dx = 0f
+                                    var moved = false
+                                    while (true) {
+                                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
+                                        if (change == null || (!moved && change.isConsumed)) break
+                                        if (!change.pressed) {
+                                            // 시스템이 터치를 취소하면 이미 소비된 놓기가 온다: 넘기지 않고 제자리로
+                                            if (change.isConsumed) break
+                                            val release = deckRelease(
+                                                moved = moved,
+                                                dx = dx,
+                                                elapsedMillis = change.uptimeMillis - down.uptimeMillis,
+                                                swipeDistance = swipe,
+                                                flingSpeed = fling,
+                                                canAdvance = currentLogs.size >= 2,
+                                            )
+                                            when (release) {
+                                                DeckRelease.OPEN -> currentOnOpenLog(card.log.id)
+                                                DeckRelease.ADVANCE -> advance(if (dx < 0f) -1f else 1f, widthPx)
+                                                DeckRelease.SETTLE -> Unit
+                                            }
+                                            break
+                                        }
+                                        val delta = change.position - down.position
+                                        dx = delta.x
+                                        if (!moved && isDeckDragStart(delta.x, delta.y, slop)) {
+                                            moved = true
+                                        } else if (!moved && abs(delta.y) > viewConfiguration.touchSlop) {
+                                            // 세로로 먼저 움직이면 화면 스크롤에 넘긴다 (프로토타입 touch-action: pan-y)
+                                            break
+                                        }
+                                        if (moved) {
                                             change.consume()
-                                            scope.launch { dragX.snapTo(dragX.value + amount) }
+                                            scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                                                card.x.snapTo(dx)
+                                                card.rotation.snapTo(dx.toDp().value / DRAG_TILT_DIVISOR)
+                                            }
                                         }
                                     }
+                                    // 제자리로 놓거나 중간에 취소되면 360ms 동안 돌아온다 (넘겼으면 이미 날아가는 중)
+                                    if (moved && !card.leaving) {
+                                        scope.launch { card.settle(poses[card.slot], moveSpec, fadeSpec) }
+                                    }
+                                }
+                            }
+                            .graphicsLayer {
+                                translationX = card.x.value
+                                translationY = card.y.value
+                                rotationZ = card.rotation.value
+                                alpha = card.alpha.value
+                            }
+                            .then(
+                                if (isFront) {
+                                    Modifier.semantics(mergeDescendants = true) {
+                                        role = Role.Button
+                                        onClick { currentOnOpenLog(card.log.id); true }
+                                    }
                                 } else {
-                                    Modifier
+                                    Modifier.clearAndSetSemantics {}
                                 },
                             ),
                     ) {
+                        val log = card.log
                         LogCard(
                             title = log.title,
                             minutes = log.minutes,
@@ -361,26 +581,102 @@ private fun LogDeck(logs: List<LogItem>, onOpenLog: (String) -> Unit) {
                             coverUrl = log.coverUrl,
                             routeSegments = log.routeSegments,
                             isMine = log.isMine,
-                            onClick = { if (isFront) onOpenLog(log.id) },
+                            onClick = null,
                             stampAt = log.startedAt,
                             isPrivate = log.isPrivate,
                         )
-                        if (!isFront) {
-                            // 뒤 카드는 어둡게 눌러 앞 카드가 돋보이게 한다
-                            Box(
-                                Modifier
-                                    .matchParentSize()
-                                    .background(colors.scrimWeak.copy(alpha = colors.scrimWeak.alpha * slot), WalkLogTheme.shapes.widget),
-                            )
-                        }
+                        // 뒤 카드는 어둡게 눌러 앞 카드가 돋보이게 한다
+                        Box(
+                            Modifier
+                                .matchParentSize()
+                                .graphicsLayer { alpha = card.shade.value }
+                                .background(colors.ink, WalkLogTheme.shapes.widget),
+                        )
                     }
                 }
             }
         }
     }
     if (logs.size > 1) {
-        DeckDots(count = logs.size, current = index)
+        DeckDots(count = logs.size, current = start)
     }
+}
+
+/** 카드 더미 한 자리의 모양. y 는 px, rotation 은 도. */
+private data class DeckPose(val y: Float, val rotation: Float, val alpha: Float, val shade: Float)
+
+// 0 앞 카드, 1 · 2 뒤 카드, 3 다음에 들어올 카드 (프로토타입 .h-card[data-slot])
+private fun deckPoses(step: Float, incomingRise: Float) = listOf(
+    DeckPose(y = 0f, rotation = 0f, alpha = 1f, shade = 0f),
+    DeckPose(y = -step, rotation = -1.8f, alpha = 1f, shade = 0.15f),
+    DeckPose(y = -step * 2, rotation = 1.6f, alpha = 1f, shade = 0.3f),
+    DeckPose(y = -incomingRise, rotation = 2.4f, alpha = 0f, shade = 0.3f),
+)
+
+@Stable
+private class DeckCard(val uid: Int, log: LogItem, slot: Int, pose: DeckPose) {
+    var log by mutableStateOf(log)
+    var slot by mutableIntStateOf(slot)
+    var leaving by mutableStateOf(false)
+    val x = Animatable(0f)
+    val y = Animatable(pose.y)
+    val rotation = Animatable(pose.rotation)
+    val alpha = Animatable(pose.alpha)
+    val shade = Animatable(pose.shade)
+
+    suspend fun settle(pose: DeckPose, move: AnimationSpec<Float>, fade: AnimationSpec<Float>) = coroutineScope {
+        launch { x.animateTo(0f, move) }
+        launch { y.animateTo(pose.y, move) }
+        launch { rotation.animateTo(pose.rotation, move) }
+        launch { alpha.animateTo(pose.alpha, fade) }
+        launch { shade.animateTo(pose.shade, fade) }
+    }
+}
+
+/**
+ * 화면에 올라간 카드들. 넘길 때 같은 로그가 날아가는 카드와 들어오는 카드로 동시에 있을 수 있어서(로그 2 · 3개)
+ * 로그 id 가 아니라 카드마다 따로 붙인 [DeckCard.uid]로 구분한다.
+ */
+@Stable
+private class DeckStack(logs: List<LogItem>, start: Int, private val poses: List<DeckPose>) {
+    private var nextUid = 0
+    val cards = mutableStateListOf<DeckCard>()
+    var busy = false
+
+    init {
+        visibleLogs(logs, start).forEachIndexed { slot, log -> newCard(log, slot) }
+    }
+
+    fun newCard(log: LogItem, slot: Int): DeckCard = DeckCard(nextUid++, log, slot, poses[slot]).also { cards.add(it) }
+
+    fun front(): DeckCard? = cards.firstOrNull { !it.leaving && it.slot == 0 }
+
+    /** 로그 목록이 바깥에서 바뀌었으면 자리를 다시 맞춘다. 남은 로그 카드는 새 자리로 움직이고, 새로 보일 로그는 그 자리에 바로 놓인다. */
+    fun sync(logs: List<LogItem>, start: Int, settle: (DeckCard, DeckPose) -> Unit) {
+        val wanted = visibleLogs(logs, start)
+        val staying = cards.filter { !it.leaving }
+        if (staying.size == wanted.size && staying.all { wanted.getOrNull(it.slot)?.id == it.log.id }) {
+            staying.forEach { it.log = wanted[it.slot] }
+            return
+        }
+        val pool = staying.toMutableList()
+        cards.removeAll(staying)
+        wanted.forEachIndexed { slot, log ->
+            val reused = pool.firstOrNull { it.log.id == log.id }
+            if (reused == null) {
+                newCard(log, slot)
+            } else {
+                pool.remove(reused)
+                reused.log = log
+                reused.slot = slot
+                cards.add(reused)
+                settle(reused, poses[slot])
+            }
+        }
+    }
+
+    private fun visibleLogs(logs: List<LogItem>, start: Int): List<LogItem> =
+        if (logs.isEmpty()) emptyList() else List(minOf(DECK_SLOTS, logs.size)) { logs[(start + it) % logs.size] }
 }
 
 @Composable
@@ -412,39 +708,106 @@ private fun DeckDots(count: Int, current: Int) {
     }
 }
 
+/**
+ * 로그가 없을 때의 빈 카드 더미. 첫 로그가 생기면 같은 자리 · 같은 모양으로 [LogDeck]이 이어받도록
+ * 카드 비율 · 쌓는 간격 · 기울기를 [LogDeck]과 똑같이 둔다(프로토타입 .h-deck.is-fresh).
+ */
 @Composable
 private fun EmptyDeck() {
     val colors = WalkLogTheme.colors
     val spacing = WalkLogTheme.spacing
+    val sizes = WalkLogTheme.sizes
+    val cardShape = WalkLogTheme.shapes.widget
+    val slotShape = WalkLogTheme.shapes.deckEmptySlot
+    val step = sizes.deckStep
     Box(
         Modifier
             .fillMaxWidth()
-            .padding(top = WalkLogTheme.sizes.deckStep * 2, start = spacing.s12, end = spacing.s12)
-            .aspectRatio(EMPTY_DECK_ASPECT)
-            .background(colors.surface, WalkLogTheme.shapes.widget)
-            .border(WalkLogTheme.sizes.hairline, colors.hairline, WalkLogTheme.shapes.widget)
-            .padding(spacing.s12),
-        contentAlignment = Alignment.Center,
+            .padding(horizontal = spacing.s12)
+            .padding(top = step * 2),
     ) {
-        Text(stringResource(R.string.home_deck_empty), style = WalkLogTheme.typography.label, color = colors.inkTertiary)
+        val poses = with(LocalDensity.current) { deckPoses(step.toPx(), sizes.deckIncomingRise.toPx()) }
+        for (slot in DECK_SLOTS - 1 downTo 1) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(LOG_CARD_ASPECT)
+                    .graphicsLayer {
+                        translationY = poses[slot].y
+                        rotationZ = poses[slot].rotation
+                    }
+                    .background(colors.surface, cardShape)
+                    .border(sizes.hairline, colors.hairline, cardShape),
+            )
+        }
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(LOG_CARD_ASPECT)
+                .shadow(WalkLogTheme.elevation.float, cardShape)
+                .background(colors.surface, cardShape)
+                .border(sizes.hairline, colors.hairline, cardShape)
+                .padding(spacing.s12),
+        ) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(colors.background, slotShape)
+                    .drawBehind {
+                        val dash = sizes.deckEmptyDash.toPx()
+                        drawOutline(
+                            outline = slotShape.createOutline(size, layoutDirection, this),
+                            color = colors.hairline,
+                            style = Stroke(
+                                width = dash,
+                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash * DASH_ON_RATIO, dash * DASH_OFF_RATIO)),
+                            ),
+                        )
+                    }
+                    .padding(horizontal = spacing.s16),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    stringResource(R.string.home_deck_empty),
+                    style = WalkLogTheme.typography.label,
+                    color = colors.inkTertiary,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
     }
 }
 
 private const val PRINT_COUNT = 3
 private val PRINT_TILT = listOf(-4f, 3f, -2f)
-private const val DECK_VISIBLE = 3
-private val DECK_TILT = listOf(0f, -1.8f, 1.6f)
+private const val DECK_SLOTS = 3
+private const val DECK_INCOMING_SLOT = 3
+private const val DECK_LEAVING_Z = 4f
+private const val DECK_MOVE_MS = 360
+private const val DECK_FADE_MS = 300
+// 날아가는 카드(360ms)가 거의 다 빠졌을 때 지우고 다음 입력을 받는다
+private const val DECK_BUSY_MS = 340L
 private const val DRAG_TILT_DIVISOR = 22f
-private const val SWIPE_THRESHOLD = 0.25f
-private const val FLING_OUT = 1.3f
-private const val DECK_ANIM_MS = 320
+private const val LEAVE_DISTANCE = 1.3f
+private const val LEAVE_TILT = 14f
+private const val MILLIS_PER_SECOND = 1_000f
 private const val DOTS_MAX = 5
-private const val EMPTY_DECK_ASPECT = 362f / 180f
+// 브라우저가 그리는 dashed 테두리처럼 선 굵기의 배수로 점선 길이 · 틈을 잡는다
+private const val DASH_ON_RATIO = 3f
+private const val DASH_OFF_RATIO = 2f
 
 @Preview(showBackground = true)
 @Composable
 private fun HomeScreenPreview() {
     WalkLogTheme {
-        HomeScreen(HomeUiState.Ready(PreviewMe, PreviewLogs, savedCount = 11), {}, {}, {}, {}, {}, {}, {})
+        HomeScreen(HomeUiState.Ready(PreviewMe, PreviewLogs, savedCount = 11), {}, {}, {}, {}, {}, {}, {}, {})
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun HomeScreenEmptyPreview() {
+    WalkLogTheme {
+        HomeScreen(HomeUiState.Ready(PreviewMe, emptyList(), savedCount = 0), {}, {}, {}, {}, {}, {}, {}, {})
     }
 }

@@ -33,12 +33,14 @@ data class ProfileForm(
     val name: String = original.name,
     val handle: String = original.handle,
     val headerColor: HeaderColor = original.headerColor,
+    val area: String = original.area,
     val pickedPhoto: Uri? = null,
 ) {
     val trimmedName: String get() = name.trim()
+    val trimmedArea: String get() = area.trim()
     val isDirty: Boolean
         get() = trimmedName != original.name || handle != original.handle ||
-            headerColor != original.headerColor || pickedPhoto != null
+            headerColor != original.headerColor || trimmedArea != original.area || pickedPhoto != null
     val canSave: Boolean get() = isDirty && trimmedName.isNotEmpty() && handle.isNotEmpty()
 
     /** 화면에 보일 사진: 새로 고른 사진이 있으면 그것, 없으면 지금 프로필 사진. */
@@ -97,6 +99,8 @@ class ProfileEditViewModel(
 
     fun onColorPick(color: HeaderColor) = edit { it.copy(headerColor = color) }
 
+    fun onAreaChange(value: String) = edit { it.copy(area = value.take(AREA_MAX_LENGTH)) }
+
     fun onPhotoPick(uri: Uri?) {
         if (uri != null) edit { it.copy(pickedPhoto = uri) }
     }
@@ -137,6 +141,7 @@ class ProfileEditViewModel(
                 name = form.trimmedName,
                 handle = form.handle,
                 headerColor = form.headerColor,
+                area = form.trimmedArea,
                 photoUrl = uploaded?.url ?: original.photoUrl,
             ),
         ).onFailure { error ->
@@ -157,6 +162,7 @@ class ProfileEditViewModel(
     companion object {
         const val NAME_MAX_LENGTH = 12
         const val HANDLE_MAX_LENGTH = 20
+        const val AREA_MAX_LENGTH = 20
         private val HANDLE_CHARS = ('a'..'z').toSet() + ('0'..'9').toSet() + setOf('.', '_')
 
         val Factory = myPageViewModelFactory {

@@ -21,6 +21,8 @@ data class WalkLogShapes(
     val print: CornerBasedShape = RoundedCornerShape(2.dp),
     // 프로필 머리 판: 아래 두 모서리만 둥글다
     val plate: CornerBasedShape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp),
+    // 남의 프로필 로그 주머니에 꽂힌 사진
+    val pocketPhoto: CornerBasedShape = RoundedCornerShape(14.dp),
     // 오른쪽(끝)에 붙는 사이드바는 시작 쪽 두 모서리만 둥글다
     val sideSheet: CornerBasedShape = RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp),
     val dialog: CornerBasedShape = RoundedCornerShape(24.dp),
@@ -28,6 +30,8 @@ data class WalkLogShapes(
     // 로그 상세처럼 사진 위로 올라오는 큰 시트
     val sheetLarge: CornerBasedShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
     val photo: CornerBasedShape = RoundedCornerShape(12.dp),
+    // 홈 빈 카드 더미 앞 카드 안의 크림 칸 (프로토타입 .h-deck.is-fresh .h-card.is-empty i)
+    val deckEmptySlot: CornerBasedShape = RoundedCornerShape(14.dp),
 )
 
 internal fun WalkLogShapes.toMaterialShapes() = Shapes(
