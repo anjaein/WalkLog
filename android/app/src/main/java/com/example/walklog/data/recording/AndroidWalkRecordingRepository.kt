@@ -65,6 +65,9 @@ class AndroidWalkRecordingRepository internal constructor(
     // 사진을 읽는 동안에는 serial 을 놓으므로, 그 사이 [stopAndClear]가 지웠는지 이 수로 알아챈다
     private var clearCount = 0
 
+    // 앞 계정 기록을 다 지우지 못한 동안에는 기록을 빈 것으로 보이고, 남은 폴더에 새 점 · 사진을 쓰지 않는다
+    private var clearPending = false
+
     private class Session(val dayKey: String, val rules: RecordingSegment, val appender: PointAppender) {
         var collection: Job? = null
         var placeLookup: Job? = null
@@ -108,12 +111,19 @@ class AndroidWalkRecordingRepository internal constructor(
     override fun stopAndClear() {
         recordingRequested.set(false)
         mutableState.value = RecordingState()
+        // 지우기는 serial 에서 뒤에 하므로, 그 전에 앱이 죽어도 다음에 켤 때 지우도록 부른 스레드(메인)에서 바로 표시 파일 하나를 남긴다
+        try {
+            storage.markClearPending()
+        } catch (e: IOException) {
+            // 표시를 못 남겨도 아래 지우기는 한다
+        }
         scope.launch { clearAll() }
     }
 
     override suspend fun addPhotos(uris: List<Uri>, placedAt: Long?): Result<Int> = suspendRunCatching {
         val (known, clearsBefore) = withContext(serial) {
             ensureCurrentDay()
+            if (clearPending) throw IOException("Previous recording is not cleared yet")
             today.photos.map(StoredPhoto::uri).toSet() to clearCount
         }
         val requested = uris.map(Uri::toString).distinct().filter { it !in known }
@@ -240,6 +250,10 @@ class AndroidWalkRecordingRepository internal constructor(
         if (!recordingRequested.get() || session != null) return
         // 시작할 때마다 날짜를 다시 보고 오래된 날을 지운다
         reloadDays()
+        if (clearPending) {
+            failSession()
+            return
+        }
         val key = checkNotNull(todayKey)
         val appender = try {
             storage.openPointAppender(key)
@@ -333,14 +347,19 @@ class AndroidWalkRecordingRepository internal constructor(
     }
 
     private fun clearAll() {
+        wipeDays()
+        reloadDays()
+    }
+
+    private fun wipeDays() {
         val photos = today.photos + yesterday.photos
         today = LoadedDay(today.dayStartMillis, emptyList(), emptyList())
         yesterday = LoadedDay(yesterday.dayStartMillis, emptyList(), emptyList())
         clearCount++
-        // 세션을 먼저 끝내 위치 수집과 점 쓰기를 멈춘 뒤 지운다. 둘 다 serial 에서만 돌아서 지운 폴더에 늦게 온 점이 다시 쓰이지 않는다
-        failSession()
+        // 세션을 먼저 끝내 위치 수집과 점 쓰기를 멈춘 뒤 지운다. 둘 다 serial 에서만 돌아서 지운 폴더에 늦게 온 점이 다시 쓰이지 않는다.
+        // recordingRequested 는 stopAndClear 가 이미 내렸다. 여기서 또 내리면 그 뒤 새 계정이 누른 시작이 지워진다
+        endSession()
         (photos + storage.deleteAllDays()).map(StoredPhoto::uri).distinct().forEach { releaseReadPermission(it.toUri()) }
-        reloadDays()
     }
 
     private suspend fun watchDayChange(): Nothing {
@@ -354,7 +373,7 @@ class AndroidWalkRecordingRepository internal constructor(
     }
 
     private fun ensureCurrentDay() {
-        if (todayKey == null || dayKeyOf(clock()) != todayKey) reloadDays()
+        if (clearPending || todayKey == null || dayKeyOf(clock()) != todayKey) reloadDays()
     }
 
     private fun reloadDays() {
@@ -363,6 +382,9 @@ class AndroidWalkRecordingRepository internal constructor(
         val previousKey = previousDayKeyOf(now)
         // 기록은 자정에 끝난다. 시계를 바꿔 날짜가 넘어간 경우에도 지난 날 파일에 이어 쓰지 않게 여기서 끊는다
         session?.let { if (it.dayKey != key) failSession() }
+        // 로그아웃 뒤 지우기를 마치기 전에 앱이 죽었거나 일부를 못 지웠으면 다시 지운다. 그래도 남으면 loadDay 가 읽지 않는다
+        if (storage.isClearPending()) wipeDays()
+        clearPending = storage.isClearPending()
         today = loadDay(key, now)
         yesterday = loadDay(previousKey, now)
         todayKey = key
@@ -376,6 +398,7 @@ class AndroidWalkRecordingRepository internal constructor(
 
     private fun loadDay(key: String, now: Long): LoadedDay {
         val dayStart = dayStartOfKey(key) ?: dayStartOf(now)
+        if (clearPending) return LoadedDay(dayStart, emptyList(), emptyList())
         val stored = try {
             storage.read(key)
         } catch (e: IOException) {

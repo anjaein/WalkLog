@@ -65,11 +65,26 @@ internal class RecordingStorage(private val root: File) {
     /** [oldestKeptKey]보다 오래된 날 폴더를 지우고, 지운 날에 있던 사진을 돌려준다(읽기 권한을 놓아 주려고). */
     fun deleteDaysBefore(oldestKeptKey: String): List<StoredPhoto> = deleteDays { it < oldestKeptKey }
 
-    /** 모든 날 폴더를 지우고, 지운 날에 있던 사진을 돌려준다(읽기 권한을 놓아 주려고). */
-    fun deleteAllDays(): List<StoredPhoto> = deleteDays { true }
+    /**
+     * 모든 날을 지워야 한다고 [root]에 적어 둔다. 지우기를 마치기 전에 앱이 죽거나 일부를 못 지워도
+     * 표시가 남아 있으니, 다음에 읽을 때 다시 지우고 그래도 남으면 기록을 읽지 않는다.
+     */
+    fun markClearPending() {
+        if (!root.isDirectory && !root.mkdirs()) throw IOException("Cannot create $root")
+        File(root, CLEAR_PENDING_FILE).createNewFile()
+    }
+
+    fun isClearPending(): Boolean = File(root, CLEAR_PENDING_FILE).exists()
+
+    /** 모든 날 폴더를 지우고, 지운 날에 있던 사진을 돌려준다(읽기 권한을 놓아 주려고). 날 폴더가 하나도 남지 않았을 때에만 [markClearPending] 표시를 내린다. */
+    fun deleteAllDays(): List<StoredPhoto> {
+        val photos = deleteDays { true }
+        if (dayDirs().isEmpty()) File(root, CLEAR_PENDING_FILE).delete()
+        return photos
+    }
 
     private fun deleteDays(shouldDelete: (String) -> Boolean): List<StoredPhoto> {
-        val old = root.listFiles().orEmpty().filter { it.isDirectory && isDayKey(it.name) && shouldDelete(it.name) }
+        val old = dayDirs().filter { shouldDelete(it.name) }
         return old.flatMap { dir ->
             // 사진 목록을 못 읽어도 폴더는 지운다. 그 사진의 읽기 권한만 남는다
             val photos = try {
@@ -82,6 +97,8 @@ internal class RecordingStorage(private val root: File) {
         }
     }
 
+    private fun dayDirs(): List<File> = root.listFiles().orEmpty().filter { it.isDirectory && isDayKey(it.name) }
+
     private fun dayDir(dayKey: String): File {
         val dir = File(root, dayKey)
         if (!dir.isDirectory && !dir.mkdirs()) throw IOException("Cannot create $dir")
@@ -93,6 +110,7 @@ internal class RecordingStorage(private val root: File) {
     private companion object {
         const val POINTS_FILE = "points.txt"
         const val PHOTOS_FILE = "photos.txt"
+        const val CLEAR_PENDING_FILE = "clear-pending"
     }
 }
 
