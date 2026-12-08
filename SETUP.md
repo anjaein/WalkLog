@@ -2,13 +2,11 @@
 
 새 노트북에서 WalkLog를 처음 돌리는 팀원을 위한 안내서입니다. 순서대로 따라 하면 내 노트북에서 Firebase 에뮬레이터(Auth · Firestore · Storage)가 돌아가고, Android 기기에서 앱이 그 Firebase 에뮬레이터를 바라보고 실행됩니다.
 
-> 지금 앱 화면은 모두 자리표시자라서, 앱을 눌러 봐도 Firebase에 데이터가 생기지 않습니다.
-
 세팅이 끝났는지는 이렇게 확인합니다.
 
 1. http://127.0.0.1:4000 (Firebase Emulator UI)이 열린다.
 2. 포트 연결 결과(`adb reverse --list`)에 9099 · 8080 · 9199 세 포트가 보인다.
-3. 앱이 실행되어 첫 화면(홈 자리표시자)이 뜬다.
+3. 앱이 실행되어 첫 화면(로그인하지 않았으면 온보딩)이 뜬다.
 
 진짜 Firebase는 맞춰 보기 · 시연 때만 씁니다([3. 진짜 Firebase로 맞춰 보기 · 시연](#3-진짜-firebase로-맞춰-보기--시연)).
 
@@ -72,6 +70,7 @@
    ```properties
    USE_EMULATOR=true
    KAKAO_NATIVE_APP_KEY=...
+   KAKAO_REST_API_KEY=...
    CLOUDINARY_CLOUD_NAME=...
    CLOUDINARY_UPLOAD_PRESET=...
    ```
@@ -80,6 +79,7 @@
    | --- | --- | --- |
    | `USE_EMULATOR` | `true` = Firebase 에뮬레이터, `false` = 진짜 Firebase + Cloudinary | `false`로 처리되어 **진짜 Firebase에 붙습니다.** 평소엔 꼭 `true`로 적으세요. |
    | `KAKAO_NATIVE_APP_KEY` | 카카오맵 SDK 키 | 카카오맵 SDK를 초기화하지 않아 지도가 안 뜹니다. |
+   | `KAKAO_REST_API_KEY` | 카카오 로컬 REST API 키(로그 남기기의 주소 찾기) | 주소 찾기 칸이 숨겨집니다. |
    | `CLOUDINARY_CLOUD_NAME` · `CLOUDINARY_UPLOAD_PRESET` | 진짜 Firebase 모드에서 사진을 올릴 곳 | Firebase 에뮬레이터 모드는 상관없고, `USE_EMULATOR=false`일 때 사진 업로드가 안 됩니다. |
    | `EMULATOR_HOST` (선택) | Firebase 에뮬레이터 주소. 기본 `127.0.0.1` | 적지 않는 것을 권장합니다. 앱은 `127.0.0.1` · `localhost`에만 http 통신을 허용해서, 다른 주소로 바꾸면 붙지 않습니다. |
 
@@ -103,7 +103,8 @@
 
    받은 값은 안재인이 이렇게 등록합니다.
    - 키 해시: 카카오 개발자 콘솔 > 플랫폼 키 > Default Native AppKey의 Android 칸
-   - SHA-1: Firebase 프로젝트 설정 > 내 앱 > "SHA 인증서 지문"의 "디지털 지문 추가". 추가한 뒤 `google-services.json`을 다시 내려받아 팀 드라이브 파일을 바꿉니다. **팀원도 팀 드라이브에서 새 파일을 받아 `android/app/`의 파일을 바꿔야 합니다.**
+   - SHA-1: Firebase 프로젝트 설정 > 내 앱(`com.example.walklog`) > "SHA 인증서 지문"의 "디지털 지문 추가". 추가한 뒤 `google-services.json`을 다시 내려받아 팀 드라이브 파일을 바꿉니다. **팀원도 팀 드라이브에서 새 파일을 받아 `android/app/`의 파일을 바꿔야 합니다.**
+     - 새 파일에는 `oauth_client`에 `"client_type": 1`(Android) 항목이 생기고, 그 `certificate_hash`가 SHA-1 값(콜론 없이 소문자)입니다. 내 SHA-1이 들어 있는지 이것으로 확인합니다.
 
    등록을 기다리지 않고 2번으로 넘어가도 됩니다. 지도와 Google 로그인만 등록이 끝난 뒤에 동작합니다.
 
@@ -156,7 +157,9 @@
 
 ## 3. 진짜 Firebase로 맞춰 보기 · 시연
 
-팀원끼리 같은 데이터로 맞춰 보거나 시연할 때만 진짜 Firebase(Spark 요금제, 프로젝트 `walklog-e37fa`)에 붙습니다.
+팀원끼리 같은 데이터로 맞춰 보거나 시연할 때만 진짜 Firebase(Spark 요금제, 프로젝트 `walklog-e37fa`)에 붙습니다. 진짜 Firebase에도 같은 가짜 데이터(계정 7 · 로그 24 · 사진 80)를 넣어 두었습니다. 시험용 계정 비밀번호는 에뮬레이터와 다르고 레포에 적지 않습니다. 안재인에게 따로 받으세요([firebase/SEED.md](./firebase/SEED.md#시험용-계정)).
+
+먼저 [1-7번](#1-처음-한-번) 등록이 끝나 있어야 합니다. 이 노트북의 SHA-1을 등록하고 새 `google-services.json`을 받아야 Google 로그인이 되고, 키 해시를 등록해야 지도가 뜹니다.
 
 1. `android/local.properties`에서 `USE_EMULATOR=false`로 바꿉니다.
 2. ▶️ Run `app`으로 다시 빌드해 실행합니다. 이 모드에선 Firebase 에뮬레이터와 `connect-device.sh`가 필요 없습니다.
@@ -167,29 +170,47 @@
 | 로그인 · Firestore | 내 노트북의 Firebase 에뮬레이터 | `walklog-e37fa` (팀 전체가 같은 데이터를 씀) |
 | 사진 | Firebase 에뮬레이터 Storage | Cloudinary (`CLOUDINARY_*` 키 필요) |
 | 보안 규칙 | `firestore.dev.rules` · `storage.dev.rules` (전부 허용) | `firestore.rules` (Storage 안 씀) |
+| 시험용 계정 비밀번호 | `walklog-seed-1234` (공개) | 레포에 없음. 안재인에게 받기 |
 
-- 진짜 Firebase Storage는 카드 등록이 필요해서 쓰지 않습니다. 배포용 `storage.rules`도 전부 막아 두었습니다.
+- 진짜 Firebase Storage는 카드 등록이 필요해서 쓰지 않습니다. 배포용 `storage.rules`도 전부 막아 두었고, 올리지 않습니다.
 - 진짜 Firebase에선 팀원 모두가 같은 데이터를 봅니다. 테스트 데이터를 지울 땐 남의 것인지 확인하세요.
 
-### 시연 전에 색인 올리기
+### 규칙 · 색인 올리기
 
-Firebase 에뮬레이터는 색인 없이도 쿼리가 돌아서 놓치기 쉽습니다. 시연 전에 프로젝트 권한이 있는 사람이 `firebase/`에서 Firestore 색인을 올려야 합니다.
+진짜 Firebase의 Firestore 보안 규칙(`firebase/firestore.rules`)과 복합 색인(`firebase/firestore.indexes.json`)은 프로젝트 권한이 있는 사람이 올립니다. develop 최신을 받은 폴더의 `firebase/`에서 실행합니다.
 
 ```bash
 cd firebase
 firebase login
-firebase deploy --only firestore:indexes --project walklog-e37fa
+firebase deploy --only firestore --project walklog-e37fa
 ```
 
-색인은 `firebase/firestore.indexes.json`에 있습니다. 쿼리를 새로 만들면서 색인을 추가했다면 다시 올려야 합니다.
+- `--only firestore`는 규칙과 색인을 함께 올립니다. 2026-12-08에 올린 상태입니다.
+- **`--only firestore`를 빼지 마세요.** 그냥 `firebase deploy`는 Storage 규칙까지 올리려고 합니다. 진짜 Firebase Storage는 쓰지 않습니다.
+- 올리면 진짜 Firebase의 규칙이 그 폴더의 파일로 바뀝니다. 오래된 폴더에서 올리면 예전 규칙으로 돌아갑니다.
+- `firestore.rules`나 `firestore.indexes.json`을 바꾼 PR이 develop에 머지되면 다시 올립니다. Firebase 에뮬레이터는 전부 허용 규칙을 쓰고 색인 없이도 쿼리가 돌아서, 안 올리면 진짜 Firebase에서만 권한 거부나 색인 오류가 납니다.
 
-### 보안 규칙 기한
+### 시연 기기에 APK로 설치하기
 
-진짜 Firebase의 Firestore 규칙은 **2026-12-14까지** 누구나 읽고 쓸 수 있게 열려 있고, 그 뒤로는 로그인한 사람만 읽고 쓸 수 있습니다. 제대로 된 보안 규칙은 아직 만들지 않았습니다.
+시연 · 테스트 폰에 앱을 넣을 땐, [1-7번](#1-처음-한-번) 등록이 끝난 노트북에서 만든 APK를 보내는 것이 가장 쉽습니다. `google-services.json`과 Cloudinary · 카카오 값은 빌드할 때 APK 안에 들어가서, 받는 사람은 따로 준비할 것이 없습니다.
+
+1. 등록된 노트북에서 `android/local.properties`를 `USE_EMULATOR=false`로 두고 빌드합니다. 작업 폴더: `android/` (**Windows**: `.\gradlew.bat assembleDebug`)
+
+   ```bash
+   ./gradlew assembleDebug
+   ```
+
+2. `android/app/build/outputs/apk/debug/app-debug.apk`를 폰으로 보냅니다.
+3. 폰에서 파일을 열어 설치합니다. "출처를 알 수 없는 앱"을 허용하라는 안내가 나오면 허용합니다.
+4. 빌드한 노트북은 `USE_EMULATOR=true`로 되돌립니다.
+
+- APK는 빌드한 노트북의 디버그 키로 서명됩니다. 그 노트북의 SHA-1 · 키 해시가 등록돼 있어야 Google 로그인과 지도가 됩니다.
+- 다른 노트북에서 빌드한 WalkLog가 폰에 이미 있으면 먼저 지웁니다. 서명이 달라서 그 위에 설치되지 않습니다.
+- 새로 설치하면 위치 권한을 다시 묻습니다. 정확한 위치와 항상 허용까지 켜야 온보딩을 넘어갑니다.
 
 ## 4. 자주 막히는 문제
 
-### 지금 생길 수 있는 문제
+### 세팅할 때 생길 수 있는 문제
 
 #### `keytool`을 찾을 수 없다고 나옴
 
@@ -237,9 +258,7 @@ firebase deploy --only firestore:indexes --project walklog-e37fa
 - **원인**: 프로젝트가 쓰는 Kotlin 버전(`android/gradle/libs.versions.toml`의 `kotlin`)이 올라갔는데, Android Studio의 Kotlin 플러그인이 그보다 낮습니다.
 - **해결**: 안내대로 업데이트하고 Android Studio를 다시 시작한 뒤 Gradle Sync를 합니다.
 
-### 화면이 붙은 뒤 생길 수 있는 문제
-
-지금은 화면이 자리표시자라 아래 문제는 아직 드러나지 않습니다. 화면이 Firebase · 지도 · 로그인에 붙고 나면 확인하세요.
+### 앱을 쓰면서 생길 수 있는 문제
 
 #### 앱이 Firebase 에뮬레이터에 못 붙음 (로그인 · 저장이 한참 걸리다 실패)
 
@@ -261,14 +280,16 @@ firebase deploy --only firestore:indexes --project walklog-e37fa
 #### Google 로그인이 실패함
 
 - **원인**: 이 노트북의 SHA-1이 Firebase에 등록되지 않았거나, 등록한 뒤 `google-services.json`을 새로 받지 않았습니다.
-- **해결**: [1-7번](#1-처음-한-번)대로 SHA-1을 보내 등록을 부탁하고, 등록이 끝나면 팀 드라이브의 새 `google-services.json`으로 `android/app/`의 파일을 바꾼 뒤 다시 Run합니다.
+- **해결**: [1-7번](#1-처음-한-번)대로 SHA-1을 보내 등록을 부탁하고, 등록이 끝나면 팀 드라이브의 새 `google-services.json`으로 `android/app/`의 파일을 바꾼 뒤 다시 Run합니다. APK를 받아 설치한 폰이면 APK를 빌드한 노트북의 SHA-1이 등록돼 있어야 합니다.
 
 #### 진짜 Firebase에서만 목록이 안 뜨고 색인이 필요하다는 오류가 남
 
 - **원인**: Firestore 복합 색인이 진짜 Firebase에 올라가지 않았습니다. Firebase 에뮬레이터는 색인 없이도 돌아서 평소엔 드러나지 않습니다.
-- **해결**: 권한 있는 사람이 [시연 전에 색인 올리기](#시연-전에-색인-올리기)를 실행합니다.
+- **해결**: 권한 있는 사람이 [규칙 · 색인 올리기](#규칙--색인-올리기)를 실행합니다.
 
 #### 진짜 Firebase에서 권한 거부 오류가 남
 
-- **원인**: 2026-12-14부터는 로그인한 사람만 Firestore를 읽고 쓸 수 있습니다.
-- **해결**: 로그인한 상태에서 다시 해 봅니다. 규칙은 `firebase/firestore.rules`에 있습니다.
+- **원인**: 진짜 Firebase는 `firebase/firestore.rules`대로만 읽고 쓸 수 있습니다. 로그인하지 않았거나, 앱이 쓰는 경로 · 필드가 올라가 있는 규칙에 없으면 거부됩니다. Firebase 에뮬레이터는 전부 허용이라 진짜 Firebase에서만 드러납니다.
+  - 쓰기: 로그인한 사람이 정해 둔 경로 · 필드만 씁니다. 프로필 · 로그 · 좋아요 · 저장 표시는 본인 것만 쓰고, 남의 로그는 좋아요 · 저장 수를 1씩만 바꿀 수 있습니다.
+  - 읽기: 프로필과 공개 로그 하나 열기는 로그인 없이도 됩니다. 로그 목록 · 핸들은 로그인해야 하고, 나만 보기 로그와 좋아요 · 저장 표시는 본인만 읽습니다.
+- **해결**: 로그인한 상태에서 다시 해 봅니다. 그래도 나면 develop의 `firestore.rules`에 그 경로 · 필드가 있는지 보고, 있으면 [규칙 · 색인 올리기](#규칙--색인-올리기)로 다시 올립니다.

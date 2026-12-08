@@ -36,6 +36,8 @@ import java.io.File
  * ./gradlew connectedDebugAndroidTest \
  *   -Pandroid.testInstrumentationRunnerArguments.class=com.example.walklog.seed.SeedFakeData \
  *   -Pandroid.testInstrumentationRunnerArguments.seed=true
+ *
+ * USE_EMULATOR=false(진짜 Firebase · Cloudinary)면 공개 비밀번호 대신 쓸 값을 seedPassword 인자로 꼭 줘야 한다.
  */
 @RunWith(AndroidJUnit4::class)
 class SeedFakeData {
@@ -45,14 +47,12 @@ class SeedFakeData {
         get() = (instrumentation.targetContext.applicationContext as WalkLogApplication).container
     private val uids = mutableMapOf<String, String>()
     private val copiedPhotos = mutableSetOf<String>()
+    private lateinit var password: String
 
     @Test
     fun seed() = runBlocking {
         assumeTrue("seed=true 인자를 줄 때만 넣는다", InstrumentationRegistry.getArguments().getString("seed") == "true")
-        // 지금은 에뮬레이터에만 넣는다. 진짜 Firebase · Cloudinary 에 넣으려면 이 확인을 일부러 풀어야 하고,
-        // verify() 의 사진 주소 확인(EMULATOR_PHOTO_PREFIX)과 verifyNoOrphanPhotos(에뮬레이터 Storage 를 센다)도 함께 풀어야 한다.
-        // Cloudinary 주소는 다르고, 진짜 Firebase Storage 는 쓰지 않는다
-        check(BuildConfig.USE_EMULATOR) { "USE_EMULATOR=true 일 때만 가짜 데이터를 넣는다" }
+        password = seedPassword()
         clearLocalCache()
 
         SeedData.users.forEach { ensureUser(it) }
@@ -61,6 +61,16 @@ class SeedFakeData {
         SeedData.users.forEach { addLikesAndSaves(it) }
         verify()
         container.authRepository.signOut()
+    }
+
+    // SeedData.PASSWORD 는 공개 레포에 적혀 있어서, 진짜 Firebase 에 그대로 넣으면 누구나 시드 계정으로 로그인할 수 있다
+    private fun seedPassword(): String {
+        if (BuildConfig.USE_EMULATOR) return SeedData.PASSWORD
+        val given = InstrumentationRegistry.getArguments().getString("seedPassword")
+        check(!given.isNullOrBlank() && given != SeedData.PASSWORD) {
+            "USE_EMULATOR=false 면 SeedData.PASSWORD 와 다른 비밀번호를 seedPassword 인자로 준다"
+        }
+        return given
     }
 
     // 시드 id 는 고정이라, 앱을 쓰던 기기에는 예전 시드 로그가 로컬 캐시에 남아 있다.
@@ -77,8 +87,8 @@ class SeedFakeData {
         val auth = container.authRepository
         auth.signOut()
         // 처음이면 가입하고, 다시 돌릴 때는 이미 있는 계정으로 로그인한다
-        val signUp = auth.signUpWithEmail(seed.email, SeedData.PASSWORD)
-        val uid = signUp.getOrNull() ?: auth.signInWithEmail(seed.email, SeedData.PASSWORD).getOrElse { signInError ->
+        val signUp = auth.signUpWithEmail(seed.email, password)
+        val uid = signUp.getOrNull() ?: auth.signInWithEmail(seed.email, password).getOrElse { signInError ->
             throw IllegalStateException("${seed.email}: 가입도 로그인도 안 된다. 가입 실패 원인: ${signUp.exceptionOrNull()}", signInError)
         }
         uids[seed.key] = uid
@@ -148,7 +158,7 @@ class SeedFakeData {
             val uid = signInAs(seed.key)
             val user = container.userRepository.observeUser(uid).awaitValue(VERIFY_TIMEOUT_MS)
             assertNotNull("${seed.key}: 프로필이 없다", user)
-            val profile = "${seed.key}: 저장된 프로필이 SeedData 와 다르다. SeedData 를 고쳤다면 빈 에뮬레이터에서 다시 만든다"
+            val profile = "${seed.key}: 저장된 프로필이 SeedData 와 다르다. SeedData 를 고쳤다면 예전 시드를 지우고 다시 넣는다(에뮬레이터는 빈 에뮬레이터에서)"
             assertEquals(profile, seed.handle, user!!.handle)
             assertEquals(profile, seed.name, user.name)
             assertEquals(profile, seed.bio, user.bio)
@@ -169,13 +179,13 @@ class SeedFakeData {
                     it.likeCount == seed.likedBy.size && it.saveCount == seed.savedBy.size && it.photos.size == seed.photos.size
                 }
             }
-            assertNotNull("${seed.id}: 로그가 없거나 좋아요 · 저장 · 사진 수가 다르다. 기기에 예전 앱 데이터가 남아 있었다면 adb shell pm clear com.example.walklog 로 지우고 빈 에뮬레이터에서 다시 실행", log)
+            assertNotNull("${seed.id}: 로그가 없거나 좋아요 · 저장 · 사진 수가 다르다. 기기에 예전 앱 데이터가 남아 있었다면 adb shell pm clear com.example.walklog 로 지우고 다시 실행(에뮬레이터는 빈 에뮬레이터에서, 진짜 Firebase 면 시드 밖에서 누른 좋아요 · 저장이 있는지 확인)", log)
             assertTrue(seed.id, log!!.route.size > 100)
             // 불러온 시드가 지금 SeedData 와 같은지 본다. SeedData 를 고친 뒤 예전 시드 위에서 돌리면 여기서 걸린다
             val endedAt = SeedRoute.epochMillis(seed.date, seed.end)
             val expected = SeedRoute(seed.waypoints, startedAt(seed), endedAt, seed.id.hashCode())
             val expectedRoute = expected.points()
-            val stale = "${seed.id}: 저장된 로그가 SeedData 와 다르다. SeedData 를 고쳤다면 빈 에뮬레이터에서 다시 만든다"
+            val stale = "${seed.id}: 저장된 로그가 SeedData 와 다르다. SeedData 를 고쳤다면 예전 시드를 지우고 다시 넣는다(에뮬레이터는 빈 에뮬레이터에서)"
             assertEquals(stale, seed.title, log.title)
             assertEquals(stale, seed.text, log.text)
             assertEquals(stale, seed.place, log.place)
@@ -195,13 +205,15 @@ class SeedFakeData {
             }
             photoUrls += log.photos.map { it.url }
         }
-        // 사진 주소는 에뮬레이터 주소가 그대로 저장된다. EMULATOR_HOST 를 바꾼 채 만들면 다른 팀원 기기에서 사진이 안 열린다
+        // 에뮬레이터면 에뮬레이터 주소가 그대로 저장돼서, EMULATOR_HOST 를 바꾼 채 만들면 다른 팀원 기기에서 사진이 안 열린다. 진짜 Firebase 면 Cloudinary 주소다
+        val photoPrefix = if (BuildConfig.USE_EMULATOR) EMULATOR_PHOTO_PREFIX else "https://res.cloudinary.com/${BuildConfig.CLOUDINARY_CLOUD_NAME}/"
         photoUrls.forEach { url ->
-            assertTrue("사진 주소가 $EMULATOR_PHOTO_PREFIX 로 시작하지 않는다(EMULATOR_HOST 확인): $url", url.startsWith(EMULATOR_PHOTO_PREFIX))
+            assertTrue("사진 주소가 $photoPrefix 로 시작하지 않는다: $url", url.startsWith(photoPrefix))
         }
         val expectedPhotos = SeedData.logs.sumOf { it.photos.size } + SeedData.users.count { it.avatar != null }
         assertEquals("사진 주소가 겹친다", expectedPhotos, photoUrls.toSet().size)
-        verifyNoOrphanPhotos(photoUrls.toSet())
+        // Cloudinary 는 파일 목록을 보려면 API secret 이 필요해서(앱에 넣지 않는다), 남은 사진은 에뮬레이터에서만 센다
+        if (BuildConfig.USE_EMULATOR) verifyNoOrphanPhotos(photoUrls.toSet())
 
         val seokdu = signInAs("seokdu")
         val archive = withTimeoutOrNull(VERIFY_TIMEOUT_MS) {
@@ -223,7 +235,7 @@ class SeedFakeData {
     private suspend fun existsOnServer(path: String): Boolean {
         val result = runCatching { Firebase.firestore.document(path).get(Source.SERVER).await() }
         val snapshot = checkNotNull(result.getOrNull()) {
-            "$path 를 서버에서 읽지 못했다. Firebase 에뮬레이터가 켜져 있고 connect-device.sh 로 포트를 이었는지 확인 (${result.exceptionOrNull()})"
+            "$path 를 서버에서 읽지 못했다. 에뮬레이터면 켜져 있고 connect-device.sh 로 포트를 이었는지, 진짜 Firebase 면 기기가 인터넷에 붙어 있는지 확인 (${result.exceptionOrNull()})"
         }
         return snapshot.exists()
     }
@@ -238,7 +250,7 @@ class SeedFakeData {
         if (auth.currentUserIdNow() == uid) return uid
         auth.signOut()
         val email = SeedData.users.first { it.key == key }.email
-        return auth.signInWithEmail(email, SeedData.PASSWORD).getOrThrow()
+        return auth.signInWithEmail(email, password).getOrThrow()
     }
 
     private suspend fun upload(file: String): LogPhoto {

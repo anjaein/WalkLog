@@ -46,7 +46,7 @@ private fun waypoints(vararg latLng: Double): List<Pair<Double, Double>> =
     latLng.toList().chunked(2) { (lat, lng) -> lat to lng }
 
 internal object SeedData {
-    // 에뮬레이터에만 있는 시험용 계정이라 비밀번호를 그대로 둔다. 진짜 Firebase 에 넣을 때는 바꾼다
+    // 에뮬레이터 시드용이라 비밀번호를 공개로 둔다. 진짜 Firebase 에는 seedPassword 인자로 다른 값을 준다
     const val PASSWORD = "walklog-seed-1234"
 
     const val TIME_ZONE = "Asia/Seoul"
