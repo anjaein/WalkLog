@@ -37,7 +37,8 @@ fun MyLogsRoute(
     viewModel: MyLogsViewModel = viewModel(factory = MyLogsViewModel.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val confirmStop = rememberStopRecordingConfirm(viewModel::stopRecording)
+    val stopOutcome by viewModel.stopOutcome.collectAsStateWithLifecycle()
+    val confirmStop = rememberStopRecordingConfirm(stopOutcome, viewModel::stopRecording)
     MyLogsScreen(uiState, onBack, onOpenLog, onSignIn, onRecordingAction = { action ->
         when (action) {
             RecordingAction.STOP -> confirmStop()

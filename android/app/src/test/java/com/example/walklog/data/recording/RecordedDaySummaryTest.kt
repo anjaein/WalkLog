@@ -35,6 +35,38 @@ class RecordedDaySummaryTest {
         assertTrue(summary.distanceMeters in 300.0..360.0)
     }
 
+    // android.net.Uri 는 JVM 테스트에서 만들 수 없다. 규칙은 사진이 있는지만 보므로 빈 칸으로 채운다
+    @Suppress("UNCHECKED_CAST")
+    private fun photos(count: Int) = arrayOfNulls<RecordedPhoto>(count).asList() as List<RecordedPhoto>
+
+    @Test
+    fun stopOutcome_choosesBodyByWalkAndPhotos() {
+        assertEquals(RecordingStopOutcome.KEEPS_WALK, recordingStopOutcome(hasWalk = true, hasPhotos = true))
+        assertEquals(RecordingStopOutcome.KEEPS_WALK, recordingStopOutcome(hasWalk = true, hasPhotos = false))
+        assertEquals(RecordingStopOutcome.DROPS_NO_WALK_WITH_PHOTOS, recordingStopOutcome(hasWalk = false, hasPhotos = true))
+        assertEquals(RecordingStopOutcome.DROPS_NO_WALK, recordingStopOutcome(hasWalk = false, hasPhotos = false))
+    }
+
+    @Test
+    fun stopOutcome_noRecordYet_isNoWalk() {
+        assertEquals(RecordingStopOutcome.DROPS_NO_WALK, RecordingState(recording = true).stopOutcome())
+    }
+
+    @Test
+    fun stopOutcome_photosWithoutWalk_dropsPhotos() {
+        val standingStill = List(5) { RoutePoint(37.5, 127.0, it * 4_000L, 0, accuracyMeters = 5.0) }
+        val today = DayRecording(0L, standingStill, photos(2))
+        assertEquals(RecordingStopOutcome.DROPS_NO_WALK_WITH_PHOTOS, RecordingState(recording = true, today = today).stopOutcome())
+    }
+
+    @Test
+    fun stopOutcome_looksAtWholeDayNotOnlyCurrentSegment() {
+        // 지금 조각은 제자리지만 앞 조각에서 걸었으면 평소대로 남는다
+        val standingStill = List(5) { RoutePoint(37.51, 127.0, 3_600_000L + it * 4_000L, 1, accuracyMeters = 5.0) }
+        val today = DayRecording(0L, walk(0, 0L, 16) + standingStill, photos(1))
+        assertEquals(RecordingStopOutcome.KEEPS_WALK, RecordingState(recording = true, today = today).stopOutcome())
+    }
+
     @Test
     fun walkedTime_splitsIntoHoursAndMinutes() {
         assertEquals(0 to 0, walkedHoursAndMinutes(59_999L))

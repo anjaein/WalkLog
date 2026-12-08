@@ -75,6 +75,29 @@ class RecordingStorageTest {
     }
 
     @Test
+    fun deleteDay_removesPointsAndPhotosAndReturnsPhotos() {
+        val photo = StoredPhoto("content://media/picker/0/com.android.providers.media.photopicker/media/1000", 1_000L, 37.5, 127.0)
+        storage.openPointAppender("2026-12-08").use { it.append(RoutePoint(37.5, 127.0, 1_000L)) }
+        storage.writePhotos("2026-12-08", listOf(photo))
+        storage.writePhotos("2026-12-07", listOf(photo))
+
+        assertEquals(listOf(photo), storage.deleteDay("2026-12-08"))
+
+        val day = storage.read("2026-12-08")
+        assertTrue(day.points.isEmpty())
+        assertTrue(day.photos.isEmpty())
+        assertEquals(listOf(photo), storage.read("2026-12-07").photos)
+    }
+
+    @Test
+    fun deleteDay_ignoresMissingDayAndNonDayKeys() {
+        storage.writePhotos("2026-12-07", emptyList())
+        assertTrue(storage.deleteDay("2026-12-08").isEmpty())
+        assertTrue(storage.deleteDay("").isEmpty())
+        assertTrue(File(root, "2026-12-07").isDirectory)
+    }
+
+    @Test
     fun decodePhoto_keepsTabsInsideAddress() {
         val photo = StoredPhoto("content://a/b\tc", 5L, null, 127.0)
         assertEquals(photo, decodePhoto(encodePhoto(photo)))

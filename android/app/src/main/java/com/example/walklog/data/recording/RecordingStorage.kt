@@ -66,6 +66,12 @@ internal class RecordingStorage(private val root: File) {
     fun deleteDaysBefore(oldestKeptKey: String): List<StoredPhoto> = deleteDays { it < oldestKeptKey }
 
     /**
+     * 하루 기록(점 · 사진 목록)을 통째로 지우고, 그날 있던 사진을 돌려준다(읽기 권한을 놓아 주려고).
+     * 사진 목록은 갤러리 주소만 적어 둔 것이라 원본 사진은 건드리지 않는다. [markClearPending] 표시는 건드리지 않는다.
+     */
+    fun deleteDay(dayKey: String): List<StoredPhoto> = deleteDays { it == dayKey }
+
+    /**
      * 모든 날을 지워야 한다고 [root]에 적어 둔다. 지우기를 마치기 전에 앱이 죽거나 일부를 못 지워도
      * 표시가 남아 있으니, 다음에 읽을 때 다시 지우고 그래도 남으면 기록을 읽지 않는다.
      */

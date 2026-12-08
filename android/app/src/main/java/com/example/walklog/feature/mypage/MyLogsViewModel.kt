@@ -5,7 +5,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.walklog.data.auth.AuthRepository
 import com.example.walklog.data.log.LogRepository
+import com.example.walklog.data.recording.RecordingStopOutcome
 import com.example.walklog.data.recording.WalkRecordingRepository
+import com.example.walklog.data.recording.stopOutcome
 import com.example.walklog.feature.record.RecordingAction
 import com.example.walklog.feature.record.recordingAction
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -49,6 +51,10 @@ class MyLogsViewModel(
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), MyLogsUiState.Loading)
+
+    /** 기록 멈추기 확인창 둘째 줄을 고른다. */
+    val stopOutcome: StateFlow<RecordingStopOutcome> = recordingRepository.state.map { it.stopOutcome() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), recordingRepository.state.value.stopOutcome())
 
     /** 확인창을 거친 뒤에 부른다. */
     fun stopRecording() = recordingRepository.stop()

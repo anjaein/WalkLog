@@ -414,6 +414,8 @@
     <string name="today_log_yesterday_empty">No walks recorded yesterday.</string>
     <string name="recording_stop_title">Stop recording?</string>
     <string name="recording_stop_body">The route you’ve walked so far stays in today’s log.</string>
+    <string name="recording_stop_body_no_walk">You haven’t walked anywhere yet.</string>
+    <string name="recording_stop_body_no_walk_photos">You haven’t walked anywhere yet, so the photos you added won’t be kept.</string>
     <string name="recording_stop_confirm">Stop</string>
     <string name="recording_location_denied">Precise location access is needed to record your walk.</string>
     <string name="recording_open_settings">Open settings</string>

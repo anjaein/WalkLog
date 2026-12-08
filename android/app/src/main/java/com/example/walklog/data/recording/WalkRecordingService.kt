@@ -43,8 +43,9 @@ class WalkRecordingService : Service() {
                 ServiceCompat.startForeground(this, RecordingNotifications.NOTIFICATION_ID, RecordingNotifications(this).build(summary), foregroundType())
                 foreground = true
             } catch (e: Exception) {
-                // API 31+ 백그라운드 시작 제한(ForegroundServiceStartNotAllowedException), API 34+ 위치 권한 없음(SecurityException)
-                repository.stop()
+                // API 31+ 백그라운드 시작 제한(ForegroundServiceStartNotAllowedException), API 34+ 위치 권한 없음(SecurityException).
+                // 사용자가 멈춘 것이 아니라서 0m 여도 그날 사진을 지우지 않는다
+                repository.stop(discardIfNoWalk = false)
                 stopSelf(startId)
                 return START_NOT_STICKY
             }
