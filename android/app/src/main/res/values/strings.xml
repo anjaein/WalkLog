@@ -431,12 +431,8 @@
     <string name="onboarding_perm_others_eyebrow" translatable="false">ESSENTIALS</string>
     <string name="onboarding_perm_others_title">몇 가지만 더\n허용해 주세요</string>
     <string name="onboarding_perm_others_body">하나씩 차례로 물어볼게요.</string>
-    <string name="onboarding_perm_activity">신체 활동</string>
-    <string name="onboarding_perm_activity_desc">걷기를 감지해요</string>
     <string name="onboarding_perm_photos">사진</string>
     <string name="onboarding_perm_photos_desc">사진을 코스에 붙여요</string>
-    <string name="onboarding_perm_camera">카메라</string>
-    <string name="onboarding_perm_camera_desc">앱에서 바로 찍어요</string>
     <string name="onboarding_perm_notifications">알림</string>
     <string name="onboarding_perm_notifications_desc">기록 중임을 알려요</string>
     <string name="onboarding_perm_allow">허용하기</string>

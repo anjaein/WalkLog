@@ -407,12 +407,8 @@
     <string name="onboarding_perm_setting_deny">Don’t allow</string>
     <string name="onboarding_perm_others_title">Just a few\nmore permissions</string>
     <string name="onboarding_perm_others_body">We’ll ask for these one at a time.</string>
-    <string name="onboarding_perm_activity">Physical activity</string>
-    <string name="onboarding_perm_activity_desc">Detects when you walk</string>
     <string name="onboarding_perm_photos">Photos</string>
     <string name="onboarding_perm_photos_desc">Adds photos to your course</string>
-    <string name="onboarding_perm_camera">Camera</string>
-    <string name="onboarding_perm_camera_desc">Take photos in the app</string>
     <string name="onboarding_perm_notifications">Notifications</string>
     <string name="onboarding_perm_notifications_desc">Lets you know when recording</string>
     <string name="onboarding_perm_allow">Allow</string>

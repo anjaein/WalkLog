@@ -11,16 +11,14 @@ class PermissionStepsTest {
     private val none: (String) -> Boolean = { false }
 
     @Test
-    fun android14AsksAllFourInOrder() {
+    fun android14AsksPhotosThenNotifications() {
         val requests = otherPermissionRequests(34, none)
-        assertEquals(
-            listOf(OtherPermission.ACTIVITY, OtherPermission.PHOTOS, OtherPermission.CAMERA, OtherPermission.NOTIFICATIONS),
-            requests.map { it.first },
-        )
+        assertEquals(listOf(OtherPermission.PHOTOS, OtherPermission.NOTIFICATIONS), requests.map { it.first })
         assertEquals(
             listOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED),
-            requests[1].second,
+            requests[0].second,
         )
+        assertEquals(listOf(Manifest.permission.POST_NOTIFICATIONS), requests[1].second)
     }
 
     @Test
@@ -32,22 +30,14 @@ class PermissionStepsTest {
     @Test
     fun android12SkipsNotificationsAndUsesStorage() {
         val requests = otherPermissionRequests(32, none)
-        assertEquals(listOf(OtherPermission.ACTIVITY, OtherPermission.PHOTOS, OtherPermission.CAMERA), requests.map { it.first })
-        assertEquals(listOf(Manifest.permission.READ_EXTERNAL_STORAGE), requests[1].second)
-    }
-
-    @Test
-    fun android9AsksOnlyPhotosAndCamera() {
-        assertEquals(listOf(OtherPermission.PHOTOS, OtherPermission.CAMERA), otherPermissionRequests(28, none).map { it.first })
+        assertEquals(listOf(OtherPermission.PHOTOS), requests.map { it.first })
+        assertEquals(listOf(Manifest.permission.READ_EXTERNAL_STORAGE), requests[0].second)
     }
 
     @Test
     fun grantedPermissionsAreSkipped() {
-        val granted = setOf(Manifest.permission.CAMERA, Manifest.permission.ACTIVITY_RECOGNITION)
-        assertEquals(
-            listOf(OtherPermission.PHOTOS, OtherPermission.NOTIFICATIONS),
-            otherPermissionRequests(34) { it in granted }.map { it.first },
-        )
+        val granted = setOf(Manifest.permission.POST_NOTIFICATIONS)
+        assertEquals(listOf(OtherPermission.PHOTOS), otherPermissionRequests(34) { it in granted }.map { it.first })
     }
 
     @Test
@@ -58,8 +48,8 @@ class PermissionStepsTest {
 
     @Test
     fun deniedPermissionIsNotShownAsGranted() {
-        assertFalse(OtherPermission.CAMERA.isGranted(34, none))
-        assertTrue(OtherPermission.CAMERA.isGranted(34) { it == Manifest.permission.CAMERA })
+        assertFalse(OtherPermission.NOTIFICATIONS.isGranted(34, none))
+        assertTrue(OtherPermission.NOTIFICATIONS.isGranted(34) { it == Manifest.permission.POST_NOTIFICATIONS })
         // 일부 사진만 허용해도 받은 것
         assertTrue(OtherPermission.PHOTOS.isGranted(34) { it == Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED })
         // 물을 것이 없는 버전이면 받은 것으로 친다
@@ -71,14 +61,16 @@ class PermissionStepsTest {
     @Test
     fun allowDisabledUntilSomethingSelected() {
         assertFalse(otherPermissionsAllowEnabled(emptyList(), 34, none))
-        assertTrue(otherPermissionsAllowEnabled(listOf(OtherPermission.CAMERA), 34, none))
+        assertTrue(otherPermissionsAllowEnabled(listOf(OtherPermission.NOTIFICATIONS), 34, none))
         // 고른 것을 이미 다 받았으면 물을 것이 없어 꺼진다
-        assertFalse(otherPermissionsAllowEnabled(listOf(OtherPermission.CAMERA), 34) { it == Manifest.permission.CAMERA })
+        assertFalse(
+            otherPermissionsAllowEnabled(listOf(OtherPermission.NOTIFICATIONS), 34) { it == Manifest.permission.POST_NOTIFICATIONS },
+        )
     }
 
     @Test
     fun onlySelectedPermissionsAreAskedInOrder() {
-        // 고른 순서와 상관없이 신체 활동 → 사진 → 카메라 → 알림 순서로 묻는다
+        // 고른 순서와 상관없이 사진 → 알림 순서로 묻는다
         assertEquals(
             listOf(OtherPermission.PHOTOS, OtherPermission.NOTIFICATIONS),
             otherPermissionsToAsk(listOf(OtherPermission.NOTIFICATIONS, OtherPermission.PHOTOS), 34, none),
@@ -88,27 +80,30 @@ class PermissionStepsTest {
 
     @Test
     fun toggleKeepsAskOrder() {
-        val selected = toggleOtherPermission(toggleOtherPermission(emptyList(), OtherPermission.CAMERA), OtherPermission.ACTIVITY)
-        assertEquals(listOf(OtherPermission.ACTIVITY, OtherPermission.CAMERA), selected)
-        assertEquals(listOf(OtherPermission.ACTIVITY), toggleOtherPermission(selected, OtherPermission.CAMERA))
+        val selected = toggleOtherPermission(toggleOtherPermission(emptyList(), OtherPermission.NOTIFICATIONS), OtherPermission.PHOTOS)
+        assertEquals(listOf(OtherPermission.PHOTOS, OtherPermission.NOTIFICATIONS), selected)
+        assertEquals(listOf(OtherPermission.PHOTOS), toggleOtherPermission(selected, OtherPermission.NOTIFICATIONS))
     }
 
     @Test
     fun grantedPermissionLeavesSelectionButDeniedStays() {
-        val granted = setOf(Manifest.permission.CAMERA)
+        val granted = setOf(Manifest.permission.POST_NOTIFICATIONS)
         assertEquals(
             listOf(OtherPermission.PHOTOS),
-            otherPermissionsSelectionAfterCheck(listOf(OtherPermission.PHOTOS, OtherPermission.CAMERA), 34) { it in granted },
+            otherPermissionsSelectionAfterCheck(listOf(OtherPermission.PHOTOS, OtherPermission.NOTIFICATIONS), 34) { it in granted },
         )
     }
 
     @Test
     fun allowAsksFirstMissingSelectedPermission() {
-        assertEquals(OtherPermissionsAction.Ask(OtherPermission.ACTIVITY), otherPermissionsOnAllow(all, 34, none))
-        assertEquals(OtherPermissionsAction.Ask(OtherPermission.CAMERA), otherPermissionsOnAllow(listOf(OtherPermission.CAMERA), 34, none))
+        assertEquals(OtherPermissionsAction.Ask(OtherPermission.PHOTOS), otherPermissionsOnAllow(all, 34, none))
+        assertEquals(
+            OtherPermissionsAction.Ask(OtherPermission.NOTIFICATIONS),
+            otherPermissionsOnAllow(listOf(OtherPermission.NOTIFICATIONS), 34, none),
+        )
         // 다시 누르면 받은 것은 건너뛰고 받지 않은 것부터 묻는다
-        val granted = setOf(Manifest.permission.ACTIVITY_RECOGNITION, Manifest.permission.READ_MEDIA_IMAGES)
-        assertEquals(OtherPermissionsAction.Ask(OtherPermission.CAMERA), otherPermissionsOnAllow(all, 34) { it in granted })
+        val granted = setOf(Manifest.permission.READ_MEDIA_IMAGES)
+        assertEquals(OtherPermissionsAction.Ask(OtherPermission.NOTIFICATIONS), otherPermissionsOnAllow(all, 34) { it in granted })
     }
 
     @Test
@@ -119,57 +114,56 @@ class PermissionStepsTest {
 
     @Test
     fun grantedAskContinuesToNextSelected() {
-        val granted = setOf(Manifest.permission.ACTIVITY_RECOGNITION)
-        // 사진은 고르지 않았으니 건너뛰고 카메라를 묻는다
+        val granted = setOf(Manifest.permission.READ_MEDIA_IMAGES)
         assertEquals(
-            OtherPermissionsAction.Ask(OtherPermission.CAMERA),
-            otherPermissionsAfterAsk(OtherPermission.ACTIVITY, listOf(OtherPermission.ACTIVITY, OtherPermission.CAMERA), 34, { it in granted }, paused = true),
+            OtherPermissionsAction.Ask(OtherPermission.NOTIFICATIONS),
+            otherPermissionsAfterAsk(OtherPermission.PHOTOS, all, 34, { it in granted }, paused = true),
         )
     }
 
     @Test
     fun allSelectedGrantedGoesNextWithoutAskingUnselected() {
-        val granted = setOf(Manifest.permission.CAMERA)
+        val granted = setOf(Manifest.permission.POST_NOTIFICATIONS)
+        // 사진은 고르지 않았으니 묻지 않는다
         assertEquals(
             OtherPermissionsAction.Next,
-            otherPermissionsAfterAsk(OtherPermission.CAMERA, listOf(OtherPermission.CAMERA), 34, { it in granted }, paused = true),
+            otherPermissionsAfterAsk(OtherPermission.NOTIFICATIONS, listOf(OtherPermission.NOTIFICATIONS), 34, { it in granted }, paused = true),
         )
         // 받은 권한이 선택에서 먼저 빠져 있어도 ⑦로 간다
         assertEquals(
             OtherPermissionsAction.Next,
-            otherPermissionsAfterAsk(OtherPermission.CAMERA, emptyList(), 34, { it in granted }, paused = true),
+            otherPermissionsAfterAsk(OtherPermission.NOTIFICATIONS, emptyList(), 34, { it in granted }, paused = true),
         )
     }
 
     @Test
     fun deniedAskStopsWithoutAskingNext() {
-        val granted = setOf(Manifest.permission.ACTIVITY_RECOGNITION)
-        assertEquals(OtherPermissionsAction.Stay, otherPermissionsAfterAsk(OtherPermission.PHOTOS, all, 34, { it in granted }, paused = true))
+        assertEquals(OtherPermissionsAction.Stay, otherPermissionsAfterAsk(OtherPermission.PHOTOS, all, 34, none, paused = true))
     }
 
     @Test
     fun deniedWithoutDialogOpensAppSettings() {
         // 여러 번 거부해 창 없이 바로 거부가 왔다(일시정지 없음)
-        assertEquals(OtherPermissionsAction.OpenAppSettings, otherPermissionsAfterAsk(OtherPermission.CAMERA, all, 34, none, paused = false))
-        // 받았으면 일시정지가 없었어도 앱 정보 설정을 열지 않는다
-        val granted = setOf(Manifest.permission.CAMERA)
         assertEquals(
-            OtherPermissionsAction.Ask(OtherPermission.ACTIVITY),
-            otherPermissionsAfterAsk(OtherPermission.CAMERA, all, 34, { it in granted }, paused = false),
+            OtherPermissionsAction.OpenAppSettings,
+            otherPermissionsAfterAsk(OtherPermission.NOTIFICATIONS, all, 34, none, paused = false),
+        )
+        // 받았으면 일시정지가 없었어도 앱 정보 설정을 열지 않는다
+        val granted = setOf(Manifest.permission.POST_NOTIFICATIONS)
+        assertEquals(
+            OtherPermissionsAction.Ask(OtherPermission.PHOTOS),
+            otherPermissionsAfterAsk(OtherPermission.NOTIFICATIONS, all, 34, { it in granted }, paused = false),
         )
     }
 
     @Test
     fun returnFromSettingsGoesNextOnlyWhenSelectedGranted() {
         assertEquals(OtherPermissionsAction.Next, otherPermissionsAfterSettings(all, 34) { true })
-        val granted = setOf(Manifest.permission.CAMERA)
-        // 고른 것(카메라)만 받았으면 나머지는 묻지 않고 ⑦로
-        assertEquals(OtherPermissionsAction.Next, otherPermissionsAfterSettings(listOf(OtherPermission.CAMERA), 34) { it in granted })
+        val granted = setOf(Manifest.permission.POST_NOTIFICATIONS)
+        // 고른 것(알림)만 받았으면 나머지는 묻지 않고 ⑦로
+        assertEquals(OtherPermissionsAction.Next, otherPermissionsAfterSettings(listOf(OtherPermission.NOTIFICATIONS), 34) { it in granted })
         // 고른 것을 다 받지 않았으면 다음 권한을 저절로 묻지 않고 머문다
-        assertEquals(
-            OtherPermissionsAction.Stay,
-            otherPermissionsAfterSettings(listOf(OtherPermission.CAMERA, OtherPermission.NOTIFICATIONS), 34) { it in granted },
-        )
+        assertEquals(OtherPermissionsAction.Stay, otherPermissionsAfterSettings(all, 34) { it in granted })
     }
 
     @Test
