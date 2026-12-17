@@ -20,38 +20,48 @@ GPS로 산책 경로를 기록하고, 찍은 사진을 지도 위 촬영 위치�
 
 <table align="center">
   <tr>
-    <td align="center"><img src=".github/assets/screen-home.jpg" width="130" alt="홈: 지금 걷는 중인 산책과 내 로그 위젯, 최근 로그 카드" /></td>
-    <td align="center"><img src=".github/assets/screen-log-new.jpg" width="130" alt="로그 남기기: 코스 위에 사진 핀을 꽂고 사진을 고르는 화면" /></td>
-    <td align="center"><img src=".github/assets/screen-log-detail.jpg" width="130" alt="로그 상세: 글, 코스 지도, 걸은 시간 · 거리, 사진 모음" /></td>
-    <td align="center"><img src=".github/assets/screen-map.jpg" width="130" alt="지도: 사진 핀이 꽂힌 코스와 따라 걷기 카드" /></td>
-    <td align="center"><img src=".github/assets/screen-explore.jpg" width="130" alt="탐색: 내 주변 · 단풍 · 야경 같은 필터와 코스 카드 목록" /></td>
+    <td align="center"><img src=".github/assets/screen-home.jpg" width="130" alt="홈: 오늘 위젯, 내 로그 · 보관함 위젯, 최근 로그 카드" /></td>
+    <td align="center"><img src=".github/assets/screen-log-edit.jpg" width="130" alt="로그 수정: 코스 지도 위 사진 핀, 걸은 시간 · 거리 · 사진 수, 사진 목록, 제목 · 설명 · 태그 입력" /></td>
+    <td align="center"><img src=".github/assets/screen-log-detail.jpg" width="130" alt="로그 상세: 대표 사진 위 제목, 작성자와 글, 사진 핀이 꽂힌 코스, 걸은 시간 · 거리, 사진 모음" /></td>
+    <td align="center"><img src=".github/assets/screen-map.jpg" width="130" alt="지도: 카카오맵 위 사진 핀이 꽂힌 한강공원 코스와 따라 걷기 카드" /></td>
+    <td align="center"><img src=".github/assets/screen-explore.jpg" width="130" alt="탐색: 이번 주 인기 · 단풍 · 야경 · 한강 · 골목 같은 필터와 코스 카드 목록" /></td>
   </tr>
   <tr>
     <td align="center"><sub>홈</sub></td>
-    <td align="center"><sub>로그 남기기</sub></td>
+    <td align="center"><sub>로그 수정</sub></td>
     <td align="center"><sub>로그 상세</sub></td>
     <td align="center"><sub>지도</sub></td>
     <td align="center"><sub>탐색</sub></td>
   </tr>
 </table>
 
-<p align="center"><sub>피그마 시안 화면이라 실제 앱과 다를 수 있습니다. (사진: Unsplash)</sub></p>
-
 ## ✨ 주요 기능
 
-- **경로 기록**: 걷는 동안 GPS로 산책 경로를 남깁니다.
-- **사진 핀**: 갤러리에서 고른 사진을 찍은 위치에 맞춰 경로 위에 핀으로 꽂습니다.
-- **코스 공유**: 경로와 사진을 묶어 하나의 코스로 공유합니다.
-- **코스 탐색**: 다른 사람의 코스를 검색하고, 테마별 추천을 받아 봅니다.
+- **경로 기록**: "오늘의 로그"에서 기록을 시작하면 GPS로 걸은 길을 남깁니다. 앱을 나가도 알림을 띄운 채 계속 기록하고, 멈출 땐 확인 창을 거칩니다.
+- **로그 남기기**: 오늘(또는 어제) 걸은 시간대를 골라 코스로 만들고, 갤러리에서 고른 사진을 찍은 위치에 맞춰 코스 위에 핀으로 꽂습니다. 위치가 없는 사진은 코스를 누르거나 주소로 찾아 놓고, 글 · 태그 · 공개 범위를 정해 올립니다.
+- **로그 상세**: 코스 지도와 걸은 시간 · 거리를 보고, 사진을 한 장씩 넘겨 봅니다.
+- **탐색 · 검색**: 이번 주 인기 · 단풍 · 야경 같은 주제로 로그를 둘러보고, 장소나 로그 이름으로 찾습니다. 마음에 드는 로그엔 좋아요를 누르고 보관함에 담습니다.
+- **따라 걷기**: 로그의 코스를 지도에 띄워 따라 걸으며 남은 거리와 다음 사진까지 거리를 봅니다.
+- **홈 · 내 정보**: 홈에서 내 로그 · 보관함 · 프로필을 보고, 설정에서 위치 권한 · 기본 공개 범위 · 언어(한국어 · English)를 바꿉니다.
+- **온보딩**: 이메일이나 Google로 로그인합니다. 처음 가입하면 프로필을 만들고, 정확한 위치 · 항상 허용까지 켜야 시작합니다.
+
+## 📦 APK
+
+제출용 APK는 GitHub Releases [v1.0.0](https://github.com/anjaein/WalkLog/releases/tag/v1.0.0)에 올려 두었습니다. ([WalkLog-v1.0.0.apk 바로 받기](https://github.com/anjaein/WalkLog/releases/download/v1.0.0/WalkLog-v1.0.0.apk))
+
+- Android 7.0(API 24) 이상 폰에서 파일을 열어 설치합니다. "출처를 알 수 없는 앱"을 허용하라는 안내가 나오면 허용합니다.
+- 진짜 Firebase(`walklog-e37fa`)에 붙어서, 가입과 위치 권한 설정을 마치면 미리 넣어 둔 시연용 로그와 사진이 보입니다.
+- 다른 노트북에서 빌드한 WalkLog가 폰에 있으면 서명이 달라 설치되지 않습니다. 먼저 지우고 설치하세요.
 
 ## 🛠️ Tech Stack
 
-- **App**: Kotlin 2.4, Jetpack Compose (Compose BOM 2026.02), Navigation Compose
-- **지도**: 카카오맵 SDK 2.15
-- **위치**: Fused Location Provider (play-services-location 21.4)
+- **App**: Kotlin 2.4, Jetpack Compose (Compose BOM 2026.02), Navigation Compose 2.10, Coil 3(이미지 불러오기)
+- **지도**: 카카오맵 SDK 2.15, 주소 검색은 카카오 로컬 API
+- **위치**: Fused Location Provider (play-services-location 21.4), 기록 중엔 포그라운드 서비스 + 알림
 - **사진**: 갤러리에서 고르기 (카메라 촬영 없음)
-- **Backend**: Firebase Auth(이메일 · Google 로그인), Cloud Firestore(asia-northeast3), Firebase BOM 35.2
-- **사진 저장**: 평소엔 에뮬레이터 Storage, 시연 땐 Cloudinary(무료, 비서명 업로드)
+- **Backend**: Firebase Auth(이메일 · Google 로그인, Google은 Credential Manager), Cloud Firestore(asia-northeast3), Firebase BOM 35.2
+- **사진 저장**: Firebase 에뮬레이터를 쓸 땐 에뮬레이터 Storage, 진짜 Firebase에 붙을 땐 Cloudinary(무료, 비서명 업로드)
+- **언어**: 한국어 · English (시스템 설정을 따르거나 설정 화면에서 고르기)
 
 ## 🏗️ 인프라
 
@@ -61,7 +71,7 @@ GPS로 산책 경로를 기록하고, 찍은 사진을 지도 위 촬영 위치�
 
 - 화면은 `data/`의 Repository만 부르고, 어떤 서비스가 붙는지는 `data/AppContainer.kt`가 정합니다.
 - **개발**: 각자 노트북의 Firebase Local Emulator Suite(Auth · Firestore · Storage)에 붙습니다.
-- **맞춰 보기 · 시연**: 진짜 Firebase(Spark 요금제, 프로젝트 `walklog-e37fa`) + 사진은 Cloudinary.
+- **맞춰 보기 · 시연**: 진짜 Firebase(Spark 요금제, 프로젝트 `walklog-e37fa`) + 사진은 Cloudinary. Releases의 APK도 여기에 붙습니다.
 - 전환은 `android/local.properties`의 `USE_EMULATOR`(true = 에뮬레이터, false = 진짜 Firebase + Cloudinary).
 - 자체 서버 · Cloud Functions는 없습니다. 좋아요 수 · 저장 수 같은 값은 앱이 Firestore 트랜잭션으로 함께 바꿉니다.
 
@@ -104,17 +114,17 @@ WalkLog/
 ```
 walklog/
 ├── feature/
-│   ├── auth/        # 로그인 · 회원가입
-│   ├── record/      # GPS 기록, 산책 로그 CRUD
-│   ├── photomap/    # 사진 지도, 경로 위 사진 핀
-│   ├── discover/    # 코스 검색 · 테마 추천
-│   └── mypage/      # 마이페이지 · 프로필
-├── data/            # 외부 서비스 접근 (repository)
-├── domain/          # GPS 필터링, 거리 · 구간 계산, 사진 ↔ 경로 매칭, 코스 빌더
+│   ├── auth/        # 시작 · 로그인 · 회원가입, 약관, 온보딩(프로필 · 권한)
+│   ├── record/      # 오늘의 로그(기록 시작 · 멈추기), 로그 남기기 · 수정
+│   ├── photomap/    # 지도 탭, 기록 중 지도, 따라 걷기
+│   ├── discover/    # 탐색 · 검색, 로그 상세(detail/)
+│   └── mypage/      # 홈, 내 로그, 보관함, 프로필, 설정
+├── data/            # 외부 서비스 접근 (Repository), 구현 연결은 AppContainer.kt
+├── domain/          # GPS 필터링, 거리 · 구간 계산, 사진 ↔ 경로 매칭, 코스 빌더, 따라 걷기 진행
 └── ui/
-    ├── theme/
+    ├── theme/       # 디자인 토큰(색 · 글꼴 · 간격 · 모양)과 앱 테마
     ├── components/  # 공통 Compose 컴포넌트
-    └── navigation/  # 화면 이동
+    └── navigation/  # 화면 주소(WalkLogRoutes) · 화면 이동(NavHost)
 ```
 
 ## ▶️ 시작하기
@@ -133,6 +143,6 @@ walklog/
 
 | 이름 | 담당 |
 | --- | --- |
-| 인지환 | 로그인 · 사용자 인증, 앱 테스트 |
-| 안재인 | 사진 지도 · 경로 핀 표시, 코스 검색 · 추천 |
-| 황대경 | 마이페이지 · 프로필 관리, 최종 발표 |
+| 안재인 | 로그인 · 사용자 인증, 탐색 피드 · 검색 · 테마, 디자인 시스템 |
+| 황대경 | 홈 · 프로필 · 설정, 계정 관리, 데모 영상 |
+| 인지환 | 사진 지도 · 경로 핀, GPS 산책 기록, 실기기 테스트 |
